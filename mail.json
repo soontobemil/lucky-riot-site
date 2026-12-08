@@ -1,0 +1,4 @@
+{
+  "_doc": "Lucky Riot mail. The game reads this file at launch and every player gets each letter once. id must be new for every letter (letters, numbers, - and _). chips max 100000. from/until are optional YYYY-MM-DD dates (until = last day it shows). Publish with tools/site_push.sh.",
+  "mails": []
+}
