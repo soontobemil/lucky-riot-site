@@ -1,0 +1,5 @@
+/* 게임 글꼴을 앱 안에 넣어 둔다 (인터넷 없이도 같은 글꼴, Google 서버에 접속 안 함). 세 글꼴 모두 SIL Open Font License (OFL-*.txt). */
+/* "Jua" 한 이름에 두 글꼴: 한글·기호는 Jua, 영어·숫자는 Fredoka Bold (Jua 의 영문은 작고 흐려서 잘 안 읽힌다). 뒤에 적은 글꼴이 먼저 쓰인다 */
+@font-face{font-family:"Jua";src:url("Jua-Regular.ttf") format("truetype");font-weight:400;font-display:block}
+@font-face{font-family:"Jua";src:url("Fredoka-Bold.ttf") format("truetype");font-weight:400;font-display:block;unicode-range:U+0020-007E,U+00A0-00FF,U+2018-201D,U+2026}
+@font-face{font-family:"Lilita One";src:url("LilitaOne-Regular.ttf") format("truetype");font-weight:400;font-display:block}
