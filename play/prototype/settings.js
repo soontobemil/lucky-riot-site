@@ -90,6 +90,7 @@
         <div><span class="ic">${IC.sfx}</span><span class="k">${L("효과음", "Sound effects")}<small>${L("릴 · 공격 · 단추 소리", "Reels, hits and buttons")}</small></span>${UI.toggle(sfx, 'data-k="sfx"')}</div>
         <div><span class="ic"><svg><use href="#i-scroll"/></svg></span><span class="k">${L("게임 방법 다시 보기", "How to play")}<small>${L("처음 안내를 연습 판으로 다시 해 봐요", "Replay the first-run tutorial")}</small></span>${UI.btn({t: L("보기", "Play"), color: "green", size: "s", data: 'data-tut="1"'})}</div>
       </div>
+      ${UI.feedback()}
       <div class="u-sec">${L("프로필 영웅", "Profile hero")}</div>
       <div class="u-card avs">${SYM.map(s => { const own = SAVE.owns(s.id); return `<span class="${s.id === av ? "on" : ""}${own ? "" : " lock"}" ${own ? `data-av="${s.id}"` : ""}><img src="${ART(s.id)}" alt=""></span>`; }).join("")}</div>
       <div class="u-sec">${L("기록 백업", "Save backup")}</div>
@@ -117,8 +118,8 @@
     const m = e.target.closest("[data-bgm]");
     if (m){ SAVE.pref("bgm", BGM[(bgmAt() + +m.dataset.bgm + BGM.length) % BGM.length][0]); m.parentElement.querySelector("span").textContent = bgmName();
       window.SND?.tone(660, .06, "triangle", .12); window.SND?.setMusic(SND.on()); return; }   // 켜져 있으면 고른 곡으로 바로 바꿔 튼다
-    if (e.target.closest("[data-tut]")){ SAVE.tutReplay(); window.SND?.tone(660, .06, "triangle", .12); window.SND?.stop();   // 관리자의 "처음 안내 다시"와 같은 것: 다음 판에 처음 안내가 뜬다
-      setTimeout(() => location.href = "battle.html?mode=easy&floor=1", 160); return; }
+    if (e.target.closest("[data-tut]")){ window.SND?.tone(660, .06, "triangle", .12); window.SND?.stop();
+      setTimeout(() => location.href = "battle.html?mode=easy&floor=1&learn=practice", 160); return; }
     const sg = e.target.closest(".u-seg span");
     if (sg && sg.closest("[data-k=lang]") && sg.dataset.v !== UI.lang()){
       SAVE.pref("lang", sg.dataset.v);

@@ -40,6 +40,8 @@
   }
 
   const css = `
+.lr-feedback{position:relative;display:flex;align-items:center;justify-content:center;min-height:86px;padding:0 36px;border:4px solid #1d1712;border-radius:22px;background:#fbf4e4;box-shadow:0 5px #1d1712;color:#4b3124;text-decoration:none;font:28px Jua,sans-serif;touch-action:manipulation}
+.lr-feedback:active{transform:translateY(4px);box-shadow:0 1px #1d1712}
 /* 아이폰에서 그림을 길게 눌러 끌기·글자 고르기·확대 막기 */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
 img,svg{-webkit-user-drag:none;user-drag:none}
@@ -325,7 +327,7 @@ body.tall .u-pnl .dim{top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
     rg.selectNodeContents(el); const w = rg.getBoundingClientRect().width;
     if (w > room + 1){ const fs = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = Math.max(fs * .55, fs * room / w * .97) + "px"; }
   }
-  const fitIn = root => { if (root.nodeType !== 1) root = root.parentElement; if (!root?.isConnected) return; const up = root.closest(FIT); if (up) fitOne(up); root.querySelectorAll(FIT).forEach(fitOne); };
+  const fitIn = root => { if (!root) return; if (root.nodeType !== 1) root = root.parentElement; if (!root?.isConnected) return; const up = root.closest(FIT); if (up) fitOne(up); root.querySelectorAll(FIT).forEach(fitOne); };
   let fitQ = new Set(), fitRaf = 0;
   const fitLater = n => { fitQ.add(n); if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; const q = [...fitQ]; fitQ.clear(); q.forEach(fitIn); }); };
   new MutationObserver(recs => { for (const r of recs){
@@ -338,6 +340,16 @@ body.tall .u-pnl .dim{top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
 
   // 단추를 누르면 가볍게 툭
   document.addEventListener("pointerdown", e => { if (e.target.closest(".u-btn:not(.off),.u-back,.u-cur,.u-tog,.u-seg>span,.key,.side .chip,#play,.mode")) hap("select"); }, {passive: true});
-  window.UI = {rays, safe, L, lang, fmt, kf, mmss, RC, COL, cur, bar, btn, tag, toggle, seg, time, title, left, screen, panel, closePanel, got, fly, toast, shake, hap, log: nlog};
+  // 소유자가 제공한 폼 주소만 설정한다. 빈 값일 때는 설정과 결과에서 모두 숨긴다.
+  const SURVEY = "";
+  const feedback = () => {
+    if (!/^https:\/\/(forms\.gle\/|docs\.google\.com\/forms\/|tally\.so\/)/i.test(SURVEY)) return "";
+    const a = document.createElement("a");
+    a.className = "lr-feedback"; a.href = SURVEY; a.rel = "noopener noreferrer";
+    if (!window.webkit?.messageHandlers?.save) a.target = "_blank";
+    a.textContent = L("의견 보내기", "Send feedback");
+    return a.outerHTML;
+  };
+  window.UI = {feedback, rays, safe, L, lang, fmt, kf, mmss, RC, COL, cur, bar, btn, tag, toggle, seg, time, title, left, screen, panel, closePanel, got, fly, toast, shake, hap, log: nlog};
   window.L = L;
 })();

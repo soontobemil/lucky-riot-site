@@ -190,7 +190,8 @@ body.tall #floors .devil{top:calc(940px + var(--e3) * 1px)}
       let db = plaque.querySelector(".fl-db"); if (!db){ db = document.createElement("span"); db.className = "badge fl-db"; db.textContent = "!"; plaque.appendChild(db); }
       db.style.display = SPOPEN() && !SAVE.dch().done ? "" : "none"; }
     const plate = document.querySelectorAll(".plate .sh"); if (plate.length === 2){ plate[0].textContent = TAG(mode, floor); plate[1].textContent = L(fl.ko, fl.name.toUpperCase()); plate.forEach(p => p.className = "sh" + UI.kf(p.textContent)); }
-    const sub = document.querySelector("#play .sub"); if (sub) sub.textContent = L(`${TAG(mode, floor)} ${fl.ko} 시작 · ${m.ko}`, `Start ${TAG(mode, floor)} ${fl.name} · ${NAME[mode]}`);   // 큰 PULL 단추 아래: 어느 층을 시작하는지
+    const sub = document.querySelector("#play .sub");
+    if (sub) sub.textContent = SAVE.tutOn() ? L("첫 판은 티켓 없이!", "First run · No ticket needed") : `${TAG(mode, floor)} · ${FN(fl)}`;
     const sn = document.getElementById("starN"); if (sn){ sn.textContent = total(); const of = sn.nextElementSibling; if (of) of.textContent = "/" + SAVE.STARS_MAX; }
   }
   el.addEventListener("click", e => {

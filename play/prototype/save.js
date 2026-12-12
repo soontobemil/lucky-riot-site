@@ -8,7 +8,7 @@
   // own: 가진 영웅 (처음엔 STARTERS 7명, 나머지는 럭키박스), cards: 겹쳐 나온 영웅 카드 수 (레벨업에 씀)
   // pity: 레전더리 없이 연 상자 수, star: 영웅 별(0~3), boxes·merges·kills: 모든 판을 합친 기록 (업적), ach: 받은 업적
   const STARTERS = ["bell", "cherry", "lemon", "clover", "bar", "heart", "seven"];   // 일반 3 + 레어·에픽·유니크·레전더리 1명씩
-  const blank = () => ({v: 1, t: 0, chips: 0, lv: {}, seen: [], best: 0, runs: 0, wins: 0, mode: "easy", fsel: {easy: 1}, fl: {}, own: STARTERS.slice(), cards: {}, daily: {last: "", streak: 0}, mis: {day: "", runs: 0, merges: 0, kills: 0, got: []}, mail: [], offer: "", xp: 0, jar: 0, pass: null, tix: {n: 5, t: 0}, pity: 0, star: {}, boxes: 0, merges: 0, kills: 0, ach: [], tut: 0, fbox: 0, team: null, pref: {lang: "ko", name: "PLAYER", av: "cherry", sfx: 1, vib: 1, bgm: ""}});
+  const blank = () => ({v: 1, t: 0, chips: 0, lv: {}, seen: [], best: 0, runs: 0, wins: 0, mode: "easy", fsel: {easy: 1}, fl: {}, own: STARTERS.slice(), cards: {}, daily: {last: "", streak: 0}, mis: {day: "", runs: 0, merges: 0, kills: 0, got: []}, mail: [], offer: "", xp: 0, jar: 0, pass: null, tix: {n: 5, t: 0}, pity: 0, star: {}, boxes: 0, merges: 0, kills: 0, ach: [], tut: 0, fbox: 0, team: null, pref: {lang: /^ko\b/i.test(globalThis.navigator?.language || "ko") ? "ko" : "en", name: "PLAYER", av: "cherry", sfx: 1, vib: 1, bgm: ""}});
   const parse = s => { try { const o = typeof s === "string" ? JSON.parse(s) : s; return o && o.v === 1 ? o : null; } catch (e) { return null; } };
   let d = blank();
   if (!TEST){
@@ -288,7 +288,6 @@
   // ----- 처음 안내(튜토리얼): 첫 판에서 한 번. 끝나거나 건너뛰면 tut = 1. 그 뒤 홈에서 첫 럭키박스 공짜 한 번 (fbox) -----
   SAVE.tutOn = () => !TEST && !d.tut;
   SAVE.tutDone = () => { if (TEST || d.tut) return; d.tut = 1; delete d.tutForce; write(); };
-  SAVE.tutReplay = () => { d.tut = 0; d.tutForce = 1; write(); };   // 설정의 "게임 방법 다시 보기": 처음 안내만 다시 (관리자 tut 과 달리 첫 상자 선물은 다시 주지 않는다)
   SAVE.firstBoxReady = () => !TEST && !!d.tut && !d.fbox;
   SAVE.claimFirstBox = pool => { if (!SAVE.firstBoxReady()) return null; const out = SAVE.openBox(1, pool, 0); if (out){ d.fbox = 1; write(); } return out; };
   // ----- 업적: 한 번 받는 칩 보상. v = 지금 값, n = 목표 -----

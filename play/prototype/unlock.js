@@ -40,6 +40,11 @@
   // (창은 하나를 돌려 쓰므로 다른 창이 우리 창을 덮어쓰면, 그 창이 닫힌 뒤 다시 띄운다)
   function intro(){
     const fresh = SAVE.freshUnlock(gates()); if (!fresh.length) return; let done = false;
+    // 첫 판은 선물과 새 메뉴를 같은 창에서 안내한다.
+    if (SAVE.firstBoxReady() && window.TUT?.freeBox){
+      TUT.unlocks = fresh.map(id => ({id, name: lab(id).textContent, icon: GATES[id][3]}));
+      return;
+    }
     const show = () => { if (done) return; if (document.querySelector(".u-pnl.on, .u-scr.on, #floors.on, #load")) return setTimeout(show, 800);
       UI.panel({color: "#4b7a52", icon: "i-gift", t: L("새로 열렸어요!", "Unlocked!"), onclose: () => { done = true; SAVE.markUnlock(fresh); },
         body: `<div class="unl">${fresh.map(id => `<div><svg><use href="#${GATES[id][3]}"/></svg><span>${GATES[id][2]}</span></div>`).join("")}</div>

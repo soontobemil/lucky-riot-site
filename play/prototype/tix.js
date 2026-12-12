@@ -44,7 +44,7 @@
                : `<div class="tnext"><svg><use href="#u-clock"/></svg><span>${L("다음 1장", "Next")}</span><span class="tr"><i id="tixBar" style="width:${(1 - t.next / T.per) * 100}%"></i></span><b id="tixLeft">${UI.mmss(t.next)}</b></div>`}
       <div class="tinfo"><div><b>1</b>${L("판마다<br>1장 써요", "ticket<br>per run")}</div><div><b>${mins}${L("분", "m")}</b>${L("마다<br>1장 차요", "to refill<br>one ticket")}</div><div><b>${T.max}</b>${L("장까지<br>모여요", "tickets<br>max")}</div></div>
       <div class="tbtn">${window.ADMIN?.free?.() ? `<div class="tleft">${L("관리자 무제한이 켜져 있어 티켓이 줄지 않아요", "Admin unlimited is on, so tickets are not used")}</div>` : ""}
-        ${t.n > 0 ? UI.btn({t: L("당기기!", "PULL!"), sub: L("바로 판 시작", "Start a run"), size: "l", sheen: true, data: 'data-t="go"'}) : ""}
+        ${t.n > 0 ? UI.btn({t: L("전투 준비", "PREPARE"), sub: L("층 정보 보기", "Review the floor"), size: "l", sheen: true, data: 'data-t="go"'}) : ""}
         ${t.full ? "" : `<div class="tleft">${L(`할 때마다 값이 두 배 (최대 ${UI.fmt(T.prices[T.prices.length - 1])}칩) · 내일은 다시 ${T.prices[0]}칩부터`, `Price doubles each refill (max ${UI.fmt(T.prices[T.prices.length - 1])}) · back to ${T.prices[0]} tomorrow`)}</div>` + UI.btn({t: L(`${T.max}장으로 채우기`, `Fill to ${T.max}`), color: "gold", size: "l", price: t.price, off: SAVE.chips < t.price, sheen: true, data: 'data-t="fill"'})}</div>`;
   }
   let shown = false, shownN = -1, onGo = null;   // onGo: 이 창을 연 곳이 하려던 일 (일일 도전·무한·층 GO). 없으면 홈 PULL
@@ -64,7 +64,7 @@
     const t = SAVE.tix(), n = document.getElementById("tixN"), tm = document.getElementById("tixT"); if (!n) return;
     n.textContent = t.n; tm.innerHTML = t.full ? "" : `<svg><use href="#u-clock"/></svg>${UI.mmss(t.next)}`;   // 다음 1장까지 남은 시간 (30분마다 1장)
     document.getElementById("tixCur").classList.toggle("empty", t.n < 1);
-    const pl = document.getElementById("play"); if (pl){ pl.classList.toggle("notix", t.n < 1); const tc = pl.querySelector(".tcost"); if (tc) tc.innerHTML = t.n < 1 ? `<svg><use href="#u-clock"/></svg>${UI.mmss(t.next)}` : `<svg><use href="#u-tix"/></svg>-1`; }   // 티켓이 없으면 PULL 이 흐려지고 다음 장까지 시간을 보여 준다
+    const pl = document.getElementById("play"); if (pl){ pl.classList.toggle("notix", !SAVE.tutOn() && t.n < 1); const tc = pl.querySelector(".tcost"); if (tc) tc.innerHTML = SAVE.tutOn() ? L("무료", "FREE") : t.n < 1 ? `<svg><use href="#u-clock"/></svg>${UI.mmss(t.next)}` : `<svg><use href="#u-tix"/></svg>1`; }   // 티켓이 없으면 PULL 이 흐려지고 다음 장까지 시간을 보여 준다
     // 창이 열려 있는 동안 티켓이 찼으면 창을 다시 그린다 (0장일 때 연 창이 '채우기'에 머물러 있지 않게)
     if (shown && t.n !== shownN){ shownN = t.n; const pn = document.querySelector(".u-pnl .pn"); if (pn && pn.querySelector(".tix")) pn.innerHTML = pn.innerHTML.replace(/<div class="tix">[\s\S]*$/, body()); }
     if (shown){ const c = document.getElementById("tixLeft"), b = document.getElementById("tixBar"); if (c) c.textContent = UI.mmss(t.next); if (b) b.style.width = (1 - t.next / SAVE.TIX.per) * 100 + "%"; }

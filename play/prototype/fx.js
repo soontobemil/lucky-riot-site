@@ -250,8 +250,8 @@
       for (let i = 0; i < ns; i++){ const a = rnd(0, TAU); spark(L, x + Math.cos(a) * r * .3, y + Math.sin(a) * r * .3, a, r * rnd(6, 11), rnd(260, 420), clamp(r * .07, 3.5, 6), i % 3 ? GOLD : WHITE, 30); }
       for (let i = 0; i < 7; i++){ const a = i / 7 * TAU + rnd(0, .6); inkline(L, x + Math.cos(a) * r * 1.05, y + Math.sin(a) * r * 1.05, a, r * rnd(7, 10), 190, clamp(r * .06, 3, 5)); } },
     // 고리: 잉크 테두리 띠가 퍼지며 가늘어지다 끝에서 토막토막 끊긴다
-    ring(L, x, y, r = 80, color = GOLD){ color = color || GOLD; const hi = mix(color, "#ffffff", .6), w0 = clamp(r * .16, 5, 15), nd = Math.max(8, Math.round(r / 7));
-      E(L, 520, 0, (c, k) => { const q = r * (.15 + .85 * eo(k)), w = w0 * (1 - k) ** 1.3 + 1.2, br = seg(k, .45, 1), ar = TAU * q / nd; if (k > .85) c.globalAlpha = (1 - k) / .15;
+    ring(L, x, y, r = 80, color = GOLD, opacity = 1){ color = color || GOLD; const hi = mix(color, "#ffffff", .6), w0 = clamp(r * .16, 5, 15), nd = Math.max(8, Math.round(r / 7));
+      E(L, 520, 0, (c, k) => { const q = r * (.15 + .85 * eo(k)), w = w0 * (1 - k) ** 1.3 + 1.2, br = seg(k, .45, 1), ar = TAU * q / nd; c.globalAlpha = opacity * Math.min(1, (1 - k) / .15);
         if (br > 0){ c.setLineDash([ar * (1 - br * .8), ar * br * .8]); c.lineDashOffset = -q * .5; }
         c.beginPath(); c.arc(x, y, q, 0, TAU); c.lineWidth = w + 6 - 2 * k; c.strokeStyle = INK; c.stroke(); c.lineWidth = w; c.strokeStyle = color; c.stroke();
         if (w > 3.5){ c.beginPath(); c.arc(x, y, q + w * .14, 3.5, 5.3); c.lineWidth = w * .32; c.strokeStyle = hi; c.stroke(); }

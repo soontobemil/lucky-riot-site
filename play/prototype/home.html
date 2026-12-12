@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Lucky Riot"><meta name="theme-color" content="#1b1512">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
-<!-- 시험판 홈: docs/mockups/rubberhose/home_v3.html 의 홈 화면을 그대로 옮기고 폰 화면에 맞췄다. PULL! → 전투. 다른 버튼은 아직 그림뿐. -->
 <style>
 /* ===== 토큰 ===== */
 :root{
@@ -270,6 +269,28 @@ body.tall .dock{top:calc(1086px + var(--e3)*1px)}
 #play{cursor:pointer}#play.down{transform:translateY(8px) scale(1.03,.95);box-shadow:0 2px 0 var(--ink)}
 .soon{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:120;background:var(--ink);color:var(--gold-lt);font-size:30px;padding:14px 28px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none}.soon.on{opacity:1}
 #play.notix{filter:saturate(.45) brightness(.86)} .mach .arm,.mach .hwin{cursor:pointer}
+/* 첫 입장: 공연 포스터와 무료 연습 한 가지로 시작한다 */
+.lr-poster,.lr-language{display:none}
+.lr-debut :is(.phone>.side,.phone>.mach,.topbar>.curs,.topbar>.avatar,.dock>.mode,#play .tcost){display:none}
+.lr-debut .topbar{justify-content:space-between}
+.lr-debut .lr-language{display:flex;align-items:center;justify-content:center;position:relative;min-width:150px;height:68px;padding:4px 22px 0;border-radius:36px;border:4px solid var(--ink);box-shadow:0 5px var(--ink);font:27px Jua;color:var(--ink);background:var(--cream);cursor:pointer}
+.lr-language::before{content:"";position:absolute;inset:-12px}
+.lr-debut .lr-poster{display:flex;position:absolute;left:0;right:0;top:calc(352px + var(--e2,0)*1px);height:708px;align-items:center;flex-direction:column;pointer-events:none}
+.lr-poster::before{content:"";position:absolute;top:-80px;bottom:95px;width:720px;background:linear-gradient(#ffe7a100,#ffde8855);clip-path:polygon(38% 0,62% 0,100% 100%,0 100%);border-radius:0 0 50% 50%}
+.lr-poster::after{content:"";position:absolute;top:451px;width:630px;height:144px;border-radius:50%;background:radial-gradient(ellipse at 48% 35%,#69945f,#214638);border:7px solid var(--ink);box-shadow:inset 0 0 0 7px var(--gold),0 18px var(--ink)}
+.lr-poster>img{position:relative;width:610px;height:543px;object-fit:contain;z-index:2;animation:lr-arrive .55s cubic-bezier(.2,.85,.25,1.16)}
+@keyframes lr-arrive{from{transform:translateY(-35px) scale(.92);opacity:0}}
+.lr-poster>span{position:absolute;bottom:0;z-index:3;font:32px Jua;color:var(--cream);-webkit-text-stroke:5px var(--ink);paint-order:stroke;text-shadow:0 3px var(--ink)}
+.lr-debut .dock{left:58px;right:58px}
+.lr-debut #play{height:142px;gap:3px}
+.lr-debut #play .sh{font-size:57px}
+.lr-debut #play .sub{font:26px Jua;color:#fff0bb}
+#play .sh{font-size:50px}
+#play .lr-run-info{display:flex;align-items:center;justify-content:center;gap:12px;max-width:100%;white-space:nowrap}
+#play .tcost{position:static;flex:none;height:36px;font-size:22px;font-family:'Lilita One',Jua,sans-serif}
+#play.notix .sub{display:none}
+#play .sub{font-size:23px}
+.lr-leaving .phone{transition:opacity .16s;opacity:0;pointer-events:none}
 </style><script src="sfxplay.js"></script><script src="sfx.js" defer></script><script src="sound.js"></script><script src="voices.js"></script><script src="save.js"></script><script src="ui.js"></script>
 </head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -297,7 +318,9 @@ body.tall .dock{top:calc(1086px + var(--e3)*1px)}
   <div class="spark" style="left:92px;top:360px"></div><div class="spark" style="left:610px;top:300px;animation-delay:1.1s"></div><div class="spark" style="left:130px;top:880px;animation-delay:.6s"></div><div class="spark" style="left:640px;top:960px;animation-delay:1.8s"></div>
 
   <!-- 위: 프로필(누르면 설정) · 칩(+ → 행운 상자) · 별(→ 층 고르기) · 설정 -->
+  <div class="lr-poster"><img alt=""><span data-en="Pull heroes. Merge three. Defend!">영웅을 뽑고 셋을 합쳐 적을 막아요!</span></div>
   <div class="topbar">
+    <button type="button" class="lr-language" data-en="한국어">English</button>
     <div class="avatar" id="avatar"><div class="face"><img id="avImg" src="../mockups/rubberhose/cut/rh_cherry_1.png" alt=""></div><div class="lv" id="pLv">1</div></div>
     <div class="curs">
       <div class="u-cur" id="tixCur"><span class="ic"><svg><use href="#u-tix"/></svg></span><b><span id="tixN">5</span><small>/5</small></b><span class="tm" id="tixT"></span></div>
@@ -352,7 +375,7 @@ body.tall .dock{top:calc(1086px + var(--e3)*1px)}
       <div class="tx"><span class="v sh ko" data-en="EASY">쉬움</span><span class="f fit ko" data-en="1F">1층</span><span class="ms"></span></div>
       <span class="sw"><svg width="22" height="22"><use href="#i-swap"/></svg></span>
     </div>
-    <div class="btn pull" id="play" style="--c:var(--felt)"><span class="shine"></span><span class="sh out ko" data-en="PULL!">당기기!</span><span class="sub"></span><span class="tcost"><svg><use href="#u-tix"/></svg>-1</span></div>
+    <div class="btn pull" id="play" style="--c:var(--felt)"><span class="shine"></span><span class="sh out ko" data-en="PREPARE">전투 준비</span><span class="lr-run-info"><span class="sub"></span><span class="tcost"><svg><use href="#u-tix"/></svg>1</span></span></div>
   </div>
   <div class="grain"></div>
 </div>
@@ -377,10 +400,23 @@ function fit(){
 }
 fit(); addEventListener("resize", fit);
 const play = document.getElementById("play");
+const debut = SAVE.tutOn() && !SAVE.runs;
+if (debut){
+  document.body.classList.add("lr-debut");
+  document.querySelector(".lr-poster img").src = "../mockups/rubberhose/cut/lucky_C_1.png";
+  document.querySelector(".logo .rib").textContent = L("첫 무대 · 오락실", "OPENING ACT · THE ARCADE");
+  document.querySelector(".lr-language").onclick = () => { SAVE.pref("lang", L("en", "ko")); location.reload(); };
+  play.querySelector(".sh").textContent = L("무료로 시작", "PLAY FOR FREE");
+}
 play.addEventListener("pointerdown", () => play.classList.add("down"));
 ["pointerup", "pointerleave"].forEach(e => play.addEventListener(e, () => play.classList.remove("down")));
-play.addEventListener("click", () => { if (SAVE.tix().n < 1){ TIX.open(); return; } SND.noise(.08, .3, 2000); SND.tone(180, .15, "sawtooth", .15, .5); SND.stop(); setTimeout(() => location.href = "battle.html", 160); });
-// 나머지 버튼은 아직 없다
+play.addEventListener("click", () => {
+  if (document.body.classList.contains("lr-leaving")) return;
+  if (!SAVE.tutOn() && SAVE.tix().n < 1){ TIX.open(); return; }
+  SND.play("lever", .6); SND.stop(); document.body.classList.add("lr-leaving");
+  setTimeout(() => location.href = SAVE.tutOn() ? "battle.html?mode=easy&floor=1&learn=1" : "battle.html", 170);
+});
+addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // 웹 뒤로 가기에서도 티켓과 첫 판 상태를 새로 읽는다
 // CREW (영웅 강화)와 칩 숫자는 진짜로 연다
 document.getElementById("crewKey").addEventListener("click", () => CREW.open());
 document.getElementById("shopKey").addEventListener("click", () => SAVE.firstBoxReady() && window.TUT?.freeBox ? TUT.freeBox() : BOX.open());   // 행운 상자

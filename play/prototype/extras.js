@@ -327,7 +327,7 @@
   setInterval(() => { badges(); const t = document.querySelector("#xpT .u-time span"); if (t) t.textContent = UI.left();
     const dn = new Date().toDateString(); if (dn !== dayStr){ dayStr = dn; if (openFn && document.querySelector(".u-pnl.on")) openFn(); } }, 1000);
   const on = (id, fn) => document.getElementById(id)?.addEventListener("click", () => { S?.tone(660, .06, "triangle", .12); fn(); });
-  on("sDaily", daily); on("sMis", missions); on("sMail", mail); on("sRank", () => { rankTab = SAVE.weekOpen() > 0 ? "me" : "lb"; rank(); });   // 받을 주간 보상이 있으면 그 탭부터 (보상 단추는 "내 기록" 탭에만 있다)
+  on("sDaily", daily); on("sMis", missions); on("sMail", mail); on("sRank", () => { rankTab = !gcHas() || SAVE.weekOpen() > 0 ? "me" : "lb"; rank(); });   // 받을 주간 보상이 있으면 그 탭부터 (보상 단추는 "내 기록" 탭에만 있다)
   on("sOffer", offer);
   window.EXTRA = {badges};
   badges();
