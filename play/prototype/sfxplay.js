@@ -5,17 +5,17 @@ window.SFXP = (() => {
   const BUF = {}, last = {}; let AC = null, OUT = null, done = false;
   function load(){
     if (done || !AC || !window.SFXDATA) return; done = true;
-    for (const [k, list] of Object.entries(window.SFXDATA)) list.forEach((b64, i) => {
+    for (const [k, list] of Object.entries({...window.SFXDATA, ...window.LR_CUES})) list.forEach((b64, i) => {
       const s = atob(b64), u = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) u[j] = s.charCodeAt(j);
       try { AC.decodeAudioData(u.buffer, d => { (BUF[k] ||= [])[i] = d; }, () => {}); } catch (e) {}
     });
   }
   function init(ac, out){ if (AC !== ac){ AC = ac; OUT = out; done = false; } load(); }
-  function play(k, v = .5, {rate = 1, delay = 0, gap = 0} = {}){
+  function play(k, v = .5, {rate = 1, delay = 0, gap = 0, out = OUT} = {}){
     if (!AC) return false; load(); const L = (BUF[k] || []).filter(Boolean); if (!L.length) return false;
     const now = AC.currentTime; if (gap && now - (last[k] ?? -9) < gap) return true; last[k] = now;
     const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = L[Math.random() * L.length | 0];
-    s.playbackRate.value = rate * (.97 + Math.random() * .06); g.gain.value = v; s.connect(g); g.connect(OUT); s.start(now + delay); return true;
+    s.playbackRate.value = rate * (k.startsWith("lr_") ? 1 : .97 + Math.random() * .06); g.gain.value = v; s.connect(g); g.connect(out); s.start(now + delay); return true;
   }
   return {init, play};
 })();

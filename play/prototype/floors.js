@@ -9,10 +9,9 @@
   const TAG = (m, n) => m === "devil" ? L(`지하 ${n}층`, "B" + n) : L(`${n}층`, n + "F");
   const FN = f => L(f.ko, f.name), STAR = on => `<svg class="${on ? "" : "no"}" viewBox="0 0 64 64"><use href="#u-star"/></svg>`;
   const EMB = id => `../mockups/rubberhose/cut/em_${id}_1.png`;
-  const SKULL = `<svg viewBox="0 0 64 64"><path d="M32 6 C16 6 8 18 8 30 C8 38 12 42 16 44 V54 H48 V44 C52 42 56 38 56 30 C56 18 48 6 32 6 Z" fill="#fbf4e4" stroke="#1d1712" stroke-width="5" stroke-linejoin="round"/><circle cx="22" cy="30" r="7" fill="#1d1712"/><circle cx="42" cy="30" r="7" fill="#1d1712"/><path d="M28 46 V54 M36 46 V54" stroke="#1d1712" stroke-width="4"/></svg>`;
-  // 보스 기술 한 줄: 해골 + 보스 이름 + 기술 (악마 모드는 갈라짐이 더해진다)
+  // 현재 층의 보스 초상과 기술
   const bossLine = (m, n) => { const b = BOSS[FLS(m)[n - 1].boss]; if (!b) return "";
-    return `<div class="fl-boss">${SKULL}<span><b>${L(b.ko, b.name)}</b> · ${L(b.skill, b.skill_en || b.skill)}</span></div>`; };
+    return `<div class="fl-boss"><img alt="" src="../mockups/rubberhose/${b.art.replace(/^cut\//, "cut_s/")}"><span><b>${L(b.ko, b.name)}</b> · ${L(b.skill, b.skill_en || b.skill)}</span></div>`; };
   const css = `
 #floors{position:absolute;inset:0;z-index:150;display:none}
 #floors.on{display:block;animation:crewin .28s cubic-bezier(.3,1.3,.5,1)}
@@ -75,7 +74,7 @@ body.tall #floors .devil{top:calc(940px + var(--e3) * 1px)}
 #floors .dcard.lock .node{background:#d9ccb2;color:#7a6b59}
 #floors .track::before{z-index:0}
 #floors .fl-boss{display:flex;align-items:center;gap:6px;font-size:17px;line-height:1.15;color:#5a4a3a;min-width:0}
-#floors .fl-boss svg{position:static;width:24px;height:24px;flex:none}   /* .cur svg(돈 알약) 규칙이 .dcard.cur 안에서 덮지 않게 */
+#floors .fl-boss img{position:static;width:46px;height:46px;object-fit:contain;flex:none;pointer-events:none}
 /* 빛 효과: 고른 난이도 카드 둘레 숨 쉬는 금빛, 열린 카드 은은한 빛, 지금 층 마디·깬 길 빛, GO 칩 빛, 악마 판 붉은 빛 */
 @keyframes fl-halo{from{opacity:.4;transform:scale(.99)}to{opacity:1;transform:scale(1.008)}}
 #floors .dcard.cur::after{content:"";position:absolute;inset:-10px;border-radius:34px;box-shadow:0 0 34px 8px rgba(246,210,124,.7);pointer-events:none;will-change:opacity,transform;animation:fl-halo 1.8s ease-in-out infinite alternate}

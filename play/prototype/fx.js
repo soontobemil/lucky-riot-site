@@ -19,7 +19,7 @@
 .fx-pow i,.fx-pow s{position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);margin:calc(var(--d) / -2) 0 0 calc(var(--d) / -2);clip-path:polygon(50% 0,61% 22%,85% 9%,78% 35%,100% 42%,80% 58%,93% 82%,66% 76%,55% 100%,44% 78%,18% 92%,24% 66%,0 55%,20% 41%,8% 16%,34% 24%)}
 .fx-pow i{background:#1d1712;transform:scale(1.14)}
 .fx-pow s{background:var(--c)}
-.fx-pow b.ko,.fx-win b.ko{font-family:Jua,sans-serif}.fx-warn .lb.ko{font-family:Jua,sans-serif;letter-spacing:0}   /* 한글: Shrikhand·Lilita 에는 없다 */
+.fx-pow b.ko,.fx-win b.ko{font-family:Jua,sans-serif}   /* 한글: Shrikhand·Lilita 에는 없다 */
 .fx-pow b{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%) rotate(var(--r));font-family:'Lilita One',sans-serif;font-weight:400;font-size:var(--f);line-height:1;white-space:nowrap;color:#fbf4e4;-webkit-text-stroke:calc(var(--f) / 5) #1d1712;paint-order:stroke;text-shadow:0 3px 0 #1d1712}
 .fx-pow{animation:fx-pow .62s cubic-bezier(.2,1.4,.4,1) forwards}
 @keyframes fx-pow{0%{transform:scale(.1) rotate(calc(var(--r) * -2));opacity:1}22%{transform:scale(1.22) rotate(var(--r))}38%{transform:scale(1) rotate(var(--r))}78%{transform:scale(1) rotate(var(--r));opacity:1}100%{transform:scale(1.1) translateY(-14px) rotate(var(--r));opacity:0}}
@@ -37,25 +37,24 @@
 .fx-win.mega b{color:#ffb36a}.fx-win.jp b{font-size:80px;color:#fff3c4}
 .fx-win small{display:block;margin-top:2px;font-family:Jua,sans-serif;font-size:22px;color:#fbf4e4}
 @keyframes fx-win{0%{transform:translate(-50%,-50%) rotate(-4deg) scale(.2);opacity:0}18%{transform:translate(-50%,-50%) rotate(-4deg) scale(1.12);opacity:1}30%,82%{transform:translate(-50%,-50%) rotate(-4deg) scale(1);opacity:1}100%{transform:translate(-50%,-50%) rotate(-4deg) scale(1.3);opacity:0}}
-.fx-warn{inset:0;z-index:56;overflow:hidden;background:rgba(70,10,10,.42);animation:fx-pud 1.6s forwards}
-.fx-warn .stg{position:absolute;left:0;right:0;height:0}
-.fx-warn .tp{position:absolute;left:-60px;right:-60px;height:48px;border-top:5px solid #1d1712;border-bottom:5px solid #1d1712;background:repeating-linear-gradient(-45deg,#f6d27c 0 22px,#1d1712 22px 44px);overflow:hidden}
-.fx-warn .tp.t{top:-168px}.fx-warn .tp.b{top:120px}
-.fx-warn .tp span{position:absolute;left:0;top:4px;display:flex;white-space:nowrap;animation:fx-tape 1.6s linear forwards}
-.fx-warn .tp.b span{animation-direction:reverse}
-.fx-warn .tp em{font-style:normal;margin-right:22px;padding:0 14px;height:30px;display:flex;align-items:center;background:#b03d2c;border:3px solid #1d1712;border-radius:8px;font-family:'Lilita One',sans-serif;font-size:22px;letter-spacing:3px;color:#fbf4e4;-webkit-text-stroke:3px #1d1712;paint-order:stroke}
-.fx-warn .tp em.ko{font-family:Jua,sans-serif;letter-spacing:0}
-@keyframes fx-tape{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.fx-warn .bd{position:absolute;left:-60px;right:-60px;top:-100px;height:200px;display:flex;align-items:center;justify-content:center;gap:14px;background:linear-gradient(#c24a36,#a8382a 60%,#8e2c22);
-  border-top:6px solid #1d1712;border-bottom:6px solid #1d1712;box-shadow:inset 0 6px 0 #e0a83c,inset 0 -6px 0 #e0a83c;animation:fx-band 1.6s cubic-bezier(.2,.9,.3,1) forwards}
-.fx-warn .bd::before,.fx-warn .bd::after{content:"";position:absolute;left:0;right:0;height:12px;background:radial-gradient(circle,#fff6cf 0 3px,#f6d27c 4px,transparent 5.5px) 0 50%/22px 12px repeat-x;animation:fx-bl .2s steps(2) infinite}
-.fx-warn .bd::before{top:8px}.fx-warn .bd::after{bottom:8px;animation-direction:reverse}
-.fx-warn img{height:236px;margin-top:-44px}
-.fx-warn .tx{display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:380px}
-.fx-warn .lb{padding:2px 12px;border-radius:8px;background:#1d1712;color:#f6d27c;font-family:'Lilita One',sans-serif;font-size:20px;letter-spacing:3px}
-.fx-warn b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:54px;line-height:1.05;color:#fbf4e4;-webkit-text-stroke:7px #1d1712;paint-order:stroke;text-shadow:0 5px 0 #1d1712;white-space:nowrap}
-.fx-warn b.ko{font-family:Jua,sans-serif;font-size:50px}
-.fx-warn small{font-family:Jua,sans-serif;font-size:20px;color:#fbf4e4;-webkit-text-stroke:4px #1d1712;paint-order:stroke}
+/* 보스 포스터. 밝은 무대와 전구만 움직이고 글자와 그림은 똑바로 둔다. */
+.fx-warn{inset:0;z-index:56;overflow:hidden;pointer-events:none;background:linear-gradient(transparent 4%,#170e0dcc 26%,#170e0d9e 43%,transparent 64%);animation:fx-showbill 1.55s both}
+.fx-warn *{pointer-events:none}
+.fx-warn .fx-bill{position:absolute;left:23px;right:23px;height:308px;margin-top:-154px;display:flex;align-items:center;gap:14px;padding:20px 24px 20px 8px;border-radius:48px;border:7px solid #241411;background:radial-gradient(ellipse at 54% -45%,var(--bill),#291617 92%);box-shadow:0 10px #170d08,0 0 0 4px #ecbd66,inset 0 0 0 5px #975e2b,inset 0 0 0 10px #ffdd8d,inset 0 0 0 15px #291616}
+.fx-warn .fx-bill::before,.fx-warn .fx-bill::after{content:"";position:absolute;left:46px;right:46px;height:18px;top:17px;background:radial-gradient(circle,#fff9d8 0 4px,#dca346 5px,#eeb45644 6px,transparent 9px) 0 50%/32px 18px;animation:fx-footlights .85s steps(2) infinite}
+.fx-warn .fx-bill::after{top:auto;bottom:17px;animation-direction:reverse}
+.fx-warn .fx-portrait{position:relative;flex:none;width:264px;height:264px;display:flex;align-items:center;justify-content:center}
+.fx-warn .fx-portrait::before{content:"";position:absolute;inset:16px;border-radius:50%;border:6px solid #2a1514;background:repeating-conic-gradient(#fffcdd22 0deg 11.25deg,transparent 11.25deg 22.5deg),radial-gradient(#fff3ae 20%,#de9133 86%);box-shadow:0 0 0 5px #ffda88,0 0 0 9px #321811;animation:fx-halo 1.6s ease-out both}
+.fx-warn .fx-portrait img{position:relative;object-fit:contain;width:275px;height:296px;max-width:none;transform:scaleX(-1)}
+.fx-warn .fx-type{flex:1;min-width:0;text-align:center;display:flex;align-items:center;flex-direction:column;gap:10px}
+.fx-warn .fx-type em{padding:6px 20px 5px;background:#ffe4a1;border-radius:30px;border:4px solid #201412;color:#4c2018;font:23px/1 'Lilita One',Jua,sans-serif;letter-spacing:1px}
+.fx-warn .fx-type b{font:46px/1.1 'Lilita One',Jua,sans-serif;color:#fff5da;-webkit-text-stroke:7px #1d110c;paint-order:stroke;text-shadow:0 6px #1d110c;white-space:nowrap}
+.fx-warn .fx-type b.ko{font-family:Jua,sans-serif}
+.fx-warn .fx-type small{font:24px/1.2 Jua,sans-serif;color:#ffdc89;padding-top:10px;border-top:2px solid #f7c67799;width:96%;text-wrap:balance}
+@keyframes fx-footlights{50%{background-position:16px 50%}}
+@keyframes fx-halo{from{transform:rotate(-26deg)}to{transform:rotate(12deg)}}
+@keyframes fx-showbill{0%{opacity:0;transform:translateY(26px)}12%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+@media(prefers-reduced-motion:reduce){.fx-warn,.fx-warn .fx-bill::before,.fx-warn .fx-bill::after,.fx-warn .fx-portrait::before{animation:none}}
 `;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   let box = document.body;
@@ -307,15 +306,15 @@
     // big: true = 포물선으로 던지는 폭탄, 글자 = 탄 모양 (SHOTS: arrow·coin·star·leaf·orb·flame·bubble·pellet·note). 영웅마다 기본 공격이 달라 보이게
     bullet(L, from, to, color, ms = 160, onHit, big, sc = 1){ color = color || GOLD; const shape = typeof big === "string" ? SHOTS[big] : null; big = big === true; const tgt = typeof to === "function" ? to : () => to, hi = mix(color, "#ffffff", .62), fx = from.x, fy = from.y; let q = tgt(), lp = 0;
       C.muzzle(L, fx, fy, ch(hex(color), 1) + ch(hex(color), 3) + ch(hex(color), 5) < 200 ? GOLD : color, sc);
-      E(L, ms, big ? 2 : 1, (c, k, t) => { q = tgt() || q; const x = fx + (q.x - fx) * k, y = fy + (q.y - fy) * k - (big ? Math.sin(k * PI) * 40 : 0);
+      E(L, ms, big ? 2 : 1, (c, k, t) => { q = tgt() || q; const ty = q.aimY ?? q.y, x = fx + (q.x - fx) * k, y = fy + (ty - fy) * k - (big ? Math.sin(k * PI) * 40 : 0);
         if (big){ const r = 15 * sc; c.beginPath(); c.arc(x, y, r, 0, TAU); inkFill(c, color, 3); c.beginPath(); c.arc(x, y, r * .72, 3.4, 5); c.lineWidth = r * .22; c.strokeStyle = GOLD; c.stroke(); c.beginPath(); c.arc(x - r * .3, y - r * .34, r * .16, 0, TAU); c.fillStyle = WHITE; c.fill();
           if (t - lp > 42){ lp = t; puff(L, x, y, rnd(-15, 15), rnd(-25, 5), 320, rnd(18, 27) * sc, GREY[1]); } return; }
-        const n = Math.min(Math.hypot(x - fx, y - fy) + 4, 46); TR(L, x, y, shape && shape.up ? 0 : Math.atan2(q.y - fy, q.x - fx), sc);
+        const n = Math.min(Math.hypot(x - fx, y - fy) + 4, 46); TR(L, x, y, shape && shape.up ? 0 : Math.atan2(ty - fy, q.x - fx), sc);
         if (shape){ shape(c, n, color, hi, t); T0(L); return; }
         c.beginPath(); c.moveTo(-n, 0); c.quadraticCurveTo(-n * .3, -8, 2, -6.5); c.arc(2, 0, 6.5, -PI / 2, PI / 2); c.quadraticCurveTo(-n * .3, 8, -n, 0); c.closePath(); inkFill(c, color, 3);
         c.beginPath(); c.moveTo(-n * .55, 0); c.quadraticCurveTo(-n * .15, -3.4, 3, -3); c.arc(3, 0, 3, -PI / 2, PI / 2); c.quadraticCurveTo(-n * .15, 3.4, -n * .55, 0); c.closePath(); c.fillStyle = hi; c.fill();
         c.beginPath(); c.moveTo(-n * 1.15, -11); c.lineTo(-n * .5, -11); c.moveTo(-n * 1.3, 10); c.lineTo(-n * .7, 10); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke(); T0(L); }
-      ).end = () => { q = tgt() || q; C.hitspark(L, q.x, q.y, sc); onHit && onHit(q); }; },
+      ).end = () => { q = tgt() || q; C.hitspark(L, q.x, q.aimY ?? q.y, sc); onHit && onHit(q); }; },
     // 쓰러질 때 연기: 뭉게 몇 덩이가 퍼지며 말려 작아진다
     poof(L, x, y, n = 4, size = 1){ for (let i = 0; i < n; i++){ const a = i / n * TAU + rnd(0, 1), v = rnd(30, 50) * size * 5.2; puff(L, x, y, Math.cos(a) * v, Math.sin(a) * v * .7, rnd(460, 560), rnd(30, 50) * size, i % 3 === 2 ? SMK[1] : CREAM, i * 12); }
       for (let i = 0; i < 3; i++) inkline(L, x, y, rnd(0, TAU), rnd(200, 300) * size, 180, 3); },
@@ -444,7 +443,7 @@
         c.beginPath(); c.arc(0, 0, 12, PI * 1.15, PI * 1.5); c.lineWidth = 2.4; c.strokeStyle = "#fff3c4"; c.stroke(); c.lineCap = "round";
         c.fillStyle = INK; for (const a of [PI * .95, PI * 1.3, PI * 1.7, PI * 2.05]){ c.beginPath(); c.arc(Math.cos(a) * 12, Math.sin(a) * 12, 1.6, 0, TAU); c.fill(); } T0(L);
         if (t - lp > 50){ lp = t; star(L, x, y, rnd(-30, 30), rnd(-30, 30), 320, rnd(10, 15), GOLD); } }
-      ).end = () => { q = tgt() || q; C.hitspark(L, q.x, q.y, sc); onHit && onHit(q); }; },
+      ).end = () => { q = tgt() || q; C.hitspark(L, q.x, q.aimY ?? q.y, sc); onHit && onHit(q); }; },
     // 파인애플 가시 폭풍: 가시 고리가 돌며 퍼진다. n = 맞은 적 수 (많을수록 가시가 많고 굵다)
     spikes(L, x, y, r = 130, n = 1){ const m = clamp(8 + n * 2, 8, 20), rot = rnd(0, TAU), w = clamp(9 + n * 1.2, 9, 16);
       E(L, 440, 0, (c, k) => { const q = r * (.25 + .8 * eo(k)), a0 = rot + k * 3.2, s = 1 - seg(k, .6, 1) ** 2; if (s < .05) return; TR(L, x, y, 0, 1, .55);
@@ -586,11 +585,15 @@
     // 큰 승리 간판 (BIG WIN! 같은 것): 전구 테 두른 검은 간판이 튀어나왔다가 1.2초 뒤 사라진다. kind: "" | "mega" | "jp"
     bigwin(x, y, word, sub = "", kind = ""){ if (!FX.juice || FX.lite) return; box.querySelectorAll(".fx-win").forEach(e => e.remove());
       const d = mk("fx-win " + kind, x, y); d.innerHTML = `<div class="ry"></div><div class="pl"><b class="${/[가-힣]/.test(word) ? "ko" : ""}">${word}</b>${sub ? `<small>${sub}</small>` : ""}</div>`; gone(d, 1220); },
-    // 보스 경고 컷인: 위아래 노랑·검정 경고 띠(글씨가 흐름) + 비스듬한 빨간 띠에 보스 그림·이름. y = 띠 가운데
-    warn(img, name, line = "", tape = window.L ? window.L("경고", "WARNING") : "WARNING", y = 420, tint = "none"){ if (!FX.juice || FX.lite) return; box.querySelectorAll(".fx-warn").forEach(e => e.remove());
-      const ko = s => /[가-힣]/.test(s) ? "ko" : "", t = `<span>${`<em class="${ko(tape)}">${tape}</em>`.repeat(12)}</span>`;
-      const d = mk("fx-warn", null, null); d.innerHTML = `<div class="stg" style="top:${y}px"><div class="tp t">${t}</div><div class="tp b">${t}</div>
-        <div class="bd"><img src="${img}" style="filter:${tint && tint !== "none" ? tint + " " : ""}drop-shadow(0 6px 0 rgba(0,0,0,.35))" alt=""><div class="tx"><span class="lb ${ko(window.L ? window.L("보스", "BOSS") : "")}">${window.L ? window.L("보스", "BOSS") : "BOSS"}</span><b class="${ko(name)}">${name}</b>${line ? `<small>${line}</small>` : ""}</div></div></div>`; gone(d, 1600); },
+    // 보스 포스터. 릴과 HUD를 가리지 않고 판 가운데서만 등장한다.
+    warn(img, name, move, title, y, color){
+      if (!FX.juice || FX.lite) return;
+      box.querySelectorAll(".fx-warn").forEach(e => e.remove());
+      const d = mk("fx-warn", null, null, {"--bill": color});
+      d.innerHTML = `<div class="fx-bill" style="top:${y}px"><div class="fx-portrait"><img src="${img}" alt=""></div>
+        <div class="fx-type"><em>${title}</em><b class="${/[가-힣]/.test(name) ? "ko" : ""}">${name}</b><small>${move}</small></div></div>`;
+      gone(d, 1550);
+    },
 
     // 시험용 (fxlab.html): 지금 떠 있는 효과를 ms 만큼 돌린 한 장에서 멈춘다 · 살아 있는 개수와 마지막 프레임을 그리는 데 든 ms
     _freeze(ms){ frozen = true; if (raf) cancelAnimationFrame(raf); raf = 0; step(0, true); for (let t = 0; t < ms;){ const d = Math.min(1000 / 60, ms - t); step(d, true); t += d; } for (const L of act) L.on = false; act = []; },
