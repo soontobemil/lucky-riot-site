@@ -24,7 +24,8 @@ html,body{height:100%;background:#1b1512;overflow:hidden;font-family:Jua,sans-se
 #wrap{position:absolute;left:50%;top:50%;width:720px;height:1280px;visibility:hidden}   /* fit() 이 크기를 맞춘 뒤에 보임 (맞추기 전 한 장면이 어긋나 보이던 것) */
 #game{word-break:keep-all;position:absolute;inset:0;background:var(--grain),var(--fbg,var(--wine));overflow:hidden;border-radius:40px;outline:10px solid #000}
 /* 모든 화면에서 맨 위 두 줄은 판과 분리. 짧은 쪽도 노치·홈 막대와 아래 단추 자리를 먼저 비운다. */
-#wrap{overflow:hidden;background:var(--grain),var(--fbg,var(--wine))}
+/* 바깥 무대는 스크롤 컨테이너가 아니다. 숨은 강화 창 때문에 탭이나 포커스 이동 때 판 전체가 밀리지 않게 한다. */
+#wrap{overflow:hidden;overflow:clip;background:var(--grain),var(--fbg,var(--wine))}
 body:not(.tall) #wrap{border-radius:40px;outline:10px solid #000}
 body.ex #game{inset:auto;left:0;top:calc(var(--gt)*1px);width:720px;height:1280px;border-radius:0;outline:none;overflow:visible;background:none}
 body.ex :is(.modal,#bigflash,#danger,#game>.fx-warn){top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
