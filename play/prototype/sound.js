@@ -1,4 +1,4 @@
-// 홈·로딩 화면 소리 (전투는 battle.html 안에 따로 있다). 효과음은 녹음(sfx.js, Kenney CC0)이 있으면 그것, 없으면 Web Audio 로 만든 소리. 음악은 앱에 넣어 둔 music/*.m4a (Kevin MacLeod · incompetech.com · CC BY 4.0).
+// 홈·로딩 화면 소리 (전투는 battle.html 안에 따로 있다). 효과음은 녹음(sfx.js, Kenney CC0)이 있으면 그것, 없으면 Web Audio 로 만든 소리. 음악은 앱에 넣어 둔 music/*.m4a (lr_ 로 시작하는 자체 제작곡 + Kevin MacLeod · incompetech.com · CC BY 4.0).
 // 아이폰 앱(WKWebView)은 손대지 않아도 재생되게 설정돼 있다. 브라우저가 막으면 첫 터치 때 다시 시도한다.
 // 음악 켜짐/꺼짐은 전투의 음악 단추와 같은 설정(localStorage rr_music)을 따른다.
 window.SND = (() => {
@@ -31,22 +31,22 @@ window.SND = (() => {
   const MU = n => "music/" + n.toLowerCase().replace(/ /g, "_") + ".m4a";   // 앱 안 파일이라 바로 나온다
   const on = () => { try { return localStorage.getItem("rr_music") !== "off"; } catch (e) { return true; } };
   const bgm = new Audio(); bgm.loop = true; bgm.preload = "auto";
-  let want = null, vol = .3, fadeT = 0;
+  let want = null, vol = .3, fadeT = 0, stopT = 0;
   function fade(to, ms = 1200){ clearInterval(fadeT); const from = bgm.volume, t0 = performance.now();
     fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); bgm.volume = from + (to - from) * k; if (k >= 1) clearInterval(fadeT); }, 40); }
   const pick = n => { try { return n && window.SAVE?.pref("bgm") || n; } catch (e) { return n; } };   // 설정에서 고른 곡 (SAVE.pref("bgm"), 파일 이름). 비어 있으면 자동 = 부른 곡 그대로
-  function music(name, v = .3){ want = name; vol = v; if (!on() || !name) return; name = pick(name);
+  function music(name, v = .3){ clearTimeout(stopT); want = name; vol = v; if (!on() || !name || document.hidden) return; name = pick(name);
     if (!bgm.src.endsWith(MU(name))){ bgm.src = MU(name); resume(MU(name)); }
     bgm.volume = 0; bgm.play().then(() => fade(vol)).catch(() => {}); }          // 막히면 첫 터치 때 다시
-  // 페이지를 옮겨도 같은 곡이면 듣던 자리부터 이어 튼다 (홈 ↔ 전투 시작 카드는 둘 다 Hep Cats). 떠날 때 위치를 적어 둔다
+  // 페이지를 옮겨도 같은 곡이면 듣던 자리부터 이어 튼다 (홈 ↔ 전투 시작 카드는 둘 다 lr_marquee). 떠날 때 위치를 적어 둔다
   function resume(src){ try { const m = JSON.parse(sessionStorage.getItem("rr_bgm") || "null"); if (!m || m.f !== src) return; const t = m.t + (Date.now() - m.at) / 1000;
     bgm.addEventListener("loadedmetadata", () => { try { bgm.currentTime = bgm.duration ? t % bgm.duration : t; } catch (e) {} }, {once: true}); } catch (e) {} }
   addEventListener("pagehide", () => { if (!bgm.paused && want) try { sessionStorage.setItem("rr_bgm", JSON.stringify({f: MU(pick(want)), t: bgm.currentTime, at: Date.now()})); } catch (e) {} });
-  function stop(){ want = null; fade(0, 300); setTimeout(() => bgm.pause(), 320); }
+  function stop(){ want = null; fade(0, 300); stopT = setTimeout(() => bgm.pause(), 320); }
   // 브라우저가 소리를 막았으면 첫 터치에 풀어 준다
   const unlock = () => { ctx(); if (want && on() && bgm.paused) music(want, vol); };
   addEventListener("pointerdown", unlock, true);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) bgm.pause(); else if (want && on()) bgm.play().catch(() => {}); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) bgm.pause(); else if (want && on()) music(want, vol); });
   // 설정에서 음악을 켜고 끌 때
   function setMusic(on){ try { localStorage.setItem("rr_music", on ? "on" : "off"); } catch (e) {} if (on){ if (want) music(want, vol); } else { bgm.pause(); } }
   return {ctx, tone: (...a) => tone(...a), noise: (...a) => noise(...a), arp, play: (k, v, o) => P(k, v, o), music, stop, setMusic, on, get bgm(){ return bgm; }};

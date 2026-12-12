@@ -2,9 +2,23 @@
 // 좌표는 효과를 담는 칸(container) 안의 px. FX.use(container)로 담을 곳을 정한다.
 // 글자 효과(pow·label·cutin·bigwin·warn·tint)는 DOM 그대로, 나머지는 칸마다 한 장 얹는 캔버스에 그린다 (1930년대 고무호스 만화풍: 굵은 잉크 테두리 + 납작한 색). 시험: fxlab.html
 (function () {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const css = `
+.fx-sig,.fx-sig *{pointer-events:none}
+.fx-sig{z-index:32}
+.fx-sig svg{position:absolute;left:-130px;top:-130px;width:260px;height:260px;overflow:visible;animation:fx-seal 990ms ease-out both}
+.fx-sig .fx-sat{transform-origin:0 0;animation:fx-orbit 950ms cubic-bezier(.15,.7,.36,.97) both}
+@keyframes fx-orbit{to{transform:rotate(var(--turn))}}
+@keyframes fx-seal{0%{transform:scale(.55);opacity:0}19%{transform:scale(1.05);opacity:1}55%{opacity:.92}100%{opacity:0;transform:scale(1.22)}}
+.fx-sig aside{position:absolute;display:flex;align-items:center;gap:9px;background:linear-gradient(105deg,var(--shade),#271712 90%);height:70px;border:5px solid #23150e;box-shadow:0 0 0 3px var(--lit),0 6px 0 #23150e,inset 0 0 0 2px #fffcdf5e;border-radius:36px;padding:0 19px 0 8px;color:#fff5d4;text-shadow:0 3px #20120f;font:31px/1.1 'Lilita One',Jua,sans-serif;white-space:nowrap;animation:fx-credit 1.2s both}
+.fx-sig img{height:83px;width:76px;object-fit:contain}
+.fx-sig aside i{font:24px 'Lilita One',Jua;color:var(--lit)}
+@keyframes fx-credit{0%{translate:0 12px;opacity:0}14%,78%{translate:0 0;opacity:1}100%{translate:0 -9px;opacity:0}}
+@media(prefers-reduced-motion:reduce){.fx-sig svg{display:none}.fx-sig aside{animation:none}}
+
 .fx{position:absolute;pointer-events:none;z-index:30}
 @keyframes fx-pud{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0}}
+#game>.fx-tint{inset:96px 12px auto;height:616px;border-radius:30px;z-index:24}
 .fx-tint{inset:0;background:var(--c);mix-blend-mode:multiply;animation:fx-pud var(--t,2s) forwards}
 .fx-label{transform:translate(-50%,-100%);font-family:Jua,sans-serif;font-size:20px;line-height:1;color:#fbf4e4;padding:6px 14px 5px;border:4px solid #1d1712;border-radius:12px;box-shadow:0 4px 0 #1d1712;white-space:nowrap;-webkit-text-stroke:3px #1d1712;paint-order:stroke;animation:fx-up 1.1s ease-out forwards}
 .fx-label.epic{background:#6b3f8f}.fx-label.legendary{background:linear-gradient(90deg,#e0574a,#e0a83c,#7ab55c,#4f8fd0,#8a5cc8)}.fx-label.info{background:#1d1712;color:#f6d27c}
@@ -148,7 +162,7 @@
   // 깨어날 때, 창 크기가 바뀔 때, 그리는 동안은 1.5초쯤마다 다시 잰다
   function fit(L){ const el = L.el, w = el.clientWidth, h = el.clientHeight; if (!w || !h) return false; if (L.cv.parentNode !== el) el.appendChild(L.cv);
     const cs = getComputedStyle(el), open = cs.overflow === "visible", bt = Math.max(0, open && +cs.getPropertyValue("--gt") || 0), bb = Math.max(0, open && +cs.getPropertyValue("--gb") || 0), hh = h + bt + bb;
-    const K = Math.min(clamp((window.devicePixelRatio || 1) * (window.__VS || 1) * (el.getBoundingClientRect().width / (el.offsetWidth || w) || 1), 1, 2), Math.sqrt(6e6 / (w * hh))), W = Math.round(w * K), H = Math.round(hh * K);
+    const K = Math.min(clamp((window.devicePixelRatio || 1) * (window.__VS || 1) * (el.getBoundingClientRect().width / (el.offsetWidth || w) || 1), 1, PMAX <= 110 ? 1.2 : PMAX <= 220 ? 1.6 : 2), Math.sqrt(6e6 / (w * hh))), W = Math.round(w * K), H = Math.round(hh * K);
     if (L.cv.width !== W || L.cv.height !== H){ L.cv.width = W; L.cv.height = H; } L.W = W; L.H = H;
     const s = L.cv.style; s.top = -bt + "px"; s.width = w + "px"; s.height = hh + "px"; L.w = w; L.h = h; L.K = K; L.top = bt; L.bot = bb; L.ver = stale; return true; }
   // 깨어날 때: 화면 크기가 그대로면(stale 같음) 전에 잰 크기를 그대로 쓴다. 싸움이 많으면 껐다 켜기를 계속해서, 매번 재면 그것만으로 프레임이 밀렸다
@@ -406,10 +420,11 @@
         c.beginPath(); for (let i = 0; i < 12; i++){ const q = a + i * TAU / 12; c.moveTo(Math.cos(q) * R * .83, Math.sin(q) * R * .83); c.lineTo(Math.cos(q) * R * .95, Math.sin(q) * R * .95); } c.lineWidth = 3; c.strokeStyle = hi; c.stroke(); T0(L); c.lineJoin = "round";
         if (t - lp > 110 && t < ms - to){ lp = t; star(L, x + rnd(-.8, .8) * r, y + rnd(-.3, .3) * r, 0, -rnd(200, 420), rnd(420, 600), rnd(12, 20), hi); } }); },
     // 화면 가득 속도선 (레전더리 궁극기): 가장자리에서 가운데(또는 fx, fy)를 향하는 쐐기들이 60ms 마다 바뀐다
-    speedlines(L, ms = 600, color = CREAM, fx, fy){ const cx = fx == null ? L.w / 2 : fx, cy = fy == null ? L.h * .4 : fy, D = Math.hypot(L.w, L.h + L.top + L.bot), N = 48, sd = rnd(0, 99), ex = L.w * .5, ey = L.h * .34;
-      E(L, ms, 2, (c, k, t) => { const b = sd + (t / 60 | 0) * 17, io = Math.min(1, t / 90, (ms - t) / 150);
+    speedlines(L, ms = 600, color = CREAM, fx, fy){ const board = L.el.id === "game", cx = fx == null ? L.w / 2 : fx, cy = fy == null ? (board ? 404 : L.h * .4) : fy, D = Math.hypot(L.w, L.h + L.top + L.bot), N = 48, sd = rnd(0, 99), ex = L.w * .5, ey = board ? 304 : L.h * .34;
+      E(L, ms, 2, (c, k, t) => { if (board){ c.save(); c.beginPath(); c.rect(10,96,700,616); c.clip(); c.globalAlpha = .67; }
+        const b = sd + (t / 60 | 0) * 17, io = Math.min(1, t / 90, (ms - t) / 150);
         for (let p = 0; p < 2; p++){ c.beginPath(); for (let i = p; i < N; i += 2){ const a = (i + hash(b + i) * .9) / N * TAU, wd = .01 + hash(b + i * 3) * .028, f = .7 + hash(b + i * 5) * .55 + (1 - io) * 1.6, co = Math.cos(a), si = Math.sin(a);
-            c.moveTo(cx + co * ex * f, cy + si * ey * f); c.lineTo(cx + Math.cos(a - wd) * D, cy + Math.sin(a - wd) * D); c.lineTo(cx + Math.cos(a + wd) * D, cy + Math.sin(a + wd) * D); c.closePath(); } c.fillStyle = p ? color : INK; c.fill(); } }); },
+            c.moveTo(cx + co * ex * f, cy + si * ey * f); c.lineTo(cx + Math.cos(a - wd) * D, cy + Math.sin(a - wd) * D); c.lineTo(cx + Math.cos(a + wd) * D, cy + Math.sin(a + wd) * D); c.closePath(); } c.fillStyle = p ? color : INK; c.fill(); } if (board) c.restore(); }); },
     // 칩 파편 (적이 쓰러질 때): 깨진 칩 조각(넷에 하나는 작은 칩 한 닢)이 튀어올라 바닥에 두어 번 튕긴다. 최대 12개
     debris(L, x, y, color = RED, n = 6){ n = Math.min(n, 12); for (let i = 0; i < n; i++){ const a = -PI / 2 + rnd(-1.25, 1.25), v = rnd(240, 500);
       P(L, 1, x + rnd(-8, 8), y + rnd(-8, 4), Math.cos(a) * v, Math.sin(a) * v, rnd(620, 860), rnd(24, 36), {i: i % 4 === 3 ? sChip(color) : sShard(color, i % 3), sp: i % 4 === 3 ? .02 : 0, g: 1500, vr: rnd(-14, 14), r: rnd(0, TAU), fl: y + rnd(16, 36), sh: .8}); } },
@@ -419,8 +434,17 @@
     coinburst(L, x, y, n = 8){ n = Math.min(n, 16); for (let i = 0; i < n; i++) P(L, 1, x + rnd(-6, 6), y, rnd(-190, 190), -rnd(380, 660), rnd(800, 1050), rnd(26, 32), {i: sCoin(), g: 1700, d: i * 14, sp: rnd(.012, .026), fl: y + rnd(16, 40), sh: .85, r: rnd(-.4, .4)});
       C.sparkle(L, x, y - 10, 3); },
     // 피해 숫자. kind: "" | "crit"(크게, 금→빨강, 뒤에 별) | "huge" | "heal" | "blk"
-    num(L, x, y, text, kind = ""){ const st = NK[kind] || NK[""], i = nNext++ % NMAX; if (nOwn[i]) nOwn[i].dead = 1; numTile(i, String(text) + (kind === "crit" ? "!" : ""), st);
-      L.nm.push(nOwn[i] = {i, x, y: y + st[0] * .6, t: 0, d: st[4], rise: st[5], big: kind === "crit" ? 1 : kind === "huge" ? 1.35 : 0, dx: rnd(-9, 9), rot: rnd(-.14, .14), sd: rnd(0, 99), dead: 0, nw: 1}); },
+    num(L, x, y, text, kind = ""){
+      if (PMAX <= 220 && (kind === "crit" || kind === "huge")){
+        const size = kind === "huge" ? 1.35 : 1;
+        if (L.nm.some(n => n.big >= size && n.t < 300 && Math.abs(n.x - x) < 102 && Math.abs(n.y - y) < 88)) return;
+      }
+      if (PMAX <= 220 && (!kind || kind === "link")){
+        if (L.nm.length >= (PMAX <= 110 ? 10 : 18)) return;
+        if (L.nm.some(n => n.t < 180 && Math.abs(n.x - x) < 54 && Math.abs(n.y - y) < 40)) return;
+      }
+      const st = NK[kind] || NK[""], i = nNext++ % NMAX; if (nOwn[i]) nOwn[i].dead = 1; numTile(i, String(text) + (kind === "crit" ? "!" : ""), st);
+      L.nm.push(nOwn[i] = {i, x, y: y + st[0] * .6, t: 0, d: PMAX <= 220 && !kind ? Math.min(430, st[4]) : st[4], rise: st[5], big: kind === "crit" ? 1 : kind === "huge" ? 1.35 : 0, dx: rnd(-9, 9), rot: rnd(-.14, .14), sd: rnd(0, 99), dead: 0, nw: 1}); },
 
     // ===== 영웅 고유 기술 효과 (battle.html ATK·EPIC·ULT) =====
     // 올리브 꼬치: 이쑤시개가 a → b 로 쭉 뻗고, 꿴 자리(pts)마다 올리브가 톡 끼워진다
@@ -559,8 +583,43 @@
     c.beginPath(); c.ellipse(-4, 8, 6, 4.6, -.4, 0, TAU); c.fillStyle = col; c.fill(); c.beginPath(); c.moveTo(1.5, 7); c.lineTo(1.5, -12); c.quadraticCurveTo(9, -9, 8, -2); c.lineWidth = 2.4; c.strokeStyle = col; c.stroke(); }); }
   function sHeart(){ return spr("heart", 32, c => { c.beginPath(); c.moveTo(0, 12); c.bezierCurveTo(-16, 2, -12, -13, 0, -5); c.bezierCurveTo(12, -13, 16, 2, 0, 12); c.closePath(); inkFill(c, "#ff5a7a", 2.4); c.beginPath(); c.ellipse(-5, -4, 3, 2, -.5, 0, TAU); c.fillStyle = "#ffd0dc"; c.fill(); }); }
 
+  // 전설 영웅 전용 문양. 시계와 왕관은 똑바로, 고리의 장식만 회전한다.
+  const crest = {
+    crown:["#ffd85b","#7f3020",87,"M-19 -11L-9 0L0 -19L9 0L19 -11L14 12H-14ZM-13 17H13"],
+    seven:["#ff9981","#901e23",145,"M-15 -16H15V-7L-2 18H-13L4 -7H-15Z"],
+    star:["#a1eeff","#2d4889",-300,"M0 -19A19 19 0 1 1 0 19A19 19 0 1 1 0 -19M0 -14V0L11 5"],
+    blackcat:["#e1b5ff","#542978",-98,"M-16 -18L-6 -10H6L16 -18V7Q0 26 -16 7ZM-11 -1L-3 3M11 -1L3 3"],
+    robot:["#ff7e85","#7a223b",218,"M-19 -6V-17H-7M7 -17H19V-6M19 6V17H7M-7 17H-19V6M0 -10V10M-10 0H10"],
+    goose:["#fff299","#8d5619",72,"M0 -20C13 -17 26 16 0 18C-26 16 -13 -17 0 -20ZM-9 2L-3 -3L4 3L10 -2"],
+    dragon:["#ffac45","#8a2b13",-165,"M-5 18C-25 4 -5 -4 -7 -19Q4 -15 5 -1L13 -9Q23 11 5 18Q8 8 0 4Q-7 11 -5 18Z"]
+  };
+  function seal(id, x, y, title, img){
+    if (!FX.juice || FX.lite || !crest[id]) return;
+    const [lit,shade,turn,mark] = crest[id], now = performance.now();
+    const prev = box.querySelector(".fx-sig aside");
+    if (prev && now - prev._start < 340){
+      prev.querySelector("i").textContent = "×" + (++prev._total); return;
+    }
+    prev?.remove();
+    const d = mk("fx-sig",x,y,{"--lit":lit,"--shade":shade,"--turn":turn+"deg"});
+    const rings = id === "star" ? 12 : id === "robot" ? 4 : 8;
+    const dots = Array.from({length:rings},(_,i)=>`<path transform="rotate(${360*i/rings}) translate(0 -91)" d="M0 -12L6 0L0 12L-6 0Z"/>`).join("");
+    const stamp = [-90,0,90,180].map(a=>`<g transform="rotate(${a}) translate(0 -91) rotate(${-a})"><circle r="24" fill="${shade}" stroke="${lit}"/><path d="${mark}" transform="scale(.84)" stroke="${lit}" fill="none" stroke-width="5"/></g>`).join("");
+    d.innerHTML = `<svg viewBox="-130 -130 260 260" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" stroke="#271511" fill="${lit}">
+      <circle r="92" fill="none" stroke="${shade}" stroke-width="11"/><circle r="92" fill="none" stroke="${lit}"/>
+      <g class="fx-sat"><circle r="74" fill="none" stroke="${lit}" stroke-dasharray="29 10"/>${dots}</g>${stamp}</svg>`;
+    if (!box.querySelector(".fx-warn")){
+      const a = document.createElement("aside");
+      a.style.top = ((y > 400 ? 174 : 583) - y) + "px";
+      if (x > 360) a.style.left = (54 - x) + "px"; else a.style.right = (x - 666) + "px";
+      a.innerHTML = `<img src="${img}" alt=""><span>${title}</span><i></i>`;
+      a._start = now; a._total = 1; d.appendChild(a);
+    }
+    gone(d,1220);
+  }
   let powLast = 0, shakeUntil = 0, shakeEl = null;
   const FX = {
+    signature: seal, get reduced(){ return reduced.matches; },
     juice: !location.search.includes("nojuice"),   // ?nojuice = 손맛 효과 끄기 (전후 비교)
     // 자동 시험용(봇 등): true 면 아무것도 만들지도 그리지도 않는다 (캔버스·rAF·DOM 없음). 총알·운석의 onHit 만 setTimeout 으로 제때 부른다
     lite: false,
@@ -572,11 +631,11 @@
       const el = mk("fx-pow", x + (Math.random() * 30 - 15), y, {"--c": color, "--f": f + "px", "--d": d + "px", "--r": (Math.random() * 16 - 8).toFixed(1) + "deg"});
       el.innerHTML = `<i></i><s></s><b class="${/[가-힣]/.test(word) ? "ko" : ""}">${word}</b>`; gone(el, 640); },
     // 화면 흔들림: 요소의 translate만 흔든다 (transform은 건드리지 않음). 약한 흔들림이 강한 것을 덮지 않는다.
-    shake(el, px = 5, ms = 180){ if (!FX.juice || FX.lite || !el) return; const t = performance.now();
+    shake(el, px = 5, ms = 180){ if (!FX.juice || FX.lite || reduced.matches || !el) return; const t = performance.now();
       if (t < shakeUntil && el === shakeEl && px <= (shakeEl._px || 0)) return; shakeUntil = t + ms; shakeEl = el; el._px = px;
       const k = []; for (let i = 0; i <= 6; i++){ const d = px * (1 - i / 6); k.push({translate: i === 6 ? "0 0" : `${(Math.random() * 2 - 1) * d}px ${(Math.random() * 2 - 1) * d}px`}); }
       el._shk?.cancel(); const a = el._shk = el.animate(k, {duration: ms, easing: "linear"}); a.id = "shake"; a.onfinish = () => { el._px = 0; }; },
-    tint(color, ms = 2000){ if (FX.lite) return; gone(mk("fx-tint", null, null, {"--c": color, "--t": ms + "ms"}), ms); },
+    tint(color, ms = 2000){ if (FX.lite || reduced.matches) return; gone(mk("fx-tint", null, null, {"--c": color, "--t": ms + "ms"}), ms); },
     label(x, y, text, kind = "epic"){ if (FX.lite) return; const d = mk("fx-label " + kind, x, y); d.textContent = text; gone(d, 1100); },
     cutin(img, name, bg = "linear-gradient(90deg,#e0574a,#e0a83c,#7ab55c,#4f8fd0,#8a5cc8)"){ if (FX.lite) return;
       const d = mk("fx-cut", null, null); d.innerHTML = `<div class="band" style="--bg:${bg}"><img src="${img}"><b>${name}</b></div>`; gone(d, 1200); },
@@ -597,7 +656,7 @@
 
     // 시험용 (fxlab.html): 지금 떠 있는 효과를 ms 만큼 돌린 한 장에서 멈춘다 · 살아 있는 개수와 마지막 프레임을 그리는 데 든 ms
     _freeze(ms){ frozen = true; if (raf) cancelAnimationFrame(raf); raf = 0; step(0, true); for (let t = 0; t < ms;){ const d = Math.min(1000 / 60, ms - t); step(d, true); t += d; } for (const L of act) L.on = false; act = []; },
-    cap(n = 500){ PMAX = n; },
+    cap(n = 500){ if (n !== PMAX){ PMAX = n; stale++; } },
     fade(ms = 200){ for (const L of act) for (const e of L.fx) if (e.f) e.d = Math.min(e.d, Math.max(0, e.t) + ms); },   // 떠 있는 캔버스 효과를 ms 안에 모두 끝낸다 (다시 하기: 이전 판 웅덩이·구슬이 새 판에 남지 않게)   // 입자 상한: 전투에서 영웅이 많으면 줄인다 (battle.html crowd)
     _stat(){ let fx = 0, nm = 0; for (const L of act){ fx += L.fx.length; nm += L.nm.length; } return {fx, parts: PN, nums: nm, layers: act.length, ms: act.length ? cost : 0}; },
   };
@@ -609,6 +668,6 @@
   const BARE = {bullet(from, to, color, ms = 160, onHit){ at(to, ms, onHit); }, meteor(x, y, onHit){ onHit && setTimeout(onHit, 420); }, shoe(from, to, ms = 170, onHit){ at(to, ms, onHit); }, kernel(from, to, wait = 700, onPop){ at(to, 240 + wait, onPop); },
     bubble(pos, ms = 1500, onPop){ at(pos, ms, onPop); }, ingot(x, y, onHit){ at({x, y}, 320, onHit); }, fuse(pos, ms = 2500, onEnd){ at(pos, ms, onEnd); }, ghost(from, to, ms = 520, onHit){ at(to, ms, onHit); }, seven(x, y, onHit){ at({x, y}, 400, onHit); }};
   Object.assign(JUICE, {spikes: 1, notes: 1, disco: 1, roll: 1, link: 1, sweep: 1, dragon: 1, skewer: 1});
-  for (const k in C) FX[k] = (...a) => { if (JUICE[k] && !FX.juice) return; if (FX.lite){ if (BARE[k]) BARE[k](...a); return; } const L = lay(k in ZARG && a[ZARG[k]] || 0); if (L) return C[k](L, ...a); else if (BARE[k]) BARE[k](...a); };
+  for (const k in C) FX[k] = (...a) => { if (JUICE[k] && (!FX.juice || reduced.matches)) return; if (FX.lite){ if (BARE[k]) BARE[k](...a); return; } const L = lay(k in ZARG && a[ZARG[k]] || 0); if (L) return C[k](L, ...a); else if (BARE[k]) BARE[k](...a); };
   window.FX = FX;
 })();

@@ -158,10 +158,36 @@
     return {can, streak, idx: can ? streak % 7 : (streak + 6) % 7}; };
   SAVE.claimDaily = () => { const i = SAVE.daily(); if (!i.can) return 0; const amt = SAVE.DAILY[i.idx]; d.chips += amt; d.daily = {last: day(), streak: i.streak + 1, next: nextMid()}; write(); return amt; };
   // ----- 오늘의 미션 (매일 처음부터) -----
-  SAVE.MIS = [{id: "runs", ko: "판 3번 하기", n: 3, chips: 40}, {id: "merges", ko: "영웅 합치기 10번", n: 10, chips: 40}, {id: "kills", ko: "적 300마리 잡기", n: 300, chips: 50}, {id: "all", ko: "오늘 미션 셋 다 깨기", n: 3, chips: 80}];
-  SAVE.mis = () => { rollMis(); const val = m => m.id === "all" ? SAVE.MIS.slice(0, 3).filter(x => d.mis[x.id] >= x.n).length : d.mis[m.id];
-    return SAVE.MIS.map(m => ({...m, have: Math.min(m.n, val(m)), done: val(m) >= m.n, got: d.mis.got.includes(m.id)})); };
-  SAVE.addStats = o => { if (TEST) return; rollMis(); rollWmis(); ["runs", "merges", "kills"].forEach(k => d.mis[k] += o[k] || 0); d.merges += o.merges || 0; d.kills += o.kills || 0; write(); };
+  SAVE.MIS = [{id: "runs", ko: "판 3번 하기", n: 3, chips: 40}, {id: "merges", ko: "영웅 합치기 10번", n: 10, chips: 40}, {id: "kills", ko: "적 300마리 잡기", n: 300, chips: 50}, {id: "all", ko: "기본 미션 3개 완료", n: 3, chips: 80}];
+  // 보너스 목표는 기존 완주 보상과 독립적이다. 같은 날짜에는 같은 목표가 뜬다.
+  const spotlight = [
+    ["duos","짝 효과를 한 번 발동해요","Activate a duo",1,"clover"],
+    ["bosses","미니 보스나 보스를 잡아요","Beat a mini boss or boss",1,"bar"],
+    ["ups","전투 중 세 번 강화해요","Buy 3 battle upgrades",3,"bell"],
+    ["wave5","파도 5에 도달해요","Reach wave 5",1,"cherry"],
+    ["trio","세 직업을 함께 배치해요","Field all 3 classes together",1,"lemon"]
+  ];
+  const dailyExtra = () => {
+    const [y,m,date] = d.mis.day.split("-").map(Number);
+    const [id,ko,en,n,art] = spotlight[Math.floor(Date.UTC(y,m-1,date)/864e5) % spotlight.length];
+    return {id,ko,en,n,art,chips:20,bonus:true};
+  };
+  const mission = (m,v,got) => ({...m,have:Math.max(0,Math.min(m.n,v || 0)),done:v >= m.n,got:got.includes(m.id)});
+  SAVE.mis = () => {
+    rollMis(); const x = d.mis, done = SAVE.MIS.slice(0,3).filter(m => x[m.id] >= m.n).length;
+    return [...SAVE.MIS,dailyExtra()].map(m => mission(m,m.id === "all" ? done : x[m.id],x.got));
+  };
+  SAVE.addStats = o => {
+    if (TEST) return;
+    rollMis(); rollWmis();
+    for (const key of ["runs","merges","kills","duos","ups","wave5","trio","bosses","ults"]){
+      const n = o[key] || 0; if (!n) continue;
+      d.mis[key] = (d.mis[key] || 0) + n;
+      if (key === "bosses" || key === "ults") d.wmis[key] = (d.wmis[key] || 0) + n;
+      if (["merges","kills","duos","bosses","ults"].includes(key)) d[key] = (d[key] || 0) + n;
+    }
+    write();
+  };
   SAVE.claimMis = id => { const m = SAVE.mis().find(x => x.id === id); if (!m || !m.done || m.got) return 0; d.chips += m.chips; d.mis.got.push(id); write(); return m.chips; };
   // ----- 우편: 한 번 받는 선물 -----
   SAVE.mailGot = id => d.mail.includes(id);
@@ -259,10 +285,15 @@
   SAVE.allCleared = () => MODES.reduce((a, m) => a + FLS.filter(n => SAVE.cleared(m, n)).length, 0);
   // ----- 주간 기록: 월요일 0시마다 처음부터. 판마다 주간 점수가 쌓이고 (이기면 40 × 단계 보정, 지면 넘긴 파도 × 보정), 점수 목표 셋에 칩 보상 -----
   // 서버가 없어서 다른 사람과의 순위는 아니다. 이번 주의 내 기록판 (승리 · 가장 높이 깬 층 · 가장 빠른 클리어) + 지난주 점수와 견주기
-  const WK0 = new Date(2026, 10, 30).getTime(), WKLEN = 7 * 864e5;   // 2026-11-30 은 월요일
-  const rollWk = () => { const w = Math.floor((NOW() - WK0) / WKLEN); if (!d.wk || w > d.wk.w) d.wk = {w, pts: 0, wins: 0, runs: 0, top: 0, fast: 0, got: [], last: d.wk && d.wk.w === w - 1 ? d.wk.pts : 0}; };
+  // 주 번호는 현지 날짜로, 남은 시간은 다음 월요일 자정으로 계산한다. 일광 절약 시간 전환에도 자정을 지킨다.
+  const weekIndex = () => {
+    const t = new Date(NOW());
+    return Math.floor((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - Date.UTC(2026,10,30)) / (7 * 864e5));
+  };
+  const weekLeft = w => Math.max(0,new Date(2026,10,30 + 7*(w+1)).getTime() - NOW());   // 2026-11-30 은 월요일
+  const rollWk = () => { const w = weekIndex(); if (!d.wk || w > d.wk.w) d.wk = {w, pts: 0, wins: 0, runs: 0, top: 0, fast: 0, got: [], last: d.wk && d.wk.w === w - 1 ? d.wk.pts : 0}; };
   SAVE.WEEK = {goals: [[300, 100], [1000, 250], [2500, 600]]};          // [주간 점수, 칩]
-  SAVE.week = () => { rollWk(); const k = d.wk; return {...k, ends: WK0 + (k.w + 1) * WKLEN - NOW(), goals: SAVE.WEEK.goals.map(([n, chips], i) => ({i, n, chips, done: k.pts >= n, got: k.got.includes(i)}))}; };
+  SAVE.week = () => { rollWk(); const k = d.wk; return {...k, ends: weekLeft(k.w), goals: SAVE.WEEK.goals.map(([n, chips], i) => ({i, n, chips, done: k.pts >= n, got: k.got.includes(i)}))}; };
   // 판이 끝날 때 (battle.html pay). st = 단계 번호 1~24 (쉬움 1층 = 1 … 악마 B6 = 24). 돌려주는 것: 이번 판 주간 점수
   SAVE.weekRun = (mode, floor, wave, won, sec) => { if (TEST) return 0; rollWk(); const k = d.wk, st = MODES.indexOf(mode) * 6 + floor, pts = Math.round((won ? 40 : wave) * (1 + .15 * (st - 1)));
     k.pts += pts; k.runs++; if (won){ k.wins++; if (st > k.top) k.top = st; if (!k.fast || sec < k.fast) k.fast = Math.round(sec); } write();
@@ -272,13 +303,25 @@
   // ----- 이번 주 미션 (월요일 0시마다 새로): 이번 주에 쌓인 수 = 지금까지의 합 - 주가 시작할 때 적어 둔 합 -----
   SAVE.WMIS = [{id: "wins", ko: "판 5번 이기기", en: "Win 5 runs", n: 5, chips: 150}, {id: "merges", ko: "영웅 합치기 60번", en: "Merge heroes 60 times", n: 60, chips: 150},
     {id: "kills", ko: "적 2,000마리 잡기", en: "Defeat 2,000 enemies", n: 2000, chips: 200}, {id: "boxes", ko: "럭키박스 10번 열기", en: "Open 10 Lucky Boxes", n: 10, chips: 150},
-    {id: "all", ko: "이번 주 미션 넷 다 깨기", en: "Finish all 4 weekly missions", n: 4, chips: 400}];
+    {id: "all", ko: "기본 미션 4개 완료", en: "Finish all 4 regular missions", n: 4, chips: 400}];
   const tot = () => ({wins: d.wins, merges: d.merges || 0, kills: d.kills || 0, boxes: d.boxes || 0});
   // 주가 바뀐 뒤 처음 쌓이는 판·상자보다 먼저 불러야 그 수가 새 주에 들어간다 (endRun·addStats·openBox 가 먼저 부른다). 시간대를 바꿔 주 번호가 줄면 그대로 둔다
-  const rollWmis = () => { const w = Math.floor((NOW() - WK0) / WKLEN); if (!d.wmis || w > d.wmis.w) d.wmis = {w, base: tot(), got: []}; };
-  SAVE.wmis = () => { rollWmis(); const t = tot(), val = m => m.id === "all" ? SAVE.WMIS.slice(0, 4).filter(x => t[x.id] - d.wmis.base[x.id] >= x.n).length : t[m.id] - d.wmis.base[m.id];
-    return SAVE.WMIS.map(m => ({...m, have: Math.max(0, Math.min(m.n, val(m))), done: val(m) >= m.n, got: d.wmis.got.includes(m.id)})); };
-  SAVE.wmisEnds = () => WK0 + (Math.floor((NOW() - WK0) / WKLEN) + 1) * WKLEN - NOW();
+  const rollWmis = () => { const w = weekIndex(); if (!d.wmis || w > d.wmis.w) d.wmis = {w, base: tot(), got: []}; };
+  SAVE.wmis = () => {
+    rollWmis(); const t = tot(), x = d.wmis;
+    const main = SAVE.WMIS.slice(0,4).map(m => {
+      const v = Math.max(0,t[m.id] - (x.base[m.id] || 0));
+      if (m.id !== "boxes") return mission(m,v,x.got);
+      // 기존 상자 진행도와 수령 표시를 그대로 두고, 전투만으로도 같은 보상을 받을 수 있게 한다.
+      const bosses = x.bosses || 0;
+      return mission({...m,ko:"보스 10마리 또는 상자 10개",en:"10 bosses or 10 boxes",art:"bar",
+        alternatives:[Math.min(10,bosses),Math.min(10,v)]},Math.max(v,bosses),x.got);
+    });
+    const all = mission(SAVE.WMIS[4],main.filter(m=>m.done).length,x.got);
+    const extra = mission({id:"ults",ko:"궁극기 7번 발동하기",en:"Use 7 ultimates",n:7,art:"seven",chips:80,bonus:true},x.ults,x.got);
+    return [...main,all,extra];
+  };
+  SAVE.wmisEnds = () => { rollWmis(); return weekLeft(d.wmis.w); };
   SAVE.claimWmis = id => { const m = SAVE.wmis().find(x => x.id === id); if (!m || !m.done || m.got) return 0; d.chips += m.chips; d.wmis.got.push(id); write(); return m.chips; };
   // ----- 홈 단추 단계별 열림 (unlock.js): 이미 소개한 단추 목록. 예전부터 하던 사람(판 수가 있음)은 모두 소개한 걸로 친다 -----
   const unl = () => { if (!d.unl){ d.unl = d.runs > 0 ? ["*"] : []; write(); } return d.unl; };   // 처음 한 번 정해서 바로 적어 둔다 ("*" = 예전부터 하던 사람: 전부 열림)
@@ -309,6 +352,19 @@
     {id: "hlv10", ko: "영웅 하나 레벨 10 (최대)", en: "Max a hero to Lv.10", n: 1, chips: 150, v: () => +Object.values(d.lv).some(l => l >= MAX)},
     {id: "hstar3", ko: "영웅 하나 ★3", en: "Get a hero to ★3", n: 1, chips: 300, v: () => +Object.values(d.star).some(k => k >= SAVE.STAR.max)},
   ];
+  // 장기 목표의 보상 ID는 업적과 공유한다. 두 화면 중 어디서 받아도 한 번만 지급한다.
+  const paths = [
+    ["pairs","짝 효과를 쓴 판","Runs with a duo","clover", [3,15,50], () => d.duos || 0],
+    ["boss","보스 처치","Bosses defeated","bar",[5,25,100], () => d.bosses || 0],
+    ["cast","궁극기 발동","Ultimates used","seven",[5,50,200], () => d.ults || 0],
+    ["stars","모은 별","Stars collected","star",[12,36,72], () => SAVE.allStars()],
+    ["clear","승리한 판","Runs won","crown",[5,30,100], () => d.wins]
+  ];
+  paths.forEach(([key,ko,en,art,goals,v])=>goals.forEach((n,i)=>{
+    SAVE.ACH.push({id:"path_"+key+"_"+n,path:key,step:i+1,art,ko:ko+" · "+(i+1)+"단계",en:en+" · "+(i+1),n,chips:[40,100,250][i],v});
+  }));
+  SAVE.paths = () => SAVE.ACH.filter(a=>a.path).map(a=>mission(a,a.v(),d.ach));
+  SAVE.missionCount = () => [...SAVE.mis(),...SAVE.wmis(),...SAVE.paths()].filter(m=>m.done && !m.got).length;
   SAVE.ach = () => SAVE.ACH.map(a => { const v = a.v() || 0; return {...a, have: Math.min(a.n, v), done: v >= a.n, got: d.ach.includes(a.id)}; });
   SAVE.achOpen = () => SAVE.ach().filter(a => a.done && !a.got).length;        // 받을 수 있는 업적 수 (배지)
   SAVE.claimAch = id => { const a = SAVE.ach().find(x => x.id === id); if (TEST || !a || !a.done || a.got) return 0; d.chips += a.chips; d.ach.push(id); write(); return a.chips; };

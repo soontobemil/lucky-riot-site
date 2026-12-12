@@ -12,6 +12,7 @@
 .rig .flat{display:none}
 body.crowd .rig .flat{display:block}
 body.crowd .rig .lay:not(.flat){display:none}
+@media(prefers-reduced-motion:reduce){.rig .p,.rig .in{animation:none}}
 .rig.dbg .p{filter:sepia(1) hue-rotate(var(--h,0deg)) saturate(4) brightness(.95)}
 @keyframes rig-bob{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-2.5%) scale(1.015,.985)}}
 @keyframes rig-sway{from{transform:rotate(calc(var(--a,3deg) * -1))}to{transform:rotate(var(--a,3deg))}}
@@ -57,6 +58,39 @@ body.crowd .rig .lay:not(.flat){display:none}
                  in:[REST, "translate(0,5%) rotate(0deg) scale(1.12,.86)", "translate(0,-24%) rotate(0deg) scale(.9,1.16)", "translate(0,-15%) rotate(0deg) scale(1.08,.95)", REST], ms:680},
   };
 
+  // 준비할 때의 기울기, 발을 떼는 높이, 손목의 회전량, 뒷발 반동. 타격 프레임은 기존 공격 판정과 같다.
+  const MOTION = {
+    bell:[-5,4,8,6], cherry:[3,3,5,4], lemon:[-4,6,10,7], orange:[-9,7,11,10],
+    horseshoe:[6,4,15,9], clover:[-3,9,6,11], bar:[5,3,7,5], grape:[-6,2,7,4],
+    diamond:[3,8,8,5], watermelon:[-6,11,5,9], heart:[-4,8,10,12], skull:[7,10,6,6],
+    crown:[3,5,9,6], seven:[-7,2,8,6], star:[4,6,4,4], plum:[-8,6,9,9],
+    olive:[-11,3,14,8], banana:[9,7,11,12], match:[4,8,10,8], pineapple:[-7,4,11,5],
+    luckycat:[5,6,12,8], popcorn:[-4,10,8,9], soda:[4,12,7,10], strawberry:[-10,4,14,10],
+    dynamite:[8,3,14,6], trumpet:[-6,3,5,5], jukebox:[8,6,9,9], piggy:[-8,12,0,0],
+    dart:[-9,3,13,8], jester:[10,10,12,12], genie:[-5,14,8,4], blackcat:[-12,9,6,11],
+    robot:[-3,1,5,2], goose:[8,9,12,9], dragon:[-9,13,8,5]
+  };
+  const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+  const sequence = (a, b, c) => [R(0), R(a), R(b), R(c), R(0)];
+  const poses = new Map();
+  function pose(id, key, ultimate){
+    const index = id + "/" + key + (ultimate ? "/ult" : "");
+    if (poses.has(index)) return poses.get(index);
+    const src = JUICY[key], [lean, lift, reach, kick] = MOTION[id] || [0,0,0,0];
+    const mv = {...src}, dir = lean < 0 ? 1 : -1;
+    const y = ultimate ? 9 : lift, x = ultimate ? 0 : lean;
+    mv.in = [REST, R(x) + " " + src.in[1], `translateY(-${y}%) rotate(${-x*.65}deg) ${src.in[2]}`,
+      `translateY(-${y*.28}%) rotate(${x*.35}deg) ${src.in[3]}`, REST];
+    if (!ultimate && reach){
+      const side = src.armR && !src.armL ? "armL" : "armR";
+      if (!src[side]) mv[side] = sequence(-reach, reach*1.4, -reach*.3);
+      mv[dir > 0 ? "legL" : "legR"] = sequence(-kick*dir, 1.25*kick*dir, -kick*.4*dir);
+    }
+    const out = Object.keys(mv).filter(k => k !== "ms").map(k => [k, mv[k].map((transform,i) =>
+      ({transform,offset:OFF[i],easing:EASE[i] || "linear"}))]);
+    poses.set(index, out); return out;
+  }
+
   function path(poly, w, h){ return poly.map(([x, y], i) => `${i ? "L" : "M"}${(x * w / 100).toFixed(1)} ${(y * h / 100).toFixed(1)}`).join(" ") + " Z"; }
 
   function make(id, height, opts = {}){
@@ -80,21 +114,26 @@ body.crowd .rig .lay:not(.flat){display:none}
       if (p.role.startsWith("leg")) inn.insertBefore(d, body); else inn.appendChild(d);   // 다리는 몸 뒤, 팔·무기는 몸 앞
       parts[p.role] = d;
     });
-    let busy = null, flip = false;
+    let flip = false, casting = 0;
     return {
       el, w, h,
       // 반환값: 때리는 순간까지 걸리는 ms (총알·피해는 이때 나가야 맞는다)
-      play(name){
-        const key = name === "attack" ? rig.attack : name, juicy = window.RIG.juice && JUICY[key], mv = juicy || MOVES[key]; if (!mv) return 0;
-        const ms = mv.ms;
-        Object.entries(mv).forEach(([k, frames]) => {
-          if (k === "ms") return; const tgt = k === "in" ? inn : parts[k]; if (!tgt) return;
-          tgt._mv?.cancel();   // 앞 동작이 남았으면 끊고 새로 (getAnimations() 로 찾으면 영웅이 많을 때 그것만으로 프레임이 밀렸다)
-          tgt._mv = juicy ? tgt.animate(frames.map((t, i) => ({transform: t, offset: OFF[i], easing: EASE[i] || "linear"})), {duration: ms})
-                          : tgt.animate(frames.map(t => ({transform: t})), {duration: ms, easing: "cubic-bezier(.3,.7,.4,1)"});
-        });
-        clearTimeout(busy); busy = setTimeout(() => {}, ms);
-        return juicy ? Math.round(ms * HIT) : 0;
+      play(name, speed = 1){
+        const attack = name === "attack", key = attack ? rig.attack : name;
+        const juicy = window.RIG.juice && JUICY[key], mv = juicy || MOVES[key]; if (!mv) return 0;
+        const ms = mv.ms / speed, contact = juicy ? Math.round(ms * HIT) : 0, now = performance.now();
+        if (attack && now < casting) return contact;
+        if (!attack) casting = now + ms * .82;
+        const flat = document.body.classList.contains("crowd");
+        const frames = juicy ? pose(id,key,!attack) : Object.keys(mv).filter(k=>k!=="ms").map(k=>[k,mv[k].map(transform=>({transform}))]);
+        for (const [k, seq] of frames){
+          const tgt = k === "in" ? inn : parts[k];
+          if (!tgt || (k !== "in" && (flat || quiet.matches))) continue;
+          tgt._mv?.cancel();
+          tgt._mv = quiet.matches ? tgt.animate([{transform:"scale(1)"},{transform:"scale(1.035)"},{transform:"scale(1)"}],ms)
+            : tgt.animate(seq, {duration:ms,easing:juicy ? "linear" : "cubic-bezier(.3,.7,.4,1)"});
+        }
+        return contact;
       },
       face(dir){ if (rig.noflip) return; flip = (rig.faces === "L" ? -dir : dir) < 0; fl.style.transform = flip ? "scaleX(-1)" : ""; },
       // 탄이 나가는 곳 (화면 좌표). 무기가 없으면 null → 몸 가운데에서 쏜다

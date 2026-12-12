@@ -69,7 +69,7 @@
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const S = UI.screen("prof");
   // 음악 곡: SAVE.pref("bgm") = "" (자동) 이나 music/ 의 파일 이름. sound.js · battle.html 이 읽는다
-  const BGM = [["", ""], ["hep_cats", "Hep Cats"], ["darxieland", "DarxieLand"], ["maple_leaf_rag", "Maple Leaf Rag"], ["circus_tent", "Circus Tent"], ["super_circus", "Super Circus"], ["happy_happy_game_show", "Happy Happy Game Show"]];
+  const BGM = [["", ""], ["lr_marquee", "Marquee Waltz"], ["lr_clover", "Clover Stomp"], ["lr_velvet", "Velvet Shuffle"], ["lr_house", "House Call"], ["hep_cats", "Hep Cats"], ["darxieland", "DarxieLand"], ["maple_leaf_rag", "Maple Leaf Rag"], ["circus_tent", "Circus Tent"], ["super_circus", "Super Circus"], ["happy_happy_game_show", "Happy Happy Game Show"]];
   const bgmAt = () => Math.max(0, BGM.findIndex(b => b[0] === SAVE.pref("bgm"))), bgmName = () => BGM[bgmAt()][1] || L("자동", "Auto");
 
   function draw(){

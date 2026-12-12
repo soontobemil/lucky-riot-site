@@ -21,7 +21,7 @@ window.PRE = (() => {
   }
   const R = "../mockups/rubberhose/", small = a => R + a.replace(/^cut\//, "cut_s/"), big = a => R + a;
   // 홈에서 쓰는 것: 영웅 작은 그림 전부, 상자·난이도 그림, 홈 음악
-  const home = D => [...D.symbols.symbols.map(s => small(s.art)), big("cut/lucky_C_1.png"), "luckybox.png", "luckybox_open.png", ...["easy", "normal", "hard", "devil"].map(m => big(`cut/em_${m}_1.png`)), "music/hep_cats.m4a"];
+  const home = D => [...D.symbols.symbols.map(s => small(s.art)), big("cut/lucky_C_1.png"), "luckybox.png", "luckybox_open.png", ...["easy", "normal", "hard", "devil"].map(m => big(`cut/em_${m}_1.png`)), "music/lr_marquee.m4a"];
   // 전투에서 쓰는 것: 영웅·적·보스 작은 그림, 이 층 음악
   const battle = (D, music = []) => [...D.symbols.symbols.map(s => small(s.art)), ...D.enemies.enemies.map(e => e.art && small(e.art)), ...D.enemies.bosses.map(b => b.art && small(b.art)),
     ...["cut/lucky_C_1.png", "cut/rh_chips_1.png"].map(small), ...music];

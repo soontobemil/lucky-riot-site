@@ -77,7 +77,7 @@
     draw(id); UI.got(pn(), `+${fmt(n)}`, "i-chips"); home(); window.CREW?.home();
   });
   // 홈 단추 배지 (받을 수 있는 업적 수)
-  function home(){ const b = document.getElementById("b_ach"); if (!b) return; const k = SAVE.achOpen(); b.textContent = k; b.style.display = k ? "" : "none"; }
+  function home(){ window.EXTRA?.badges(); const b = document.getElementById("b_ach"); if (!b) return; const k = SAVE.achOpen(); b.textContent = k; b.style.display = k ? "" : "none"; }
   document.getElementById("sAch")?.addEventListener("click", () => { S?.tone(660, .06, "triangle", .12); draw(); });
   window.ACH = {open: () => draw(), home};
   home();

@@ -22,7 +22,7 @@
   fetch(MAIL_URL, {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(j => { if (!j || !Array.isArray(j.mails)) return;
     try { localStorage.setItem(MAIL_KEY, JSON.stringify(j.mails)); } catch (e) {} RMAIL = remote(j.mails); badges(); if (document.querySelector(".u-pnl.on .ml-top")) mail(); }).catch(() => {});   // 인터넷이 없으면 지난번에 받은 편지로
   const MIS_IC = {runs: "u-tix", merges: "i-crew", kills: "i-trophy", all: "u-star", wins: "i-trophy", boxes: "i-shop"};   // 미션 그림
-  const MIS_EN = {runs: "Play 3 runs", merges: "Merge heroes 10 times", kills: "Defeat 300 enemies", all: "Finish all 3 missions"};
+  const MIS_EN = {runs: "Play 3 runs", merges: "Merge heroes 10 times", kills: "Defeat 300 enemies", all: "Finish all 3 regular missions"};
   const TIERS = [[0, "견습 딜러", "Rookie Dealer"], [3, "홀 직원", "Floor Staff"], [9, "플로어 매니저", "Floor Manager"], [18, "VIP 하이롤러", "VIP High Roller"], [36, "카지노의 전설", "Casino Legend"]];
   const css = `
 .u-pnl .days{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -149,6 +149,22 @@
 .u-pnl .ms.can .mc{--cc:#e0a83c}
 .u-pnl .ms.done{background:linear-gradient(#e9dfcb,#d9ccb2)}.u-pnl .ms.done .mc{--cc:#4b7a52}.u-pnl .ms.done .tx{opacity:.6}
 .u-pnl .ms:not(.can):not(.done) .mc svg{filter:grayscale(1) opacity(.6)}
+.u-pnl .mq-top{display:flex;align-items:center;gap:14px;margin:6px 0 15px;padding:12px 16px 12px 10px;background:radial-gradient(ellipse at top left,#4f8071,#173a33);color:#fff2d6;border:5px solid #201612;box-shadow:inset 0 0 0 3px #dfb150,0 4px #291b16;border-radius:23px}
+.u-pnl .mq-top.mq-tour{background:radial-gradient(ellipse at top left,#78538c,#331f44)}
+.u-pnl .mq-top.mq-week{background:radial-gradient(ellipse at top left,#9c4334,#411e1c)}
+.u-pnl .mq-top img{width:80px;height:86px;object-fit:contain;flex:none}
+.u-pnl .mq-top>div{flex:1;min-width:0;text-align:left}
+.u-pnl .mq-top b{font-size:25px;line-height:1.12;font-weight:400;display:block}
+.u-pnl .mq-top small{display:flex;gap:8px;align-items:center;font:19px/1.18 Jua;color:#ffe19e;margin-top:5px}
+.u-pnl .mq-top strong{font:31px 'Lilita One';color:#ffda86;flex:none}
+.u-pnl .mq-row{min-height:104px;padding:10px 12px;gap:13px;flex-shrink:0}
+.u-pnl .mq-row .mc img{height:72px;width:68px;object-fit:contain}
+.u-pnl .mq-row .tx b{font-size:22px;line-height:1.12;word-break:keep-all}
+.u-pnl .mq-bonus .tx>small{font:18px/1 'Lilita One',Jua;color:#8d3821;display:block}
+.u-pnl .mq-bonus:not(.can):not(.done){background:linear-gradient(135deg,#fff6d6,#ffd995)}
+.u-pnl .mq-medals{position:absolute;bottom:-11px;display:flex;gap:2px;left:2px}
+.u-pnl .mq-medals i{width:17px;height:17px;border:3px solid #251a15;border-radius:50%;background:#9e8366}
+.u-pnl .mq-medals .won{background:#ffcb52;box-shadow:inset 0 0 0 2px #fff1bb}
 /* ===== 매일 선물 빛 효과: 창 둘레 숨 쉬는 금빛, 7일째 간판 빛·전구 번짐, 칩 그림 빛, 받기 단추 빛. 창 둘레 빛은 opacity/transform 만 움직임 */
 @keyframes x-halo{from{opacity:.4;transform:scale(.99)}to{opacity:1;transform:scale(1.008)}}
 @keyframes x-bglow{50%{box-shadow:0 10px 0 #1d1712,0 0 28px 8px rgba(155,235,150,.85)}}
@@ -223,18 +239,65 @@
       <div class="days">${tiles}</div>
       ${i.can ? UI.btn({t: L("출석 도장 찍기", "Check in"), sub: L(`${n}일째 선물 +${D[i.idx]}칩`, `Day ${n} gift: +${D[i.idx]} chips`), size: "l", sheen: true, data: 'data-a="daily"', sc: "#fbf4e4"})
               : UI.btn({t: L("내일 또 와요", "Come back tomorrow"), sub: n === 7 ? L(`내일 새 출석판 · 1일째 +${nx}칩`, `New board tomorrow · Day 1: +${nx} chips`) : L(`내일 ${n + 1}일째 선물 +${nx}칩`, `Tomorrow, Day ${n + 1}: +${nx} chips`), color: "gray", size: "l", off: true})}`); }
-  // 미션: 오늘(자정마다 새로) · 이번 주(월요일마다 새로) 두 칸. 위 고르기로 바꾼다
+  // 미션과 업적 양쪽에서 같은 수령 기록을 읽는다.
   let misTab = "day";
-  const misRow = (x, a) => { const ms = x.got ? "done" : x.done ? "can" : "";
-    return `<div class="u-row ms ${ms}"><span class="mc"><svg><use href="#${MIS_IC[x.id] || "u-star"}"/></svg>${ms === "can" ? '<i class="x-st"><span>!</span></i>' : ""}</span><div class="tx"><b>${L(x.ko, x.en || MIS_EN[x.id])}</b>
-      ${UI.bar({v: x.have, max: x.n, h: 30})}</div>${claim(x.got ? "done" : x.done ? "can" : "off", x.chips, `data-a="${a}" data-id="${x.id}"`)}</div>`; };
-  function missions(){ openFn = missions; const wk = misTab === "week", m = wk ? SAVE.wmis() : SAVE.mis(), open = m.filter(x => x.done && !x.got);
-    const nD = SAVE.mis().filter(x => x.done && !x.got).length, nW = SAVE.wmis().filter(x => x.done && !x.got).length, dot = n => n ? ` <i class="x-mn">${n}</i>` : "";
-    const ends = SAVE.wmisEnds(), dd = Math.floor(ends / 864e5), hh = Math.floor(ends % 864e5 / 36e5);
-    panel("#4b7a52", "i-scroll", L("미션", "Missions"), `<div class="x-mtab">${UI.seg([["day", L("오늘", "Today") + dot(nD)], ["week", L("이번 주", "This week") + dot(nW)]], misTab, 'data-a="mistab"')}</div>
-      <div class="x-bar">${wk ? L(`이번 주 미션 · ${dd}일 ${hh}시간 뒤 새로`, `Weekly missions · new in ${dd}d ${hh}h`) : `${L("오늘의 미션 · 새 미션까지", "Today's missions · New in")} <span id="xpT">${UI.time(UI.left())}</span>`}</div>
-      <div class="u-rows">${m.map(x => misRow(x, wk ? "wmis" : "mis")).join("")}</div>
-      ${open.length > 1 ? `<div class="mall">${UI.btn({t: L("모두 받기", "Claim all"), sub: `+${fmt(open.reduce((a, x) => a + x.chips, 0))} ${L("칩", "chips")}`, size: "l", sheen: true, data: `data-a="${wk ? "wmisall" : "misall"}"`, sc: "#fbf4e4"})}</div>` : ""}`); }
+  const rewardable = x => x.done && !x.got;
+  const misGroups = () => ({day:SAVE.mis(), week:SAVE.wmis(), tour:SAVE.paths()});
+  const misArt = id => "../mockups/rubberhose/" + SYM.find(x => x.id===id).art.replace("cut/","cut_s/");
+  const misRow = x => {
+    const state = x.got ? "done" : x.done ? "can" : "off";
+    const art = x.art ? `<img src="${misArt(x.art)}" alt="">` : `<svg><use href="#${MIS_IC[x.id] || "u-star"}"/></svg>`;
+    const marks = x.step ? `<span class="mq-medals">${[1,2,3].map(i=>`<i class="${i<x.step || i===x.step && x.got ? "won" : ""}"></i>`).join("")}</span>` : "";
+    const extra = x.alternatives ? L(`보스 ${x.alternatives[0]} · 상자 ${x.alternatives[1]}`,`Bosses ${x.alternatives[0]} · Boxes ${x.alternatives[1]}`) : "";
+    return `<div class="u-row ms mq-row ${state==="off"?"":state}${x.bonus?" mq-bonus":""}">
+      <span class="mc">${art}${state==="can"?'<i class="x-st"><span>!</span></i>':""}${marks}</span>
+      <div class="tx">${x.bonus?`<small>${L("추가 미션","BONUS")}</small>`:""}<b>${L(x.ko,x.en || MIS_EN[x.id])}</b>
+      ${UI.bar({v:x.have,max:x.n,h:29,text:extra || `${fmt(x.have)} / ${fmt(x.n)}`})}</div>
+      ${claim(state,x.chips,`data-a="mq-claim" data-id="${x.id}"`)}</div>`;
+  };
+  function missions(){
+    openFn = missions;
+    const groups = misGroups(), m = groups[misTab], open = m.filter(rewardable);
+    const wk = misTab==="week", tour = misTab==="tour";
+    const tabs = [["day",L("오늘","Today")],["week",L("이번 주","Week")],["tour",L("성장","Mastery")]].map(([id,t])=>{
+      const n = groups[id].filter(rewardable).length;
+      return [id,t+(n ? ` <i class="x-mn">${n}</i>` : "")];
+    });
+    const end = SAVE.wmisEnds(), dd = Math.floor(end/864e5), hh = Math.floor(end%864e5/36e5);
+    const info = tour ? L("누적 기록 · 업적과 보상을 공유해요","Lifetime goals · Same rewards as Awards")
+      : wk ? L(`이번 주 · ${dd}일 ${hh}시간 남음`,`This week · ${dd}d ${hh}h left`)
+      : `${L("오늘 남은 시간","Time left today")} <span id="xpT">${UI.time(UI.left())}</span>`;
+    const visible = tour ? [...new Set(m.map(x=>x.path))].map(id=>{
+      const track = m.filter(x=>x.path===id); return track.find(x=>!x.got) || track[track.length-1];
+    }) : m;
+    const priority = x => x.got ? 4 : x.done ? 0 : x.bonus ? 1 : x.id==="all" ? 3 : 2;
+    visible.sort((a,b)=>priority(a)-priority(b) || b.have/b.n-a.have/a.n);
+    const done = m.filter(x=>x.done).length, total = open.reduce((v,x)=>v+x.chips,0);
+    const guide = tour ? L("세 단계에 도전해요","Three milestones per goal") : L("전투가 끝나면 기록돼요","Progress saves after each run");
+    const tip = open.length ? L(`받을 수 있는 칩 +${fmt(total)}`,`${fmt(total)} chips ready`) : done===m.length ? L("목표를 모두 달성했어요","All goals complete") : guide;
+    const hero = tour ? "crown" : wk ? "seven" : m.find(x=>x.bonus).art;
+    panel("#4b7a52","i-scroll",L("미션","Missions"),`<div class="x-mtab">${UI.seg(tabs,misTab,'data-a="mistab"')}</div>
+      <div class="mq-top mq-${misTab}"><img alt="" src="${misArt(hero)}"><div><b>${tip}</b><small>${info}</small></div><strong>${done}/${m.length}</strong></div>
+      <div class="u-rows">${visible.map(misRow).join("")}</div>
+      ${open.length>1 ? `<div class="mall">${UI.btn({t:L("모두 받기","Claim all"),sub:`+${fmt(total)} ${L("칩","chips")}`,size:"l",sheen:true,data:'data-a="mq-all"',sc:"#fbf4e4"})}</div>` : ""}`);
+  }
+  function openMissions(){
+    const groups=misGroups();
+    misTab=Object.keys(groups).find(k=>groups[k].some(rewardable)) || "day";
+    missions();
+  }
+  function claimGoals(id){
+    const claimOne = {day:SAVE.claimMis,week:SAVE.claimWmis,tour:SAVE.claimAch}[misTab];
+    let chips = 0;
+    SAVE.batch(()=>misGroups()[misTab].forEach(x=>{
+      if (rewardable(x) && (!id || id===x.id)) chips += claimOne(x.id);
+    }));
+    missions(); badges(); window.ACH?.home(); if (chips) got(chips);
+  }
+  document.addEventListener("pointerup", e=>{
+    const tab = e.target.closest('.u-pnl [data-a="mistab"] [data-v]');
+    if (tab && tab.dataset.v !== misTab){ misTab=tab.dataset.v; missions(); }
+  });
   function mail(){ const M = allMail(), un = M.filter(m => !SAVE.mailGot(m.id)), can = un.filter(m => m.chips), sum = can.reduce((a, m) => a + m.chips, 0);
     const rows = [...un, ...M.filter(m => SAVE.mailGot(m.id))];   // 안 읽은 편지가 위로
     panel("#2e5a8a", "i-mail", L("우편함", "Mail"), `<div class="ml-top"><span>${un.length ? L(`안 읽은 편지 <b>${un.length}</b>통`, `<b>${un.length}</b> unread`) : L("새 편지가 없어요", "No new mail")}</span></div>
@@ -299,16 +362,11 @@
     const a = e.target.closest("[data-a]"); if (!a) return;
     const k = a.dataset.a;
     if (k === "daily"){ const n = SAVE.claimDaily(); if (n){ daily(true); got(n); setTimeout(() => { if (document.querySelector(".u-pnl.on [data-a='daily'], .u-pnl.on .days")) UI.closePanel(); }, 1400); } }   // 받고 나면 창이 저절로 닫힌다
-    if (k === "misall"){ let n = 0; SAVE.batch(() => { for (let pass = 0; pass < 2; pass++) SAVE.mis().forEach(x => { if (x.done && !x.got) n += SAVE.claimMis(x.id) || 0; }); });   // 두 번 돈다: 셋을 받으면 '셋 다 깨기'가 열린다
-      missions(); if (n) got(n); else badges(); }
+    if (k === "mq-claim" || k === "mq-all"){ claimGoals(k==="mq-claim" ? a.dataset.id : null); return; }
     if (k === "rtab"){ const v = e.target.closest("[data-v]")?.dataset.v; if (v && v !== rankTab){ rankTab = v; rank(); } return; }
     if (k === "lbtab"){ const v = e.target.closest("[data-v]")?.dataset.v; if (v && v !== lbTab){ lbTab = v; if (gcHas()) lbAsk(v); rank(); } return; }
     if (k === "gc"){ try { window.webkit.messageHandlers.gc.postMessage({op: "show"}); } catch (e) {} }
     if (k === "week"){ const n = SAVE.claimWeek(+a.dataset.id); if (n){ rank(); got(n); } }
-    if (k === "mis"){ const n = SAVE.claimMis(a.dataset.id); missions(); if (n) got(n); }
-    if (k === "mistab"){ const v = e.target.closest("[data-v]")?.dataset.v; if (v && v !== misTab){ misTab = v; missions(); } }
-    if (k === "wmis"){ const n = SAVE.claimWmis(a.dataset.id); missions(); if (n) got(n); }
-    if (k === "wmisall"){ let n = 0; SAVE.batch(() => { for (let pass = 0; pass < 2; pass++) SAVE.wmis().forEach(x => { if (x.done && !x.got) n += SAVE.claimWmis(x.id) || 0; }); }); missions(); if (n) got(n); else badges(); }   // 0 이면 (날짜가 넘어가 미션이 새로 바뀜) 새 미션으로 다시 그린다
     if (k === "mail"){ const m = allMail().find(x => x.id === a.dataset.id); if (!m) return; const n = SAVE.claimMail(m.id, m.chips); mail(); if (n) got(n); else badges(); }
     if (k === "mailall"){ let n = 0; SAVE.batch(() => allMail().forEach(m => { if (!SAVE.mailGot(m.id)) n += SAVE.claimMail(m.id, m.chips) || 0; })); mail(); if (n) got(n); else badges(); }
     if (k === "offer"){ if (SAVE.chips < SAVE.OFFER){ UI.shake(a); UI.toast(L("칩이 모자라요", "Not enough chips")); return; }
@@ -319,7 +377,7 @@
   function badges(){
     const set = (id, v) => { const b = document.getElementById(id); if (!b) return; b.textContent = v; b.style.display = v ? "" : "none"; };
     set("b_daily", SAVE.daily().can ? "1" : "");
-    const m = SAVE.mis().filter(x => x.done && !x.got).length + SAVE.wmis().filter(x => x.done && !x.got).length; set("b_mis", m ? String(m) : "");
+    const m = SAVE.missionCount(); set("b_mis", m ? String(m) : "");
     const ml = allMail().filter(x => !SAVE.mailGot(x.id)).length; set("b_mail", ml ? String(ml) : "");
     const wk = SAVE.weekOpen(); set("b_rank", wk ? String(wk) : "");
     const o = document.getElementById("b_offer"); if (o){ const op = SAVE.offerOpen(); o.textContent = op ? UI.left() : L("내일", "Tmrw"); o.classList.toggle("done", !op); }
@@ -327,8 +385,11 @@
   setInterval(() => { badges(); const t = document.querySelector("#xpT .u-time span"); if (t) t.textContent = UI.left();
     const dn = new Date().toDateString(); if (dn !== dayStr){ dayStr = dn; if (openFn && document.querySelector(".u-pnl.on")) openFn(); } }, 1000);
   const on = (id, fn) => document.getElementById(id)?.addEventListener("click", () => { S?.tone(660, .06, "triangle", .12); fn(); });
-  on("sDaily", daily); on("sMis", missions); on("sMail", mail); on("sRank", () => { rankTab = !gcHas() || SAVE.weekOpen() > 0 ? "me" : "lb"; rank(); });   // 받을 주간 보상이 있으면 그 탭부터 (보상 단추는 "내 기록" 탭에만 있다)
+  on("sDaily", daily); on("sMis", openMissions); on("sMail", mail); on("sRank", () => { rankTab = !gcHas() || SAVE.weekOpen() > 0 ? "me" : "lb"; rank(); });   // 받을 주간 보상이 있으면 그 탭부터 (보상 단추는 "내 기록" 탭에만 있다)
   on("sOffer", offer);
   window.EXTRA = {badges};
+  if (SAVE.runs && new URLSearchParams(location.search).get("missions")==="1"){
+    window.addEventListener("DOMContentLoaded", openMissions, {once:true});
+  }
   badges();
 })();

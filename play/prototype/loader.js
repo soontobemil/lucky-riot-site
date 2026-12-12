@@ -24,7 +24,7 @@
   if (!poster) PRE.load(PRE.home(DATA));
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   Promise.race([Promise.all([ready, document.fonts?.ready, delay(160)]), delay(3000)]).then(() => {
-    curtain.classList.add("lr-open"); SND.music("Hep Cats", .28);
+    curtain.classList.add("lr-open"); SND.music("lr_marquee", .28);
     setTimeout(() => { curtain.remove(); css.remove(); }, 440);
   });
 })();
