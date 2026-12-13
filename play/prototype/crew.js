@@ -449,6 +449,7 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
         <div class="skd">${L(a.desc, a.desc_en)}</div>
         <div class="cw-awake${UI.kf(Awakening.trait(s.id))}"><b>${L(`각성 · 공격 ${Awakening.goal}회`,`Awaken · ${Awakening.goal} attacks`)}</b>${Awakening.trait(s.id)}</div>
         <div class="ar"><div class="ai"></div></div></div>${synergy(s)}`;
+    if(own) GrowthAura.paint(hb.querySelector(".stg"),s.id);
     big = makeHero(s, 300); hb.querySelector(".bob").appendChild(big.el);
     if (dir) hb.querySelector(".big").animate([{transform: `translateX(${dir * 300}px) rotate(${dir * 12}deg)`, opacity: 0}, {transform: "none", opacity: 1}], {duration: 320, easing: "cubic-bezier(.3,1.35,.5,1)"});
     stats(); footer(); startArena(s);
@@ -463,9 +464,10 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
     const c = hb.querySelector(".cw-team"); if (c) c.outerHTML = teamChip(s);
     UI.toast(on ? L("대기로 뺐어요", "Moved to the bench") : L("출전 명단에 넣었어요", "Added to the lineup")); draw();
   }
-  function refreshHero(){
+  function refreshHero(burst=""){
     const s = ORDER[cur]; if (SAVE.owns(s.id) !== shownOwn) return renderHero(0);
     HS.head(L("크루", "Crew"), UI.cur({n: SAVE.chips})); stats(); footer();
+    if(shownOwn) GrowthAura.paint(hb.querySelector(".stg"),s.id,0,0,burst);
     const b = hb.querySelector(".lvr b"); if (b) b.textContent = SAVE.lv(s.id);
     const sr = hb.querySelector(".stg .cw-stars"); if (sr) sr.outerHTML = STARS(s.id);
   }
@@ -526,11 +528,11 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   foot.addEventListener("click", e => {
     if (e.target.closest("[data-box]")){ stopArena(); window.BOX?.open(); watchBox(); return; }   // 상자 화면에 가려진 동안은 기술 미리보기를 멈춘다 (닫히면 watchBox 가 다시 켠다)
     const sb = e.target.closest("[data-star]");
-    if (sb){ const s = ORDER[cur]; if (!SAVE.starUp(s.id)){ UI.shake(sb); UI.hap("error"); return; } UI.hap("heavy"); refreshHero(); starFx(s); return; }
+    if (sb){ const s = ORDER[cur]; if (!SAVE.starUp(s.id)){ UI.shake(sb); UI.hap("error"); return; } UI.hap("heavy"); refreshHero("star"); starFx(s); return; }
     const u = e.target.closest("[data-up]"); if (!u) return;
     const s = ORDER[cur], r = GR(s);
     if (!SAVE.up(s.id, r)){ UI.shake(u); const noCard = SAVE.cards(s.id) < SAVE.need(s.id); UI.toast(noCard ? L("카드가 모자라요", "Not enough cards") : L("칩이 모자라요", "Not enough chips")); return; }
-    refreshHero();
+    refreshHero("level");
     const stg = hb.querySelector(".stg"), lvr = stg.querySelector(".lvr");
     lvr?.animate([{transform: "scale(1)"}, {transform: "scale(1.45) rotate(-12deg)"}, {transform: "scale(1)"}], {duration: 450, easing: "cubic-bezier(.3,1.7,.5,1)"});
     burst(stg, "55%"); big?.play("attack"); gotK(stg, L(`레벨 ${SAVE.lv(s.id)}!`, `Lv.${SAVE.lv(s.id)}!`));

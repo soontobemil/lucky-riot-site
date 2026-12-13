@@ -105,11 +105,19 @@ const Stage = (() => {
     $("st-arc").removeAttribute("d"); $("st-read").hidden=true;
     slotEls.forEach(e=>e.classList.remove("st-ally"));
   }
+  function glow(i,burst=""){
+    const el=slotEls[i],s=slots[i];
+    if(!s){el.querySelector(".ga-halo")?.remove();return;}
+    const still=!!(FX.lite || FX.reduced || !FX.juice);
+    el.classList.toggle("ga-still",still);
+    GrowthAura.paint(el,s.id,grade(s.r),LV.atk+LV.spd+LV.luck,burst);
+  }
   function tile(i){
     const el=slotEls[i], s=slots[i], lv=power(i);
     el.classList.toggle("st-lit",lv>0);
     el.querySelectorAll(".st-lamp,.st-stack,.st-speed,.st-star").forEach(x=>x.remove());
     if (s) s.cell=i;
+    glow(i);
     if (lv) el.insertAdjacentHTML("beforeend",`<span class="st-lamp">+${lv*20}%</span>`);
     if (!s) return;
     if(awake(s.id)) el.insertAdjacentHTML("beforeend",'<i class="st-star"></i>');
@@ -163,8 +171,8 @@ const Stage = (() => {
     const list=$("upRows");
     list.innerHTML=RAR.map((r,k)=>{
       const n=grade(k),count=slots.reduce((a,s)=>a+(s?.r===k?s.units.length:0),0);
-      return `<div class="uprow st-grade" id="st-g${k}"><div class="ui" style="background:${RBG(k)}"><img src="${ART(slots.find(s=>s?.r===k)?.id || SYM.find(s=>GR(s.id)===k).id)}" alt=""></div>
-        <div class="ut"><div class="un b-ko">${RN(k)} <small>${L("배치 ","Fielded ")}${count}</small></div>
+      return `<div class="uprow st-grade" id="st-g${k}" data-tier="${n}"><div class="ui" style="background:${RBG(k)}"><img src="${ART(slots.find(s=>s?.r===k)?.id || SYM.find(s=>GR(s.id)===k).id)}" alt=""></div>
+        <div class="ut"><div class="un b-ko">${RN(k)}${n?`<span class="ga-plus">+${n}</span>`:""} <small>${L("배치 ","Fielded ")}${count}</small></div>
         <div class="ud">${L("피해","DMG")} +${12*n}% ${n<3?"→ +"+(n+1)*12+"%":""} · ${n}/3</div></div>
         <div class="btn buy${n===3||tokens<price(k)?" no":""}" data-r="${k}"><span class="sh out b-ko">${n===3?L("최대","MAX"):`<i></i>${price(k)}`}</span></div></div>`;
     }).join("");
@@ -172,7 +180,11 @@ const Stage = (() => {
       const k=+b.dataset.r,c=price(k);
       if(!running || run.paid || grade(k)>=3 || tokens<c){SFX.ui_deny(); return;}
       run.grades[k]++; addTokens(-c);drawUp();SFX.merge_up();UI.hap("medium");
-      slots.forEach((s,i)=>{if(s?.r===k){ const p=gpos(slotEls[i]);FX.sparkle(p.x,p.y,5); }});
+      slots.forEach((s,i)=>{
+        if(s?.r!==k) return;
+        glow(i,"tier");
+        const p=gpos(slotEls[i]); FX.sparkle(p.x,p.y,5);
+      });
     }});
   }
   function init(){
@@ -189,5 +201,5 @@ const Stage = (() => {
     $("st-wallet").textContent=tokens;
     if(run.byTier) $("upRows").querySelectorAll("[data-r]").forEach(b=>b.classList.toggle("no",grade(+b.dataset.r)>=3||tokens<price(+b.dataset.r)));
   }
-  return {init,lights,power,free,multiplier,grade,price,preview,hide,tile,actions,empty,upgrading,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
+  return {init,lights,power,free,multiplier,grade,price,preview,hide,tile,glow,actions,empty,upgrading,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
 })();

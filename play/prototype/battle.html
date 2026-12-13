@@ -18,6 +18,7 @@
 <script src="scenery.js"></script>
 <script src="venue.js"></script>
 <script src="awakening.js"></script>
+<script src="aura.js"></script>
 <script src="stage.js"></script>
 <script src="preload.js"></script>
 <style>
@@ -913,7 +914,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 #floorName small{margin-top:10px}
 #wrap{background:var(--grain),repeating-linear-gradient(90deg,#100a111f 0 5px,transparent 6px 45px),radial-gradient(ellipse at 50% 62%,var(--fbg),#190e17 95%)}
 
-</style><link href="stage.css" rel="stylesheet"></head><body>
+</style><link href="stage.css" rel="stylesheet"><link href="aura.css" rel="stylesheet"></head><body>
 <div id="safe"></div>
 <!-- 전투 그림 아이콘: 토큰 · 강화 · 부적 11개 · 멈춤 창 (모두 먹선 + 칠, 이모지 대신) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -2445,7 +2446,11 @@ function buyUp(id){
   const u = UP[id]; if (LV[id] >= u.max) return; const c = upCost(id);
   if (tokens < c){ SFX.ui_deny(); buzz(60); return; }
   addTokens(-c); LV[id]++; SFX.merge_up(); buzz(30); drawUp(); upPop(id);
-  slots.forEach((s, i) => s && s.units.forEach((_, k) => { const p = upos(i, k); FX.sparkle(p.x, p.y, 3); }));
+  slots.forEach((s,i) => {
+    if(!s) return;
+    Stage.glow(i,id);
+    s.units.forEach((_,k) => { const p=upos(i,k); FX.sparkle(p.x,p.y,3); });
+  });
   FX.label(360, 420, L(`${u.ko} 레벨 ${LV[id]} 올라감`, u.name + " Lv." + LV[id] + " UP!"), "epic"); tutEv("buy", {id});
 }
 
@@ -2703,8 +2708,10 @@ $("pHow").innerHTML = howHTML(["pull", "merge", "move", "danger"]);
   $("bTitle").textContent = SPECIAL ? (DCH ? L("일일 도전", "Daily Challenge") : L("무한 모드", "Endless")) : `${FTAG(FLOOR_N)} ${NM(FLOOR)}`;
   const bst = ENDLESS ? SAVE.inf(INFK) : DCH ? 0 : SAVE.fl(MODE.id, FLOOR_N).best;
   $("bSub").textContent = `${SPECIAL ? `${FTAG(FLOOR_N)} ${NM(FLOOR)} · ` : ""}${L(MODE.ko, MODE.en)}${bst ? ` · ${L("최고 파도", "Best wave")} ${bst}` : ""}`;
+  const hard=DATA.floors.modes.find(m=>m.id==="hard"), f=FLOOR_N-1;
+  const relative=MODE.hp[f]/hard.hp[f];
   $("brief").innerHTML = `<div class="boss" style="--bill:${BOSS_COLOR[b.id]}"><div class="im"><img src="${IMG(art)}" alt=""></div><div class="tx"><span class="lab b-ko">${ENDLESS ? L("보스 · 파도 10마다", "BOSS · EVERY 10 WAVES") : L("층 보스 · 파도 20", "FLOOR BOSS · WAVE 20")}</span><b>${NM(b)}</b><small>“${L(b.line, b.line_en)}”</small><em class="mech">⚠︎ ${L(b.skill, b.skill_en || b.skill)}${TWIST ? `<br>☠ ${L(TWIST.ko, TWIST.en)}` : ""}</em></div></div>
-    ${DEVIL ? `<div class="dv-deal b-ko"><span><b>×${MODE.reward_mult}</b>${L("칩 보상", "chip reward")}</span><span><b>+${Math.round((MODE.speed_mult - 1) * 100)}%</b>${L("적 속도", "foe speed")}</span><span><b>×${(MODE.hp[FLOOR_N - 1] / DATA.floors.modes.find(m => m.id === "hard").hp[FLOOR_N - 1]).toFixed(1)}</b>${L("어려움보다 적 체력", "foe HP vs Hard")}</span></div>` : ""}
+    ${DEVIL ? `<div class="dv-deal b-ko"><span><b>×${MODE.reward_mult}</b>${L("칩 보상", "chip reward")}</span><span><b>+${Math.round((MODE.speed_mult - 1) * 100)}%</b>${L("적 속도", "foe speed")}</span><span><b>×${relative.toFixed(1)} → ×${(relative*MODE.late_hp[f]/hard.late_hp[f]).toFixed(1)}</b>${L("어려움 대비 적 체력", "foe HP vs Hard")}</span></div>` : ""}
     <div class="goals"${SPECIAL ? ' style="flex-wrap:wrap;justify-content:center"' : ""}>${SPECIAL ? SPGOALS() : STAR_TX.map((t, i) => `<span class="${got[i] ? "got" : ""}"><i>★</i>${t}</span>`).join("")}</div>
     ${howHTML(["pull", "merge", "move", "danger"])}`; }
 if (DEVIL) $("dvFx").innerHTML = Array.from({length: 9}, (_, i) => `<i style="left:${4 + i * 11}%;--d:${5 + i * 7 % 4}s;--dl:${-i * 1.3}s;--dx:${(i % 2 ? 1 : -1) * (20 + i * 5)}px"></i>`).join("");   // 불티 9개

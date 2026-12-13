@@ -1,0 +1,33 @@
+/* 영웅 뒤의 빛은 좌표와 타격 판정을 바꾸지 않는다. */
+.ga-halo,.ga-halo *,.ga-halo ::before,.ga-halo ::after{pointer-events:none}
+.ga-halo{position:absolute;left:50%;width:96px;margin-left:-48px;bottom:22px;height:124px;z-index:1;color:var(--ga-color);opacity:var(--ga-intensity)}
+.ga-halo>i{display:block;position:absolute;box-sizing:border-box}
+.ga-fire,.ga-pulse{inset:auto 0 4%;height:calc(var(--ga-rise)*100%);transform-origin:50% 96%;background:linear-gradient(0deg,#fffde5 0%,currentColor 24%,var(--ga-core) 69%,currentColor);-webkit-mask:var(--ga-mask) center/100% 100% no-repeat;mask:var(--ga-mask) center/100% 100% no-repeat}
+.ga-fire{animation:ga-waver 1.38s ease-in-out var(--ga-delay) infinite alternate}
+.ga-pulse{height:100%;background:linear-gradient(0deg,white 8%,currentColor 72%);z-index:1}
+.ga-dust{inset:auto 0 7%;height:calc(var(--ga-rise)*87%);animation:ga-up 1.94s ease-out var(--ga-delay) infinite}
+.ga-dust::before,.ga-dust::after{content:"";position:absolute;width:11%;height:18%;min-height:12%;left:7%;top:44%;background:#fff7bf;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,37% 36%)}
+.ga-dust::after{left:83%;top:16%;height:22%;width:13%;background:white}
+.ga-rim{left:4%;width:92%;height:20%;bottom:0;border-radius:50%;background:radial-gradient(ellipse at center,transparent 39%,var(--ga-core) 50%,#fffce3 58%,currentColor 64%,transparent 72%)}
+#field .slot:has(.ga-halo) .u .lg-glow{display:none}
+#field .slot:has(.ga-halo) .u .gr.rr{box-shadow:none;opacity:.72}
+#field .slot:has(.ga-halo) .lg-ring{opacity:.62}
+#crewhero .stg .ga-halo{bottom:14px;width:366px;margin-left:-183px;height:345px}
+#crewhero .stg .ga-rim{height:16%}
+@keyframes ga-waver{from{transform:scale(.98,.92);opacity:.78}to{transform:scale(1.02,1.035);opacity:1}}
+@keyframes ga-up{0%{opacity:0;transform:translateY(13%)}35%,66%{opacity:1}100%{opacity:0;transform:translateY(-16%)}}
+.crowd .ga-fire,.crowd .ga-dust,.ga-still .ga-fire,.ga-still .ga-dust{animation:none}
+.crowd2 .ga-dust,.ga-still .ga-dust{display:none}
+.crowd2 .ga-fire,.ga-still .ga-fire{opacity:.72}
+@media(prefers-reduced-motion:reduce){.ga-fire,.ga-dust{animation:none}.ga-pulse{display:none}}
+
+/* 등급 강화는 영웅 발치의 보석과 강화 메뉴의 숫자로 함께 표시한다. */
+.st-grade[data-tier="1"]{--ga-tier:#56ffe4}
+.st-grade[data-tier="2"]{--ga-tier:#d789ff}
+.st-grade[data-tier="3"]{--ga-tier:#ffca48}
+.st-grade .ga-plus{display:inline-block;font:21px/1 'Lilita One';color:#24172b;background:var(--ga-tier);border:2px solid #24172b;border-radius:10px;padding:2px 6px;margin-left:6px;text-shadow:none;vertical-align:2px}
+#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-halo:not([data-tier="0"])::after{content:"";position:absolute;left:var(--ga-center,50%);bottom:-8px;margin-left:-5px;width:10px;height:10px;transform:rotate(45deg);background:currentColor;border:2px solid #25162b;box-sizing:border-box;pointer-events:none}
+#field .slot:has(.st-stack) .ga-halo{--ga-center:39%}
+#field .slot:has(.st-stack) .ga-halo::after{scale:.85}
+.ga-halo[data-tier="2"]::after{translate:-5px 0;box-shadow:8px -8px 0 -2px currentColor,8px -8px #25162b}
+.ga-halo[data-tier="3"]::after{box-shadow:8px -8px 0 -2px currentColor,8px -8px #25162b,-8px 8px 0 -2px currentColor,-8px 8px #25162b}
