@@ -15,7 +15,11 @@
 .st-lamp{top:1px;bottom:auto;left:2px;right:auto;font-size:19px;background:#ffe08d;color:var(--ink);border-color:var(--ink)}
 .slot:is(.ultr,.target) .st-lamp{display:none}
 .slot.tune .st-speed{position:absolute;bottom:3px;left:18px;width:55px;height:7px;border-radius:7px;background:#8ee9ff;box-shadow:0 0 0 2px var(--ink)}
-.st-asleep{display:none}
+#field .u.st-asleep{display:none}
+.st-radiance,.st-radiance *,.ghost img{pointer-events:none}
+.st-radiance{position:absolute;left:-1px;top:18px;width:92px;height:104px}
+#field .st-squad .u .gr{left:25px;right:25px;height:10px;border-width:2px;box-shadow:none}
+#field .st-squad .u .cd{top:auto;bottom:var(--st-h);right:18px;width:14px;height:14px;border-width:2px}
 #field .slot .bdg{left:0;transform:none;font-size:16px;bottom:4px;max-width:84px}
 #field .slot:has(.bdg) .st-stack{bottom:32px}
 #pop{width:586px;left:12px;top:calc(748px + var(--e2)*1px);height:calc(391px + var(--e3)*1px);background:linear-gradient(#fff6dc,#efcf99);border-radius:28px;box-shadow:inset 0 0 0 4px #c58830,0 5px 0 var(--ink);padding:16px;color:var(--ink)}
@@ -31,19 +35,18 @@
 #pop .btn .sh{font-size:26px}
 #pop .btn .sh small{font-size:19px}
 #pop #popSell .sh{font-size:23px}
-#pop button,#st-tabs button{font:23px Jua;color:var(--ink);background:#fff4d1;border:4px solid var(--ink);border-radius:15px;box-shadow:0 3px 0 var(--ink);padding:6px 12px;touch-action:manipulation}
+#pop button{font:23px Jua;color:var(--ink);background:#fff4d1;border:4px solid var(--ink);border-radius:15px;box-shadow:0 3px 0 var(--ink);padding:6px 12px;touch-action:manipulation}
 #pop button.st-x{flex:none;width:62px;height:62px;margin-left:auto;border-radius:50%;font-size:36px;line-height:1}
 #pop button:disabled{background:#dbccb2;color:#796b5a;border-color:#796b5a;box-shadow:none}
 .st-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;font:21px Jua}
 #pop .st-actions button{min-height:60px}
-#pop .st-actions button:enabled:last-child,#st-tabs button.on{background:linear-gradient(#ffe692,#e7a330)}
-#st-tabs{display:flex;gap:6px}
+#pop .st-actions button:enabled:last-child{background:linear-gradient(#ffe692,#e7a330)}
+#st-fielded{font:23px Jua;color:#fff4d1;text-shadow:0 2px var(--ink)}
 #st-wallet{color:var(--cream);font:26px 'Lilita One'}
 #st-wallet::before{content:"";display:inline-block;width:22px;height:22px;margin-right:6px;vertical-align:-2px;border-radius:50%;border:3px solid var(--ink);box-shadow:inset 0 0 0 3px #fff0b3;background:#e0a83c}
-#st-tabs button{min-width:110px;min-height:58px}
 #upPanel .hd b{font-size:31px}
 .st-grade .ui img{width:54px;height:54px;object-fit:contain}
-.st-grade.uprow{margin-top:7px;padding:5px 15px}
+.st-grade.uprow{margin-top:12px;padding:11px 12px;background:linear-gradient(#fff6cf,#f8d999);box-shadow:0 4px var(--ink),inset 0 0 0 3px #efb541}
 .st-grade.uprow .buy{height:68px}
 #charms .st-ready{outline:4px solid #97ffce}
 @keyframes st-slide{from{translate:0 24px;opacity:.45}}

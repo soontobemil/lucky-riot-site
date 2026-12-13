@@ -154,19 +154,19 @@ body.devil #game{background:var(--grain),radial-gradient(ellipse at 50% 30%,#3a0
 @keyframes cast{0%{transform:scale(1)}30%{transform:scale(1.3) rotate(-6deg)}60%{transform:scale(.95) rotate(4deg)}100%{transform:scale(1)}}
 .u.pop img{animation:popin .45s cubic-bezier(.3,1.6,.5,1)}
 /* 레전더리 오라: 발밑에서 도는 무지개 고리 + 뒤에서 숨 쉬는 금빛. 도는 것·투명도만 바꿔서 폰에서도 가볍다 */
-.u .lg-glow{position:absolute;left:-14px;right:-14px;bottom:-6px;height:140px;border-radius:50%;background:radial-gradient(ellipse at 50% 78%,rgba(255,236,160,.7),rgba(255,214,110,.28) 45%,rgba(255,214,110,0) 70%);animation:lg-pulse 1.4s ease-in-out infinite alternate}
-.u .lg-ring{position:absolute;left:-29px;bottom:-66px;width:150px;height:150px;transform:scaleY(.36)}
-.u .lg-ring i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff6b6b,#ffd24a,#8dff8a,#5ad1ff,#b98cff,#ff8ad0,#ff6b6b);-webkit-mask:radial-gradient(circle,transparent 50%,#000 54% 66%,transparent 70%);mask:radial-gradient(circle,transparent 50%,#000 54% 66%,transparent 70%);animation:lg-spin 2.2s linear infinite}
-.u .lg-ring i+i{inset:22px;opacity:.6;animation-duration:3.4s;animation-direction:reverse}
+.st-radiance .lg-glow{position:absolute;left:-14px;right:-14px;bottom:-6px;height:140px;border-radius:50%;background:radial-gradient(ellipse at 50% 78%,rgba(255,236,160,.7),rgba(255,214,110,.28) 45%,rgba(255,214,110,0) 70%);animation:lg-pulse 1.4s ease-in-out infinite alternate}
+.st-radiance .lg-ring{position:absolute;left:-29px;bottom:-66px;width:150px;height:150px;transform:scaleY(.36)}
+.st-radiance .lg-ring i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff6b6b,#ffd24a,#8dff8a,#5ad1ff,#b98cff,#ff8ad0,#ff6b6b);-webkit-mask:radial-gradient(circle,transparent 50%,#000 54% 66%,transparent 70%);mask:radial-gradient(circle,transparent 50%,#000 54% 66%,transparent 70%);animation:lg-spin 2.2s linear infinite}
+.st-radiance .lg-ring i+i{inset:22px;opacity:.6;animation-duration:3.4s;animation-direction:reverse}
 @keyframes lg-spin{to{transform:rotate(360deg)}}
 @keyframes lg-pulse{from{opacity:.45}to{opacity:1}}
-body.crowd2 .u .lg-ring i{animation:none} body.crowd2 .u .lg-glow{animation:none;opacity:.8}
+body.crowd2 .st-radiance .lg-ring i{animation:none} body.crowd2 .st-radiance .lg-glow{animation:none;opacity:.8}
 .slot.ultr::before{border:5px solid var(--gold-lt);background:rgba(246,210,124,.4);box-shadow:0 0 24px 10px rgba(246,210,124,.9);animation:pulse .35s infinite alternate}
 .slot.ultr::after{content:"TAP!";position:absolute;left:50%;top:-6px;margin-left:-46px;width:92px;z-index:302;height:42px;box-sizing:border-box;border-radius:999px;background:linear-gradient(#fff3c4,var(--gold-lt));border:4px solid var(--ink);box-shadow:0 4px 0 var(--ink),0 0 16px 4px rgba(255,236,160,.9);font-family:'Lilita One',sans-serif;font-size:24px;line-height:33px;text-align:center;color:var(--ink);pointer-events:none;animation:ult-bob .5s ease-in-out infinite alternate}
 html:not([lang=en]) .slot.ultr::after{content:"탭!";font-family:Jua,sans-serif;font-size:27px}
 @keyframes ult-bob{to{transform:translateY(-8px) scale(1.08)}}
 .slot.ultr .u .cd{display:none}
-.slot.ultr .u .lg-ring i{animation-duration:.7s}
+.slot.ultr .st-radiance .lg-ring i{animation-duration:.7s}
 .u .cd{position:absolute;top:-4px;right:4px;width:18px;height:18px;border-radius:50%;border:3px solid var(--ink);background:conic-gradient(var(--gold-lt) var(--p,0%),rgba(29,23,18,.35) 0)}
 .ghost{position:fixed;left:0;top:0;z-index:200;pointer-events:none;width:100px;height:120px;transform-origin:0 0}
 .ghost img{position:absolute;width:64px;height:70px;object-fit:contain}
@@ -986,7 +986,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
   <div id="pull"><div class="lv"><i class="rod"><b class="knob"></b></i></div>
     <div class="plate"><span class="shine"></span><span class="sure b-ko" data-en="EPIC+">에픽+</span><span class="pl b-ko" data-en="PULL">당기기</span><span class="cost" id="cost"><svg><use href="#tk"/></svg><b>5</b></span></div></div>
   <div id="debug"><button id="dbTog">시험</button><button id="dbJack">잭팟</button><button id="dbEpic">에픽</button><button id="dbLeg">레전더리</button><button id="dbWave">다음 파도</button><button id="dbBoss">보스로</button><button id="dbTok">토큰 +100</button><button id="dbTok2">+1000</button><button id="dbLuck">행운 가득</button><button id="dbKill">적 지우기</button><button id="dbCharm">부적</button><button id="dbGod">무적 OFF</button><button id="dbWin">승리</button><button id="dbLose">패배</button><button id="dbJuice">손맛 ON</button></div>
-  <div id="upPanel"><div class="hd"><b class="b-ko" data-en="Upgrade">강화</b><span id="st-wallet"></span><div id="st-tabs"></div><div id="upClose">✕</div></div><div id="upRows"></div></div>
+  <div id="upPanel"><div class="hd"><b class="b-ko" data-en="Upgrade">강화</b><span id="st-wallet"></span><span id="st-fielded" class="b-ko"></span><div id="upClose">✕</div></div><div id="upRows"></div><div id="st-legend"></div></div>
   <div id="danger"></div>
 
   <div class="modal" id="jp"><div class="rays"></div><div id="rain"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Jackpot!">잭팟!</span><small data-en="7 · 7 · 7 &nbsp;Pick one!">7 · 7 · 7 &nbsp;하나를 고르세요</small></div>
@@ -1210,7 +1210,18 @@ let peels = [], zones = [], wishUntil = 0, ghostN = 0;   // 바나나 껍질 {s,
 const field = $("field"), slotEls = [];
 $("board").innerHTML = Array.from({length: 18}, (_, i) => `<i${(i + Math.floor(i / 6)) % 2 ? ' class="alt"' : ""}></i>`).join("");   // 칸 무늬 (그림만)
 for (let i = 0; i < 18; i++){ const d = document.createElement("div"); d.className = "slot"; d.dataset.i = i; field.appendChild(d); slotEls.push(d); d.addEventListener("pointerdown", slotDown); }
-const FORM = {1:[[45,122]], 2:[[25,110],[66,132]], 3:[[20,98],[70,98],[45,138]]}; // 자리 안 서는 곳 (발 위치)
+const FORM = {1:[[45,122]], 2:[[25,110],[66,132]], 3:[[20,98],[70,98],[45,138]]}; // 사거리·타격 판정용 발 위치
+// 세 명까지 실제 크기에 맞춰 배치한다. 사거리와 적 선택은 기존 FORM을 유지한다.
+const ST_POSES = {1:[[45,122,0,0]], 2:[[24,94,69,53],[66,121,69,53]], 3:[[22,78,56,47],[68,78,56,47],[45,125,60,55]]};
+function pose(s,k){
+  const [x,y,height,width]=ST_POSES[s.units.length][k], ratio=DATA.rigs.rigs[s.id]?.aspect || .85;
+  const h=height ? Math.min(height,Math.round(width/ratio)) : 89+s.r*4;
+  return {x,y,h,w:Math.round(h*ratio)};
+}
+function portraitPos(i,k){
+  const o=slotXY(i), p=pose(slots[i],k);
+  return {...p,x:o.x+p.x,y:o.y+p.y-4-p.h/2};
+}
 // 모두 합치기: 3명 모인 자리를 0.34초 간격으로 차례로 합친다 (합쳐서 새로 3명이 되면 그것도). 손으로 빨리 누른 것과 같아서 콤보 보너스도 붙는다
 let amBusy = false;
 const mergeable = () => slots.map((s, i) => s && s.units.length === 3 && s.r < 4 ? i : -1).filter(i => i >= 0);
@@ -1222,15 +1233,18 @@ function mergeAll(){ if (window.__DEVBUILD === true) try { window.webkit?.messag
 function drawSlot(i, popIdx = -1, how = "land"){   // how: land(소환·털썩) | drop(합치기·위에서 쿵) | pop(예전)
   const el = slotEls[i], s = slots[i]; el.innerHTML = ""; el.classList.toggle("full3", !!s && s.units.length === 3 && s.r < 4); drawAM();
   Stage.tile(i);
+  if ($("upPanel").classList.contains("on")) Stage.legendRow();
+  el.classList.toggle("st-squad",s?.units.length>1);
   if (!s) return;
-  const lead = Math.max(0,s.units.findIndex(u=>!u.hidden));
+  if (s.r===4 && s.units.some(u=>!u.hidden)) el.insertAdjacentHTML("beforeend",'<div class="st-radiance"><div class="lg-glow"></div><div class="lg-ring"><i></i><i></i></div></div>');
   s.units.forEach((u, k) => {
-    const [x, y] = FORM[1][0], d = document.createElement("div");
-    d.className = "u" + (k!==lead ? " st-asleep" : popIdx>=0 ? " pop" : "");
+    const {x,y,h} = pose(s,k), d = document.createElement("div");
+    d.className = "u" + (u.hidden ? " st-asleep" : k===popIdx ? " pop" : "");
     d.style.left = x - 46 + "px"; d.style.top = y - 104 + "px"; d.style.zIndex = y;
-    d.innerHTML = (s.r >= 4 ? `<div class="lg-glow"></div><div class="lg-ring"><i></i><i></i></div>` : "") + `<div class="gr${s.r > 0 ? " rr" : ""}" style="--rc:${RGLOW(s.r)}"></div>` + (s.r >= 4 ? `<span class="cd"></span>` : "");
-    const rig = RIG.make(s.id, 89 + s.r*4); d.insertBefore(rig.el, d.querySelector(".cd")); if (u.face) rig.face(u.face);
-    if (k === lead && popIdx>=0) rig.el.style.animation = how === "drop" ? "dropin .5s cubic-bezier(.3,.7,.4,1)" : how === "land" ? "land .42s ease-out" : "popin .45s cubic-bezier(.3,1.6,.5,1)";
+    d.style.setProperty("--st-h",h+"px");
+    d.innerHTML = `<div class="gr${s.r > 0 ? " rr" : ""}" style="--rc:${RGLOW(s.r)}"></div>` + (s.r >= 4 ? `<span class="cd"></span>` : "");
+    const rig = RIG.make(s.id, h); d.insertBefore(rig.el, d.querySelector(".cd")); if (u.face) rig.face(u.face);
+    if (k === popIdx && !u.hidden) rig.el.style.animation = how === "drop" ? "dropin .5s cubic-bezier(.3,.7,.4,1)" : how === "land" ? "land .42s ease-out" : "popin .45s cubic-bezier(.3,1.6,.5,1)";
     el.appendChild(d); u.el = d; u.rig = rig;
   });
   drawBadge(i);
@@ -1245,8 +1259,10 @@ const slotXY = i => { if (!SLOTXY) SLOTXY = slotEls.map(el => { let x = 0, y = 0
 addEventListener("resize", () => { SLOTXY = null; });
 function upos(i, k){ const s = slots[i], o = slotXY(i), [x, y] = FORM[s.units.length][k]; return {x: o.x + x, y: o.y + y - 40}; }
 // 총구·활·지팡이 끝 (게임 좌표). 원거리만 여기서 쏜다
-function mpos(rig, i, k){ const m = rig?.muzzleLocal(); if (!m) return null; const o = slotXY(i), [x, y] = FORM[1][0];   // 탄이 나가는 곳 (판 좌표). 유닛 상자(.u 92×104, 가운데·아래 4px)와 리그 크기로 계산해서 화면을 재지 않는다
-  return {x: o.x + x - 46 + (92 - m.w) / 2 + m.x, y: o.y + y - 104 + (104 - 4 - m.h) + m.y}; }
+function mpos(rig, i, k){
+  const p=portraitPos(i,k), m=rig?.muzzleLocal();
+  return m ? {x:p.x-m.w/2+m.x,y:p.y-m.h/2+m.y} : p;
+}
 let SD = null;   // 자리마다 길까지 거리 (한 번만 잰다)
 const slotDist = () => SD || (SD = slotEls.map(el => { const q = gpos(el); q.y += 20; let m = 1e9; for (let d = 0; d < LEN; d += 6){ const p = pathPt(d); m = Math.min(m, Math.hypot(p.x - q.x, p.y - 22 - q.y)); } return Math.round(m); }));
 // 자리마다 가장 가까운 길 위치 s (종이 적을 끌어모으는 곳)
@@ -1285,7 +1301,10 @@ function slotMove(e){
   if (!press0 || window.TUT?.on) return; if (!press0.moved && Math.hypot(e.clientX - press0.x, e.clientY - press0.y) < 12) return;
   if (!press0.moved){ press0.moved = true; closePop(); SFX.pick_up(); buzz(8); const s = slots[press0.i];
     dragG = document.createElement("div"); dragG.className = "ghost"; dropT = undefined;
-    dragG.innerHTML = `<img src="${ART(s.id)}" style="left:13px;top:8px">`;
+    dragG.innerHTML = s.units.map((u,k)=>{
+      const {x,y,w,h}=pose(s,k);
+      return u.hidden ? "" : `<img src="${ART(s.id)}" alt="" style="left:${x+5-w/2}px;top:${y-h-12}px;width:${w}px;height:${h}px">`;
+    }).join("");
     document.body.appendChild(dragG); slotEls[press0.i].style.opacity = .35; }
   dragG.style.transform = `translate(${e.clientX - 50 * SCALE}px,${e.clientY - 70 * SCALE}px) scale(${1.15 * SCALE})`;
   dropXY = [e.clientX, e.clientY]; if (!dropR) dropR = requestAnimationFrame(slotDrop);
@@ -1323,7 +1342,7 @@ function togglePop(i){
     <div class="sk"><div class="st-stats">
       <span>${L("기본 피해","Base DMG")} <b id="st-damage">${Math.round(strikePower(s))}</b></span>
       <span>${L("사거리","Range")} <b>${sym.attack.range}</b></span>
-      <span>${L("등급 강화","Tier DMG")} <b>+${Stage.gradePct(Stage.grade(s.r))}%</b></span>
+      <span>${s.r===4 ? `${L("강화","Boost")} <b>+${Stage.gradePct(Stage.grade(s.r))}%</b>` : `${L("배치","Stack")} <b>${s.units.length}/3</b>`}</span>
     </div><div id="st-wake" data-id="${s.id}"><b></b>${Stage.trait(s.id)}</div>${skill}</div>
     <div class="row"><div class="btn${canMerge ? "" : " off"}" id="popMerge" style="--c:var(--felt)"><span class="sh out b-ko">${s.r >= 4 ? L("최대", "MAX") : `${L("합치기", "MERGE")}<small>${s.units.length}/3 → ${L("다음 등급", "Rank up")}</small>`}</span></div>
     <div class="btn" id="popSell" style="--c:var(--brick)"><span class="sh out b-ko">${L("팔기", "SELL")}<small>+${sell} ${L("토큰", "tokens")}</small></span></div></div>`;
@@ -1336,11 +1355,11 @@ let combo = 0, comboT = -1e9;
 function merge(i){
   const s = slots[i]; if (!s || s.units.length < 3 || s.r >= 4) return; closePop();
   const now = performance.now(); combo = now - comboT < 5000 ? combo + 1 : 1; comboT = now; run.merges = (run.merges || 0) + 1;
-  const R = run, pts = s.units.map((_, k) => upos(i, k)), c = gpos(slotEls[i]), nr = s.r + 1;
+  const R = run, pts = s.units.map((_, k) => portraitPos(i, k)), c = gpos(slotEls[i]), nr = s.r + 1;
   slots[i] = null; drawSlot(i); breakPig(s, c);
   // 셋이 빙글 돌며 가운데로 빨려 들어간다 → 흰 섬광 + 빛기둥 + MERGE! → 한 단계 위 하나가 튀어나온다
   pts.forEach((p, k) => { const f = document.createElement("img"); f.className = "fly"; f.src = ART(s.id); f.style.transition = "none";
-    Object.assign(f.style, {left: p.x - 40 + "px", top: p.y - 50 + "px", width: "80px", height: "90px"}); game.appendChild(f);
+    Object.assign(f.style, {left: p.x-p.w/2+"px", top: p.y-p.h/2+"px", width:p.w+"px", height:p.h+"px"}); game.appendChild(f);
     f.animate([{transform: "none"}, {transform: `translate(${c.x - p.x}px,${c.y - p.y - 10}px) rotate(${k % 2 ? 360 : -360}deg) scale(.3)`, opacity: .9}], {duration: 260, easing: "cubic-bezier(.6,0,.9,.6)", fill: "forwards"});
     setTimeout(() => f.remove(), 270); FX.sparkle(p.x, p.y, 3); });
   SFX.pick_up(); window.SFXP?.play("slide", .5, {rate: 1.5}); setTimeout(() => {
@@ -1373,7 +1392,7 @@ const sellVal = s => RAR[s.r].sell + (s.id === "diamond" ? (s.ct || 0) * 2 : 0) 
 // 돼지 저금통을 깬다: 모은 토큰을 한 번에
 function breakPig(s, p){ if (s.id !== "piggy" || !s.bank) return; const n = s.bank; s.bank = 0; addTokens(n, p); FX.coinburst?.(p.x, p.y - 20, 14); FX.pow(p.x, p.y - 70, PWD("SMASH!"), "#f0a0b0", 1.3);
   FX.label(p.x, p.y - 140, L("저금통 와장창! +", "Piggy bank! +") + n, "epic"); window.SFXP?.play("chips", .6); buzz([30, 30, 60]); }
-function sellOne(i){ const s = slots[i]; if (!s) return; const p = upos(i, s.units.length - 1), ct = s.id === "diamond" ? (s.ct || 0) * 2 : 0; s.units.pop(); if (!s.units.length) slots[i] = null;
+function sellOne(i){ const s = slots[i]; if (!s) return; const p = portraitPos(i, s.units.length - 1), ct = s.id === "diamond" ? (s.ct || 0) * 2 : 0; s.units.pop(); if (!s.units.length) slots[i] = null;
   drawSlot(i); addTokens(RAR[s.r].sell + ct, p); breakPig(s, p); if (ct) FX.label(p.x, p.y - 90, L(`캐럿값 +${ct}`, `Carats +${ct}`), "epic"); SFX.sell(); FX.dust(p.x, p.y + 40); closePop(); if (slots[i]) togglePop(i); }
 addEventListener("pointerdown", e => { if (!e.target.closest("#pop") && !e.target.closest(".slot")) closePop(); });
 
@@ -1557,14 +1576,25 @@ function summon(id, r, from, pref = -1){
   const i = place(id, r, pref);
   if (i < 0){ addTokens(RAR[r].sell, from); FX.label(from.x, from.y - 60, L("자리가 꽉 참 → 토큰", "No room → tokens"), "info"); return; }
   if (selected===i) closePop();
-  const k = slots[i].units.length - 1, nu = slots[i].units[k]; nu.hidden = true;
-  const to = gpos(slotEls[i]), f = document.createElement("img"); f.className = "fly"; f.src = ART(id);
-  Object.assign(f.style, {left: from.x - 40 + "px", top: from.y - 50 + "px", width: "80px", height: "90px", transform: "scale(.9)"}); game.appendChild(f);
-  setTimeout(() => { f.style.left = to.x - 40 + "px"; f.style.top = to.y - 20 + "px"; f.style.transform = "scale(1.05)"; }, 40);
-  setTimeout(() => { f.remove(); delete nu.hidden; if (slots[i]) { slots[i].units.forEach(u => delete u.hidden); drawSlot(i, slots[i].units.length - 1); }
-    const at = slots.findIndex(x => x && x.units.includes(nu)); if (at >= 0 && at !== i) drawSlot(at);   // 날아오는 사이 자리를 옮겼으면 옮긴 곳도 다시 그린다
-    FX.dust(to.x, to.y + 60); SFX.summon_pop(); VX(id, .7); buzz(8); UI.hap("light"); if (r >= 2) FX.ring(to.x, to.y + 30, 80, RGLOW(r));
-    if (!window.TUT?.on && slots[i] && slots[i].units.length === 3 && r < 4) FX.label(to.x, to.y - 70, L("3명! 눌러서 합치기", "3 here! Tap to MERGE"), "info"); meet(id, to); tutEv("land", {id, i}); }, 520);
+  const R=run, k = slots[i].units.length - 1, nu = slots[i].units[k]; nu.hidden = true;
+  const to = portraitPos(i,k), f = document.createElement("img"); f.className = "fly"; f.src = ART(id);
+  Object.assign(f.style,{left:from.x-40+"px",top:from.y-50+"px",width:"80px",height:"90px",transform:"scale(.9)"}); game.appendChild(f);
+  setTimeout(() => { f.style.left=to.x-40+"px"; f.style.top=to.y-45+"px"; f.style.transform=`scale(${to.h/90})`; },40);
+  setTimeout(() => {
+    f.remove(); if (run!==R) return;
+    const at=slots.findIndex(s=>s?.units.includes(nu));
+    if (at<0) return;
+    delete nu.hidden;
+    const squad=slots[at].units, member=squad.indexOf(nu), p=portraitPos(at,member);
+    drawSlot(at,member);
+    FX.dust(p.x,p.y+p.h/2); SFX.summon_pop(); VX(id,.7); buzz(8); UI.hap("light");
+    if (r>=2) FX.ring(p.x,p.y,Math.min(p.h,80),RGLOW(r));
+    if (!window.TUT?.on && squad.length===3 && r<4 && squad.every(u=>!u.hidden)){
+      const q=gpos(slotEls[at]);
+      FX.label(q.x,q.y-70,L("3명! 눌러서 합치기","3 here! Tap to MERGE"),"info");
+    }
+    meet(id,p); tutEv("land",{id,i:at});
+  },520);
 }
 
 // ===== 적·파도 =====
@@ -1782,7 +1812,7 @@ function impact(s, k, p){
 // 치명타: 일반 8% → 레전더리 16%. 피해 ×2, 숫자가 크고 노랗게, 그 영웅의 만화 글자
 const CRIT = s => .08 + s.r * .02 + (Stage.luck(s.cell) ? .05 : 0);
 // 공격 몸짓: 근접은 적 쪽으로 훅 들어갔다 돌아오고(베기 자국), 원거리·마법은 쏘는 순간 살짝 뒤로 밀린다
-function lunge(u, c, t, melee){ if (!FX.juice || !u.el || FX.reduced || (dense && !melee)) return; const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy) || 1, m = melee ? Math.min(30, d * .35) : -9;
+function lunge(u, c, t, melee){ if (!FX.juice || !u.el || FX.reduced || (dense && !melee)) return; const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy) || 1, m = (melee ? Math.min(30, d * .35) : -9) * Math.min(1,(u.rig?.h || 90)/90);
   u.el.animate([{translate: "0 0"}, {translate: `${(dx / d * m).toFixed(1)}px ${(dy / d * m * .6).toFixed(1)}px`, offset: melee ? .3 : .25}, {translate: "0 0"}], {duration: melee ? 280 : 220, easing: "cubic-bezier(.2,.9,.3,1)"}); }
 function slash(p, color, dir){ FX.slash(p.x, p.y - 10, (Math.random() - .5) * .9, 118 * (dir < 0 ? -1 : 1), color); }
 // 마법사: 쏘기 전 손끝에 빛이 모인다
@@ -1825,8 +1855,8 @@ const RB = s => { SRC = s.id; const v = strikePower(s);
 // 배수를 곱해도 치명타 표시가 남게 (그냥 곱하면 숫자 객체가 풀려서 큰 노랑 숫자가 안 뜬다)
 const RBx = (s, k) => { const v = RB(s); return k === 1 ? v : v.crit ? Object.assign(new Number(v * k), {crit: true}) : v * k; };
 function cast(i, k, text, kind){
-  const s = slots[i], p = upos(i,k), im = byId[s.id].impact;
-  s.units[0].rig?.play("cast", Math.sqrt(SPEED));
+  const s = slots[i], p = portraitPos(i,k), im = byId[s.id].impact;
+  s.units[k].rig?.play("cast", Math.sqrt(SPEED));
   if (kind === "legendary"){
     SFX.ult(); FX.signature(s.id, p.x, p.y, text, ART(s.id));
     FX.ring(p.x,p.y,115,im.color);
@@ -2311,13 +2341,13 @@ function tick(t){
       if (!best) return;
       if (s.id === "cherry"){ u.ramp = u.tgt === best ? Math.min(.6, (u.ramp || 0) + .1) : 0; u.tgt = best; }   // 체리: 같은 적을 계속 쏘면 한 발마다 공속 +10% (최대 +60%)
       u.n++; u.cd = 1 / (sym.attack.rate * spdB[i] * (1 + (u.ramp || 0)) * (1 + LV.spd * UP.spd.per_level) * (has("fast") ? 1.2 : 1));
-      let hitMs = 0; if (u.rig){ u.face = epos(best).x < c.x ? -1 : 1; u.rig.face(u.face); hitMs = u.rig.play("attack",1,k>0); }
-      const shown=s.units[0].rig, muzzle=()=>mpos(shown,i,k) || c;
-      if (sym.class === "mage" && !k) charge(muzzle(), byId[s.id].impact.color, hitMs);
+      let hitMs = 0; if (u.rig){ u.face = epos(best).x < c.x ? -1 : 1; u.rig.face(u.face); hitMs = u.rig.play("attack",1,compact && k>0); }
+      const muzzle=()=>mpos(u.rig,i,k);
+      if (sym.class === "mage" && (!compact || !k)) charge(muzzle(), byId[s.id].impact.color, hitMs);
       const go = () => { if (slots[i] !== s || s.units[k] !== u || best.dead || run.paid) return;
         Stage.countAttack(i,s); SFX.atk(s.id); const o = sym.class !== "melee" && muzzle() || c, melee = sym.class === "melee", tp = epos(best);
         const sc = Math.random() < CRIT(s) ? Object.assign(Object.create(s), {crit: true}) : s;   // 치명타면 이 한 번만 crit 표시가 붙은 s
-        if (!k) lunge(u, c, tp, melee); if (melee && (!dense || !k)) slash(tp, sc.crit ? "#ff8a5a" : byId[s.id].impact.color, u.face);
+        if (!compact || !k) lunge(u, c, tp, melee); if (melee && (!dense || !k)) slash(tp, sc.crit ? "#ff8a5a" : byId[s.id].impact.color, u.face);
         ATK[sym.fx.basic](i, k, sc, best, o); if (s.r >= 2) EPIC[s.id](i, k, s, best, o); };
       hitMs ? setTimeout(go, hitMs) : go();   // 손맛: 움츠렸다가 때리는 순간에 쏜다
     });
@@ -2430,10 +2460,9 @@ function flyCoins(to, k, D){ if (!FX.juice || !to) return; const o = $("overlay"
 
 // ===== 강화 =====
 const upCost = id => UP[id].cost + UP[id].cost_step * LV[id];
-function canUp(){ return RAR.some((_,r)=>Stage.canGrade(r) && slots.some(s=>s?.r===r)) || DATA.upgrades.upgrades.some(u => LV[u.id] < u.max && tokens >= upCost(u.id)); }
-Stage.init();
+function canUp(){ return Stage.canGrade(4) || DATA.upgrades.upgrades.some(u => LV[u.id] < u.max && tokens >= upCost(u.id)); }
 function drawUp(){
-  if (Stage.upgrading()) return;
+  Stage.legendRow();
   $("upRows").innerHTML = DATA.upgrades.upgrades.map(u => { const max = LV[u.id] >= u.max, c = upCost(u.id), ok = !max && tokens >= c;
     return `<div class="uprow" id="up_${u.id}"><div class="ui" style="background:${u.id === "atk" ? "#d4604a" : u.id === "spd" ? "#6fb3d9" : "#7ab55c"}"><svg><use href="#ic-${u.id}"/></svg></div>
     <div class="ut"><div class="un b-ko">${L(u.ko, u.name)} <small>${L("레벨 ", "Lv.")}${LV[u.id]}</small></div><div class="ud">${L(u.desc, u.desc_en)}</div>
@@ -2449,7 +2478,7 @@ function buyUp(id){
   slots.forEach((s,i) => {
     if(!s) return;
     Stage.glow(i,id);
-    s.units.forEach((_,k) => { const p=upos(i,k); FX.sparkle(p.x,p.y,3); });
+    s.units.forEach((_,k) => { const p=portraitPos(i,k); FX.sparkle(p.x,p.y,3); });
   });
   FX.label(360, 420, L(`${u.ko} 레벨 ${LV[id]} 올라감`, u.name + " Lv." + LV[id] + " UP!"), "epic"); tutEv("buy", {id});
 }
@@ -2538,7 +2567,7 @@ function pay(won){
   SAVE.batch(() => {
     SAVE.endRun(chips,wave,won);
     SAVE.addStats({runs:1, merges:run.merges, kills:run.kills, duos:run.duo ? 1 : 0, trio:run.trio ? 1 : 0,
-      awakens:run.awakened, bosses:run.minis + run.bosses, ults:run.ults, ups:LV.atk + LV.spd + LV.luck + run.grades.reduce((a,b)=>a+b,0), wave5:wave >= 5 ? 1 : 0});
+      awakens:run.awakened, bosses:run.minis + run.bosses, ults:run.ults, ups:LV.atk + LV.spd + LV.luck + run.legendRank, wave5:wave >= 5 ? 1 : 0});
   });
   const p1 = SAVE.pass(), x1 = SAVE.xp, xp = (10 * wave + (won ? 100 : 0)) * gx, wk = SPECIAL ? 0 : SAVE.weekRun(MODE.id, FLOOR_N, wave, won, run.time);   // 일일·무한은 주간 기록에 안 들어간다
   const unlocked = !SPECIAL && won && FLOOR_N < 6 && !wasOpen && SAVE.floorOpen(MODE.id, FLOOR_N + 1);
@@ -2651,7 +2680,7 @@ function reset(tutorial = false){
   eggs.forEach(e => e.el.remove()); eggs = []; paw = 0; pawOn = false; drawPaw(); peels.forEach(q => endFx(q.e)); peels = []; zones = []; wishUntil = 0; ghostN = 0; FX.fade?.();
   ebarMode(null);
   $("st-stage")?.remove();
-  run = {hits:{}, awakened:0, lamps:Array(18).fill(0), grades:Array(5).fill(0), minis: 0, bosses: 0, fresh: [], paid: false, charms: [], offered: [], time: 0, maxN: 0, dmg: {}, spSeen: {}}; NEXT = null; drawCharms();
+  run = {hits:{}, awakened:0, lamps:Array(18).fill(0), legendRank:0, minis: 0, bosses: 0, fresh: [], paid: false, charms: [], offered: [], time: 0, maxN: 0, dmg: {}, spSeen: {}}; NEXT = null; drawCharms();
   slotEls.forEach((_,i)=>Stage.tile(i)); $("upPanel").classList.remove("on");
   tokens = DR.tok ?? ECO.start_tokens; pullN = 0; bet = 1; drawBet(); cost = pullCost(); luck = 0; LV = {atk:0, spd:0, luck:0}; drawTok(true); drawLuck(); drawUp(); synOn.clear();
   run.training = tutorial; crowd(); startWave(0); drawInfo();

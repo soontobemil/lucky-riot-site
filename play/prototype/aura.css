@@ -9,7 +9,7 @@
 .ga-dust::before,.ga-dust::after{content:"";position:absolute;width:11%;height:18%;min-height:12%;left:7%;top:44%;background:#fff7bf;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,37% 36%)}
 .ga-dust::after{left:83%;top:16%;height:22%;width:13%;background:white}
 .ga-rim{left:4%;width:92%;height:20%;bottom:0;border-radius:50%;background:radial-gradient(ellipse at center,transparent 39%,var(--ga-core) 50%,#fffce3 58%,currentColor 64%,transparent 72%)}
-#field .slot:has(.ga-halo) .u .lg-glow{display:none}
+#field .slot:has(.ga-halo) .st-radiance .lg-glow{display:none}
 #field .slot:has(.ga-halo) .u .gr.rr{box-shadow:none;opacity:.72}
 #field .slot:has(.ga-halo) .lg-ring{opacity:.62}
 #crewhero .stg .ga-halo{bottom:14px;width:366px;margin-left:-183px;height:345px}

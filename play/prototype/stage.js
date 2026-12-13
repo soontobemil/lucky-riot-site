@@ -4,9 +4,10 @@ const Stage = (() => {
   const power = i => run.lamps?.[i] || 0;
   const free = () => lights() - (run.lamps || []).reduce((n,x)=>n+x,0);
   const maxGrade=9, gradePct=n=>12*n;
-  const grade = r => run.grades?.[r] || 0;
-  const price = r => 10 + r * 4 + grade(r) * 14;
-  const canGrade = r => grade(r)<maxGrade && tokens>=price(r);
+  const LEGEND=4;
+  const grade = r => r===LEGEND ? run.legendRank : 0;
+  const price = r => r===LEGEND ? 26+grade(r)*14 : Infinity;
+  const canGrade = r => r===LEGEND && grade(r)<maxGrade && tokens>=price(r) && slots.some(s=>s?.r===LEGEND);
   // 같은 종류는 공격 횟수와 각성을 공유한다. 등급·이동·판매와 관계없이 이 판 동안만 유지한다.
   const {goal,trait}=Awakening;
   const hits=id=>run.hits?.[id] || 0, awake=id=>hits(id)>=goal;
@@ -169,44 +170,43 @@ const Stage = (() => {
     $("pop").innerHTML=`<div class="h"><b>${L("조명 켜진 빈칸","Open spotlight")} +${power(i)*20}%</b></div><div class="sk">${L("영웅을 끌어 놓으면 이 칸의 피해가 올라가요.","Drag a hero here to gain the damage boost.")}</div><div class="row"></div>`;
     actions(i);
   }
-  function rankRows(){
-    const list=$("upRows");
-    list.innerHTML=RAR.map((r,k)=>{
-      const n=grade(k),count=slots.reduce((a,s)=>a+(s?.r===k?s.units.length:0),0);
-      const max=n>=maxGrade, ink=GrowthAura.rankColor(n);
-      const pips=Array.from({length:maxGrade},(_,j)=>`<i style="--ga-pip:${j<n?GrowthAura.rankColor(j+1):"transparent"}"></i>`).join("");
-      return `<div class="uprow st-grade" style="--ga-tier:${ink}" id="st-g${k}" data-tier="${n}"><div class="ui" style="background:${RBG(k)}"><img src="${ART(slots.find(s=>s?.r===k)?.id || SYM.find(s=>GR(s.id)===k).id)}" alt=""></div>
-        <div class="ut"><div class="un b-ko">${RN(k)}${n?`<span class="ga-plus">+${n}</span>`:""} <small>${L("배치 ","Fielded ")}${count}</small></div>
-        <div class="ud">${L("피해","DMG")} +${gradePct(n)}% ${max?"":"→ +"+gradePct(n+1)+"%"} · ${n}/${maxGrade}</div>
-        <div class="ga-track" aria-hidden="true">${pips}</div></div>
-        <div class="btn buy${!canGrade(k)?" no":""}" data-r="${k}"><span class="sh out b-ko">${max?L("최대","MAX"):`<i></i>${price(k)}`}</span></div></div>`;
-    }).join("");
-    list.querySelectorAll(".buy").forEach(b=>{press(b);b.onclick=()=>{
-      const k=+b.dataset.r,c=price(k);
-      if(!running || run.paid || !canGrade(k)){SFX.ui_deny(); return;}
-      run.grades[k]++; addTokens(-c);drawUp();
-      if(grade(k)===maxGrade){SFX.rare_shine(4);UI.hap("success");}
+  function legendRow(){
+    const heroes=slots.filter(Boolean), legends=heroes.filter(s=>s.r===LEGEND);
+    const size=list=>list.reduce((n,s)=>n+s.units.length,0);
+    const total=size(heroes), cells=heroes.length+"/"+slots.length, count=size(legends);
+    $("st-fielded").textContent=L(`영웅 ${total}명 · ${cells}칸`,`${total} heroes · ${cells} slots`);
+    const n=grade(LEGEND), max=n>=maxGrade, ink=GrowthAura.rankColor(n);
+    const pips=Array.from({length:maxGrade},(_,j)=>`<i style="--ga-pip:${j<n?GrowthAura.rankColor(j+1):"transparent"}"></i>`).join("");
+    const effect=`${L("피해","DMG")} +${gradePct(n)}% ${max?"":"→ +"+gradePct(n+1)+"%"} · ${n}/${maxGrade}`;
+    $("st-legend").innerHTML=`<div class="uprow st-grade" style="--ga-tier:${ink}" id="st-g4" data-tier="${n}">
+      <div class="ui" style="background:${RBG(LEGEND)}"><img src="${ART(legends[0]?.id || "crown")}" alt=""></div>
+      <div class="ut"><div class="un b-ko">${RN(LEGEND)}${n?`<span class="ga-plus">+${n}</span>`:""} <small>${L("배치 ","Fielded ")}${count}</small></div>
+      <div class="ud">${count || max ? effect : L("레전더리 배치 후 강화 가능","Deploy a Legendary to upgrade")}</div>
+      <div class="ga-track" aria-hidden="true">${pips}</div></div>
+      <div class="btn buy"><span class="sh out b-ko">${max?L("최대","MAX"):`<i></i>${price(LEGEND)}`}</span></div></div>`;
+    wallet();
+    const b=$("st-legend").querySelector(".buy");
+    press(b); b.onclick=()=>{
+      if(!running || run.paid || !canGrade(LEGEND)){SFX.ui_deny(); return;}
+      const cost=price(LEGEND);
+      run.legendRank++; addTokens(-cost); drawUp();
+      if(grade(LEGEND)===maxGrade){SFX.rare_shine(4);UI.hap("success");}
       else {SFX.merge_up();UI.hap("medium");}
       slots.forEach((s,i)=>{
-        if(s?.r!==k) return;
+        if(s?.r!==LEGEND) return;
         glow(i,"tier");
         const p=gpos(slotEls[i]); FX.sparkle(p.x,p.y,5);
       });
-    }});
-  }
-  function init(){
-    $("st-tabs").innerHTML=[L("전체","All"),L("등급별","By tier")].map((s,i)=>`<button type="button" data-mode="${i}">${s}</button>`).join("");
-    $("st-tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{run.byTier=!!+b.dataset.mode;SFX.ui_press();drawUp()});
-  }
-  function upgrading(){
-    $("st-tabs").querySelectorAll("button").forEach(b=>b.classList.toggle("on",!!run.byTier===!!+b.dataset.mode));
-    $("st-wallet").textContent=tokens;
-    if(run.byTier) rankRows();
-    return run.byTier;
+    };
   }
   function wallet(){
     $("st-wallet").textContent=tokens;
-    if(run.byTier) $("upRows").querySelectorAll("[data-r]").forEach(b=>b.classList.toggle("no",!canGrade(+b.dataset.r)));
+    const b=$("st-legend").querySelector(".buy");
+    if (b){
+      const locked=!canGrade(LEGEND);
+      b.classList.toggle("no",locked);
+      b.setAttribute("aria-disabled",String(locked));
+    }
   }
-  return {init,lights,power,free,multiplier,grade,gradePct,maxGrade,canGrade,price,preview,hide,tile,glow,actions,empty,upgrading,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
+  return {lights,power,free,multiplier,grade,gradePct,maxGrade,canGrade,price,preview,hide,tile,glow,actions,empty,legendRow,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
 })();
