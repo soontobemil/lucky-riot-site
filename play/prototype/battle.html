@@ -2467,7 +2467,7 @@ function drawUp(){
     return `<div class="uprow" id="up_${u.id}"><div class="ui" style="background:${u.id === "atk" ? "#d4604a" : u.id === "spd" ? "#6fb3d9" : "#7ab55c"}"><svg><use href="#ic-${u.id}"/></svg></div>
     <div class="ut"><div class="un b-ko">${L(u.ko, u.name)} <small>${L("레벨 ", "Lv.")}${LV[u.id]}</small></div><div class="ud">${L(u.desc, u.desc_en)}</div>
     <div class="lv">${Array.from({length: u.max}, (_, k) => `<i class="${k < LV[u.id] ? "on" : ""}"></i>`).join("")}</div></div>
-    <div class="btn buy${ok ? "" : " no"}" data-id="${u.id}"><span class="sh out${max ? " b-ko" : ""}">${max ? L("최대", "MAX") : `<i></i>${c}`}</span></div></div>`; }).join("");
+    <div data-tap-exact class="btn buy${ok ? "" : " no"}" data-id="${u.id}"><span class="sh out${max ? " b-ko" : ""}">${max ? L("최대", "MAX") : `<i></i>${c}`}</span></div></div>`; }).join("");
   $("upRows").querySelectorAll(".buy").forEach(b => { press(b); b.onclick = () => buyUp(b.dataset.id); });
   $("upBtn").classList.toggle("can", canUp());
 }

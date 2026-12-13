@@ -183,7 +183,7 @@ const Stage = (() => {
       <div class="ut"><div class="un b-ko">${RN(LEGEND)}${n?`<span class="ga-plus">+${n}</span>`:""} <small>${L("배치 ","Fielded ")}${count}</small></div>
       <div class="ud">${count || max ? effect : L("레전더리 배치 후 강화 가능","Deploy a Legendary to upgrade")}</div>
       <div class="ga-track" aria-hidden="true">${pips}</div></div>
-      <div class="btn buy"><span class="sh out b-ko">${max?L("최대","MAX"):`<i></i>${price(LEGEND)}`}</span></div></div>`;
+      <div data-tap-exact class="btn buy"><span class="sh out b-ko">${max?L("최대","MAX"):`<i></i>${price(LEGEND)}`}</span></div></div>`;
     wallet();
     const b=$("st-legend").querySelector(".buy");
     press(b); b.onclick=()=>{

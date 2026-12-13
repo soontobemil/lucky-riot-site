@@ -15,12 +15,18 @@
   // 글자 칸·링크처럼 기본 동작이 필요한 것은 건드리지 않는다.
   const NATIVE = "input,textarea,select,a,label,[contenteditable]";
   let tdn = null, tap = null;
-  addEventListener("pointerdown", e => { tdn = e.isPrimary ? {x: e.clientX, y: e.clientY, t: performance.now(), el: e.target} : null; }, {capture: true, passive: true});
+  addEventListener("pointerdown", e => {
+    const exact=e.target.closest?.("[data-tap-exact]");
+    tdn=e.isPrimary ? {x:e.clientX,y:e.clientY,t:performance.now(),el:e.target,exact,locked:exact?.classList.contains("no")} : null;
+  }, {capture:true,passive:true});
   addEventListener("pointercancel", () => { tdn = null; }, true);
   addEventListener("pointerup", e => { const d = tdn; tdn = null; if (!d || !e.isPrimary || d.el.closest?.(NATIVE)) return;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 14 || performance.now() - d.t > 700) return;
     const x = e.clientX, y = e.clientY; tap = {x, y, t: performance.now()};
-    setTimeout(() => { const el = d.el.isConnected ? d.el : document.elementFromPoint(x, y); if (!el || el.closest?.(NATIVE)) return;
+    setTimeout(() => {
+      // 강화 같은 결제 버튼은 처음 누른 버튼이 사라졌거나 당시 잠겨 있었다면 같은 위치의 새 버튼에 탭을 넘기지 않는다.
+      if (d.exact && (d.locked || !d.exact.isConnected || !d.exact.contains(d.el))) return;
+      const el = d.el.isConnected ? d.el : document.elementFromPoint(x, y); if (!el || el.closest?.(NATIVE)) return;
       el.dispatchEvent(new MouseEvent("click", {bubbles: true, cancelable: true, view: window, clientX: x, clientY: y})); }, 0); }, true);
   addEventListener("click", e => { if (!e.isTrusted || !tap) return; if (performance.now() - tap.t < 900 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 40 && !e.target.closest?.(NATIVE)){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   // 브라우저에서 시험할 때 주소에 ?safe=62,34 를 붙이면 아이폰 17 Pro Max 처럼 잰다
