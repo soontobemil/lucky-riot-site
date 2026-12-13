@@ -1,0 +1,95 @@
+/* 전투판 위의 표식은 터치를 받지 않는다. */
+#st-route,#st-read,#st-read *,#st-route *,.st-stack,.st-lamp,.st-speed,.st-asleep,.st-ally::before{pointer-events:none}
+#st-route{position:absolute;left:12px;top:96px;width:696px;height:616px;z-index:5;overflow:visible}
+#st-read{position:absolute;left:12px;top:calc(717px + (var(--e2) - 68)*.45px);width:696px;min-height:76px;z-index:57;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;border:4px solid var(--ink);border-radius:20px;color:var(--cream);background:linear-gradient(#412632,#21161a);font:22px/1 Jua;box-shadow:inset 0 0 0 2px #d99945}
+#st-read[hidden]{display:none}
+#st-read>*{padding:5px 8px;border-radius:9px;white-space:nowrap}
+#st-read b{color:#a4ffde;font-weight:400}
+#st-read span{background:#ffe69c;color:var(--ink)}
+#st-read del{color:#ffb3a4}
+#field .slot.st-lit{background:linear-gradient(#fff6a06b,#ffbb305c);box-shadow:inset 0 0 0 4px #ffda65,inset 0 -5px 16px #ffae44}
+#field .slot.st-ally::before{border:4px dashed #92e7ff}
+#field .slot:is(.sel,.drop):not(.target):not(.vn-card)::before{border:4px solid #75ffcf;background:#80ffcf38;box-shadow:0 0 8px #8cfacf}
+#field .st-stack,.st-lamp{position:absolute;z-index:290;background:var(--ink);padding:1px 6px;right:0;bottom:7px;color:#ffda82;font:22px/1 'Lilita One';border-radius:14px;border:2px solid #efbf64}
+#field .slot.full3 .st-stack{background:#ffdc6e;color:var(--ink);border-color:var(--ink)}
+.st-lamp{top:1px;bottom:auto;left:2px;right:auto;font-size:19px;background:#ffe08d;color:var(--ink);border-color:var(--ink)}
+.slot:is(.ultr,.target) .st-lamp{display:none}
+.slot.tune .st-speed{position:absolute;bottom:3px;left:18px;width:55px;height:7px;border-radius:7px;background:#8ee9ff;box-shadow:0 0 0 2px var(--ink)}
+.st-asleep{display:none}
+#field .slot .bdg{left:0;transform:none;font-size:16px;bottom:4px;max-width:84px}
+#field .slot:has(.bdg) .st-stack{bottom:32px}
+#pop{width:586px;left:12px;top:calc(748px + var(--e2)*1px);height:calc(391px + var(--e3)*1px);background:linear-gradient(#fff6dc,#efcf99);border-radius:28px;box-shadow:inset 0 0 0 4px #c58830,0 5px 0 var(--ink);padding:16px;color:var(--ink)}
+#pop.on{display:flex;flex-direction:column;animation:st-slide .16s ease-out}
+#pop::after{display:none}
+#pop .h{flex:none}
+#pop .h img{width:74px;height:74px}
+#pop .h b{font-size:28px}
+#pop .h .cnt{flex:none}
+#pop .sk{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;font:21px/1.24 Jua;flex:1;min-height:0;border-block:2px dashed #c8975e;padding:7px 0}
+#pop .sk p{flex-shrink:0}
+#pop .row{flex:none}
+#pop .btn .sh{font-size:26px}
+#pop .btn .sh small{font-size:19px}
+#pop #popSell .sh{font-size:23px}
+#pop button,#st-tabs button{font:23px Jua;color:var(--ink);background:#fff4d1;border:4px solid var(--ink);border-radius:15px;box-shadow:0 3px 0 var(--ink);padding:6px 12px;touch-action:manipulation}
+#pop button.st-x{flex:none;width:62px;height:62px;margin-left:auto;border-radius:50%;font-size:36px;line-height:1}
+#pop button:disabled{background:#dbccb2;color:#796b5a;border-color:#796b5a;box-shadow:none}
+.st-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 12px;font:21px Jua}
+#pop .st-actions button{min-height:60px}
+#pop .st-actions button:enabled:last-child,#st-tabs button.on{background:linear-gradient(#ffe692,#e7a330)}
+#st-tabs{display:flex;gap:6px}
+#st-wallet{color:var(--cream);font:26px 'Lilita One'}
+#st-wallet::before{content:"";display:inline-block;width:22px;height:22px;margin-right:6px;vertical-align:-2px;border-radius:50%;border:3px solid var(--ink);box-shadow:inset 0 0 0 3px #fff0b3;background:#e0a83c}
+#st-tabs button{min-width:110px;min-height:58px}
+#upPanel .hd b{font-size:31px}
+.st-grade .ui img{width:54px;height:54px;object-fit:contain}
+.st-grade.uprow{margin-top:7px;padding:5px 15px}
+.st-grade.uprow .buy{height:68px}
+#charms .st-ready{outline:4px solid #97ffce}
+@keyframes st-slide{from{translate:0 24px;opacity:.45}}
+@media(prefers-reduced-motion:reduce){#pop.on{animation:none}}
+
+
+#st-read:not([hidden]) ~ #act,#st-read:not([hidden]) ~ #result{visibility:hidden}
+.st-stats{display:flex;align-items:center;justify-content:space-around;gap:6px;flex:none}
+.st-stats span{flex:1;font:19px Jua;color:#f8dfac;text-align:center;border-radius:10px;background:#3a2721;padding:7px 0}
+.st-stats b{font:23px 'Lilita One';color:#fff5da}
+#pop .sk{scrollbar-width:thin}
+#pop .sk p.nt{font-size:18px}
+#pop .sk p>i{font-size:17px}
+#pop .plv{font-size:19px}
+#pop .h .rb{font-size:17px}
+#pop .h b{white-space:normal}
+#pop .h .cls{flex:none}
+#st-read:not([hidden]) ~ #cab .mqt{opacity:.65}
+#st-read del{font-size:19px}
+
+#gate::after,#vn-other::after{content:"";position:absolute;left:18px;top:16px;width:26px;height:26px;clip-path:polygon(0 0,100% 50%,0 100%,28% 50%);background:#ffde70;pointer-events:none}
+#field .slot.vn-card::before{z-index:304;pointer-events:none;content:attr(data-sec);display:flex;align-items:end;justify-content:center;border:6px dashed #fff6cb;box-shadow:inset 0 0 0 4px #9c1b1b,0 0 0 3px #9c1b1b;background:linear-gradient(#fee2 32%,#ed2516eb);color:#fff5be;font:44px/1 'Lilita One';-webkit-text-stroke:6px #751710;paint-order:stroke}
+.enemy.vn-armor .hp b{background:#ffd545;box-shadow:0 0 5px 2px #fd8}
+/* 각성 상태와 릴 위의 커튼은 조작을 가리지 않는다. */
+#st-wake{flex:none;display:flex;align-items:center;gap:12px;color:#643423;padding:5px 2px;font:20px/1.1 Jua}
+#st-wake b{background:linear-gradient(90deg,#ffdc6d var(--charge),#e5d2af var(--charge));color:#442117;padding:6px 10px;border-radius:8px;min-width:145px;text-align:center;white-space:nowrap;flex:none;font-weight:400}
+#st-wake.on b{background:#245540;color:#ffedab}
+.st-star{position:absolute;bottom:12px;left:2px;width:24px;height:29px;background:#352024;z-index:287;clip-path:polygon(50% 0,68% 33%,100% 50%,68% 67%,50% 100%,32% 67%,0 50%,32% 33%);pointer-events:none}
+.st-star::after{content:"";position:absolute;inset:5px;background:#ffdf64;clip-path:inherit;pointer-events:none}
+.slot:is(.target,.vn-card) .st-star,.slot:has(.bdg) .st-star{display:none}
+#st-stage,#st-stage *{pointer-events:none}
+#st-stage{position:absolute;z-index:15;overflow:hidden;top:81px;left:10px;right:10px;height:calc(157px + var(--e3,0)*.6px);display:flex;align-items:center;justify-content:center;gap:18px;color:#ffe0a1;background:radial-gradient(ellipse at 36% 50%,#497775,#0d3439 74%);border:5px solid #251511;border-radius:20px;box-shadow:inset 0 0 0 4px #eabc65;animation:st-enter 1.55s both}
+#st-stage.st-red{background:radial-gradient(ellipse at 40% 50%,#a84424,#450918 80%)}
+#st-stage img{height:138px;width:144px;object-fit:contain;animation:st-bow .55s cubic-bezier(.16,1.44,.6,1)}
+#st-stage>div{max-width:344px;display:grid;text-align:center;gap:3px}
+#st-stage small{font-size:22px;letter-spacing:2px;color:#ffcf56}
+#st-stage b{font-size:38px;line-height:1.04;font-weight:400;color:#fff5dc;text-shadow:0 4px #140d0a}
+#st-stage span{font-size:22px;line-height:1.07}
+#st-stage.st-red::before,#st-stage.st-red::after{position:absolute;z-index:1;content:"";top:0;bottom:0;width:51%;left:0;background:repeating-linear-gradient(90deg,#630c24,#db4236 18px,#640920 38px);border-inline:5px solid #ebba4c;animation:st-raise .5s ease-out both;pointer-events:none}
+#st-stage.st-red::after{left:auto;right:0;--slide:94%}
+@keyframes st-enter{0%,100%{opacity:0}10%,85%{opacity:1}}
+@keyframes st-bow{from{translate:0 86px;scale:.72}}
+@keyframes st-raise{from{translate:0}to{translate:var(--slide,-94%)}}
+@media(prefers-reduced-motion:reduce){#st-stage,#st-stage img{animation:none}#st-stage.st-red::before,#st-stage.st-red::after{display:none}}
+#pop .h .st-read-skill{margin-left:auto;min-width:95px;min-height:60px;background:#ffdf8b;flex:none}
+#pop .st-read-skill+.st-x{margin-left:0}
+#pop .sk.st-details :is(.st-stats,#st-wake){display:none}
+#pop .sk{margin:7px 0;gap:5px}
+#pop .sk.st-short:not(.st-details)>p{display:none}

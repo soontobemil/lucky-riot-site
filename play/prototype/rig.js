@@ -118,11 +118,11 @@ body.crowd .rig .lay:not(.flat){display:none}
     return {
       el, w, h,
       // 반환값: 때리는 순간까지 걸리는 ms (총알·피해는 이때 나가야 맞는다)
-      play(name, speed = 1){
+      play(name, speed = 1, timingOnly = false){
         const attack = name === "attack", key = attack ? rig.attack : name;
         const juicy = window.RIG.juice && JUICY[key], mv = juicy || MOVES[key]; if (!mv) return 0;
         const ms = mv.ms / speed, contact = juicy ? Math.round(ms * HIT) : 0, now = performance.now();
-        if (attack && now < casting) return contact;
+        if (timingOnly || (attack && now < casting)) return contact;
         if (!attack) casting = now + ms * .82;
         const flat = document.body.classList.contains("crowd");
         const frames = juicy ? pose(id,key,!attack) : Object.keys(mv).filter(k=>k!=="ms").map(k=>[k,mv[k].map(transform=>({transform}))]);

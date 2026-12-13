@@ -180,6 +180,7 @@
   SAVE.addStats = o => {
     if (TEST) return;
     rollMis(); rollWmis();
+    if (o.awakens) d.wmis.awakens = (d.wmis.awakens || 0) + o.awakens;
     for (const key of ["runs","merges","kills","duos","ups","wave5","trio","bosses","ults"]){
       const n = o[key] || 0; if (!n) continue;
       d.mis[key] = (d.mis[key] || 0) + n;
@@ -319,7 +320,8 @@
     });
     const all = mission(SAVE.WMIS[4],main.filter(m=>m.done).length,x.got);
     const extra = mission({id:"ults",ko:"궁극기 7번 발동하기",en:"Use 7 ultimates",n:7,art:"seven",chips:80,bonus:true},x.ults,x.got);
-    return [...main,all,extra];
+    const awakens=mission({id:"awakens",ko:"영웅 각성 10회 · 한 판에 같은 영웅 30회 공격",en:"Awaken 10 heroes · 30 attacks per hero in a run",n:10,art:"cherry",chips:80,bonus:true},x.awakens,x.got);
+    return [...main,all,extra,awakens];
   };
   SAVE.wmisEnds = () => { rollWmis(); return weekLeft(d.wmis.w); };
   SAVE.claimWmis = id => { const m = SAVE.wmis().find(x => x.id === id); if (!m || !m.done || m.got) return 0; d.chips += m.chips; d.wmis.got.push(id); write(); return m.chips; };

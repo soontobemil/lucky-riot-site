@@ -1,8 +1,6 @@
-// 홈의 층 고르기 화면 ("The House"): 난이도 카드 3장 + 악마 모드 (어려움 6층을 깨면 열림). 카드마다 층 1~6 마디, 마디를 누르면 그 층을 고른다.
-// 디자인은 docs/mockups/rubberhose/home_v3.html 두 번째 화면 그대로 (.dcard, .track, .node, .devil 스타일은 home.html 에 이미 있다).
-// 카드 아래 줄: 고른 층의 보스와 그 보스 기술 한 줄 (data/enemies.json bosses[].skill / skill_en)
+// 난이도 선택, 층별 규칙과 보스 미리 보기, 특별 모드
 (() => {
-  const F = DATA.floors, MODES = F.modes.filter(m => m.id !== "devil"), DEV = F.modes.find(m => m.id === "devil"), NAME = {easy: L("쉬움", "Easy"), normal: L("보통", "Normal"), hard: L("어려움", "Hard"), devil: L("악마", "Devil")};
+  const F = DATA.floors, NAME = {easy: L("쉬움", "Easy"), normal: L("보통", "Normal"), hard: L("어려움", "Hard"), devil: L("악마", "Devil")};
   const BOSS = Object.fromEntries(DATA.enemies.bosses.map(b => [b.id, b]));
   const UNLOCK = {normal: L("쉬움 6층을 깨면 열려요", "Clear Easy 6F to open"), hard: L("보통 6층을 깨면 열려요", "Clear Normal 6F to open"), devil: L("어려움 6층을 깨면 열려요", "Clear Hard 6F to open")};
   const FLS = m => m === "devil" ? F.devil.floors : F.floors;                 // 악마 모드는 자기 층(B1~B6)
@@ -20,24 +18,7 @@ body.tall #floors .fbg{top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
 #floors .fbg::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.08) 0 3px,transparent 3px 44px)}
 #floors .back{cursor:pointer}
 #floors .back:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
-#floors .node{cursor:pointer;position:relative}
-#floors .node::after{content:"";position:absolute;inset:-12px}
-#floors .node .np{position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);display:flex;gap:2px;pointer-events:none}
-#floors .node .np b{width:9px;height:9px;background:#b9aa92;clip-path:polygon(50% 0,62% 36%,100% 38%,70% 60%,80% 100%,50% 76%,20% 100%,30% 60%,0 38%,38% 36%)}
-#floors .node .np b.on{background:#e0a83c}
-#floors .dcard .track{margin-bottom:12px}
-#floors .node.lockd{background:#e4d8c0;color:#8a7a66;border-color:#6e5f4d}   /* 투명도 대신 흐린 색 (선이 비치지 않게) */
-#floors .dcard{height:212px;top:calc(256px + var(--fk) * 228px)}
-/* 긴 폰: 남는 높이(--e3, home.html fit)를 위 줄·특별 카드·난이도 카드·악마 카드 사이 다섯 틈에 고르게 나눈다 (아래만 비지 않게). 짧은 폰은 --e3 = 0 이라 그대로 */
 body.tall #floors .fl-sp{top:calc(126px + var(--e3) * .2px)}
-body.tall #floors .dcard{top:calc(256px + var(--fk) * 228px + var(--e3) * (.4px + var(--fk) * .2px))}
-body.tall #floors .devil{top:calc(940px + var(--e3) * 1px)}
-#floors .dcard .mid{gap:8px}
-#floors .dcard .stars{justify-content:flex-start;gap:10px;white-space:nowrap}
-#floors .dcard .stars .sg{color:var(--gold-dk,#b07a1e);letter-spacing:2px}
-#floors .act{cursor:pointer}
-#floors .dcard.cur{box-shadow:0 7px 0 var(--ink),0 0 0 6px var(--gold-lt),0 0 30px rgba(246,210,124,.5)}
-#floors .mhead .s{font-size:20px}
 /* 위 줄: 제목은 돈 알약 줄로 올리고, 그 아래에 특별 모드 카드 두 장 (일일 도전 · 무한 모드) */
 #floors .fl-ttl{flex:none;font-size:44px;color:var(--cream);--sw:7px;text-shadow:0 5px 0 var(--ink)}
 #floors .mtop .curs{flex:none;margin-left:auto}   /* 알약 줄은 제 크기대로 두고, 제목(.fit)이 남는 자리에 맞게 줄어든다 (영어 "The House" 가 별 알약 밑으로 들어가던 것) */
@@ -51,7 +32,7 @@ body.tall #floors .devil{top:calc(940px + var(--e3) * 1px)}
 #floors .fl-sc .ic svg{width:48px;height:48px;background:#fbf4e4;border-radius:50%;padding:4px;box-sizing:content-box}
 #floors .fl-sc .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;pointer-events:none}
 #floors .fl-sc .tx b{font-weight:400;font-size:30px;line-height:1.05;color:var(--ink);white-space:nowrap}
-#floors .fl-sc .tx span{font-size:18px;line-height:1.18;color:#5a4a3a;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}
+#floors .fl-sc .tx span{font-size:18px;line-height:1.08;color:#5a4a3a;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:keep-all}
 #floors .fl-sc .tg{position:absolute;right:12px;top:-18px;height:34px;padding:0 12px;border-radius:999px;background:var(--tc);border:4px solid var(--ink);color:var(--cream);font-size:18px;display:flex;align-items:center;white-space:nowrap;pointer-events:none;-webkit-text-stroke:3px var(--ink);paint-order:stroke}
 #floors .fl-sc.lk{filter:grayscale(.9) brightness(.8)}
 #floors .fl-sc.lk .tg{display:none}
@@ -66,88 +47,71 @@ body.tall #floors .devil{top:calc(940px + var(--e3) * 1px)}
 #floors .fl-chip.hot::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:4px solid #f6d27c;animation:flc-ping 1.3s ease-out infinite;pointer-events:none}
 @keyframes flc-ping{0%{transform:scale(.92);opacity:1}100%{transform:scale(1.18);opacity:0}}
 #floors .fl-chip:active{transform:translateY(5px) scale(.95);filter:drop-shadow(0 2px 0 #1d1712)}
-#floors .devil .fl-chip.fl-go{position:absolute;right:22px;top:46px}
-#floors .dcard .lockpin{position:static;flex:none;width:84px;height:84px;margin:0 24px;opacity:.75}   /* 잠긴 카드: 자물쇠를 GO 칩 자리 안에 (모서리에 걸치면 위 카드와 겹친다) */
-/* 단계 원: 늘 꽉 찬 색이라 선이 비치지 않게 (잠긴 카드도 투명도 대신 색으로) */
-#floors .node{opacity:1}
-#floors .dcard.lock .track{opacity:1!important;filter:grayscale(1)}
-#floors .dcard.lock .node{background:#d9ccb2;color:#7a6b59}
-#floors .track::before{z-index:0}
-#floors .fl-boss{display:flex;align-items:center;gap:6px;font-size:17px;line-height:1.15;color:#5a4a3a;min-width:0}
-#floors .fl-boss img{position:static;width:46px;height:46px;object-fit:contain;flex:none;pointer-events:none}
-/* 빛 효과: 고른 난이도 카드 둘레 숨 쉬는 금빛, 열린 카드 은은한 빛, 지금 층 마디·깬 길 빛, GO 칩 빛, 악마 판 붉은 빛 */
-@keyframes fl-halo{from{opacity:.4;transform:scale(.99)}to{opacity:1;transform:scale(1.008)}}
-#floors .dcard.cur::after{content:"";position:absolute;inset:-10px;border-radius:34px;box-shadow:0 0 34px 8px rgba(246,210,124,.7);pointer-events:none;will-change:opacity,transform;animation:fl-halo 1.8s ease-in-out infinite alternate}
-#floors .dcard:not(.lock):not(.cur){box-shadow:0 7px 0 var(--ink),0 0 20px 2px rgba(246,210,124,.3)}
-#floors .track .fill{box-shadow:0 0 10px 2px rgba(246,210,124,.8)}
-#floors .node.now{box-shadow:0 0 0 5px var(--gold-lt),0 0 20px 6px rgba(246,210,124,.9)}
-#floors .node.ok{box-shadow:0 0 10px 2px rgba(246,210,124,.6)}
-#floors .fl-chip{filter:drop-shadow(0 7px 0 #1d1712) drop-shadow(0 0 14px rgba(246,210,124,.75))}
-#floors .devil{box-shadow:0 8px 0 #000,0 0 34px 6px rgba(255,90,30,.45)}
-#floors .fl-boss span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}
+#floors .fl-tower{position:absolute;top:260px;left:var(--edge);right:var(--edge);height:958px;display:grid;grid-template-rows:86px 1fr 192px;gap:18px;color:var(--cream)}
+body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px + var(--e3)*.7px)}
+#floors .fl-tower button{font:inherit;font-size:26px;line-height:1;color:inherit;cursor:pointer;display:flex;align-items:center;gap:7px;border:4px solid #1d1712;box-sizing:border-box;touch-action:manipulation}
+#floors .fl-tower button>*{pointer-events:none}
+#floors .fl-tower button:active{translate:0 3px}
+#floors .fl-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#floors .fl-tabs button{justify-content:center;background:linear-gradient(#7f4034,#512224);border-radius:18px;box-shadow:0 5px 0 #1d1712,inset 0 3px #ffffff26;padding:0}
+#floors .fl-tabs button[aria-pressed=true]{background:linear-gradient(#ffebac,#eda438);color:#311908}
+#floors .fl-tabs img{width:42px;height:48px;object-fit:contain}
+#floors .fl-lock{width:28px;height:32px}
+#floors .fl-tabs .lk{color:#e5c9a1;gap:4px;font-size:24px}
+#floors .fl-tabs .lk img{width:29px;opacity:.72}
+#floors .fl-rooms{position:relative;display:grid;grid-template-rows:repeat(6,1fr);gap:4px;background:linear-gradient(#422325,#190f14);border:5px solid #1d1712;border-radius:25px;box-shadow:inset 0 0 0 4px #be8647,0 5px #140d0d;padding:12px 27px}
+#floors .fl-rooms::before,#floors .fl-rooms::after{content:"";position:absolute;top:10px;bottom:10px;width:18px;background:radial-gradient(circle,#fff4b4 0 4px,#ea9a39 5px,transparent 8px) center/18px 36px}
+#floors .fl-rooms::before{left:6px}#floors .fl-rooms::after{right:6px}
+#floors .fl-rooms .fl-room{position:relative;min-height:0;min-width:0;padding:0 12px 0 0;border-radius:13px;text-align:left;background:linear-gradient(105deg,var(--paint) 0 22%,#3a2423 48%,#271823);box-shadow:inset 0 0 0 2px #ffeab24a}
+#floors .fl-room .fl-n{align-self:stretch;width:70px;display:grid;place-items:center;background:#170f14a8;font-size:26px;border-radius:10px 0 0 10px;color:#ffdb79}
+#floors .fl-room img{width:81px;height:76px;object-fit:contain}
+#floors .fl-room .fl-word{flex:1;min-width:0;display:grid;gap:6px;font-size:29px;padding-left:4px}
+#floors .fl-word small{font-size:20px;color:#ffdfae}
+#floors .fl-earned{display:flex;justify-content:center;width:103px}
+#floors .fl-earned svg{width:34px;height:34px}
+#floors .fl-earned .no{opacity:.28}
+#floors .fl-room.lk{background:linear-gradient(100deg,#482d2a,#291922);color:#e3cbb9}
+#floors .fl-room.lk img{opacity:.6}
+#floors .fl-room.lk small{color:#c1a494}
+#floors .fl-room[aria-pressed=true]{border-color:#ffda6f;background:linear-gradient(105deg,var(--paint) 0 24%,#fff3ca 24.5%,#ffdf8c);color:#2a1514;box-shadow:0 0 0 3px #9e5728,0 0 25px #ffbc4b66;z-index:1}
+#floors .fl-room[aria-pressed=true] small{color:#773420}
+#floors .fl-room[aria-pressed=true] .fl-earned{background:#402422;border-radius:20px}
+#floors .fl-stop{display:flex;gap:18px;align-items:center;background:linear-gradient(#fffae0,#f7dfb5);padding:12px 22px;border:5px solid #1d1712;border-radius:26px;box-shadow:0 7px #1d1712,inset 0 0 0 4px #ce9340;color:#301c1b}
+#floors .fl-trip{flex:1;min-width:0}
+#floors .fl-title{display:flex;align-items:center;justify-content:space-between;font-size:29px}
+#floors .fl-title span,#floors .fl-best{font-size:21px;color:#763720}
+#floors .fl-boss{font-size:21px;display:flex;gap:8px;align-items:center;line-height:1.08;margin:8px 0;min-height:60px}
 #floors .fl-boss b{font-weight:400;color:var(--brick)}
-/* 악마 모드 카드 */
-#floors .devil .fl-tag{position:absolute;right:20px;top:16px;;background:#8f1d1d;border:4px solid #000;border-radius:10px;padding:3px 12px 2px;font-family:'Lilita One';letter-spacing:1px;font-size:19px;color:#ffe1d6;z-index:5}
-#floors .devil .fl-lk{font-size:20px;color:#e9a98a}
-#floors .devil .fl-tw{font-size:17px;line-height:1.2;color:#ffb08a}
-#floors .devil.open .emb{top:30px;width:130px;height:130px}
-#floors .devil.open .tx{left:178px;right:150px;top:16px;gap:4px}
-#floors .devil.open .tx .sh{font-size:38px;white-space:nowrap}
-#floors .devil.open .fl-tw{font-size:16px;word-break:keep-all}
-#floors .devil.open .row1{display:flex;align-items:center;gap:10px}
-#floors .devil.open .mult{position:absolute;right:30px;top:194px;background:#000;color:#ff9a6a;white-space:nowrap}
-#floors .devil .track::before{background:#000}
-#floors .devil .track .fill{background:#ff6a2a}
-#floors .devil .node{background:#3a1414;border-color:#000;color:#b58670;font-family:'Lilita One';font-size:19px}
-#floors .devil .node.ok{background:#ff6a2a;color:#1a0606}
-#floors .devil .node.now{background:#ffe1d6;color:#1a0606;box-shadow:0 0 0 5px #ff6a2a;font-size:22px}
-#floors .devil .stars{color:#e9a98a;font-size:17px;justify-content:flex-start;gap:10px;white-space:nowrap}
-#floors .devil .stars .sg{color:#ffc04a;letter-spacing:2px}
-#floors .devil .fl-boss{color:#e9a98a}
-#floors .devil .fl-boss b{color:#ff9a6a}
-#floors .devil .fl-go{position:absolute;right:22px;top:54px;--c:#ff6a2a}
-#floors .devil .fl-go .sm{color:#1a0606}
-#floors .devil .state{left:auto;right:18px;top:10px;font-size:15px;height:30px;z-index:7;background:#8f1d1d;border-color:#000}
-#floors .devil.fl-cur{box-shadow:0 8px 0 #000,0 0 0 6px #ff6a2a,0 0 34px rgba(255,106,42,.6)}
+#floors .fl-boss img{display:none}
+#floors .fl-boss span{word-break:keep-all}
+@media (prefers-reduced-motion:reduce){#floors .fl-chip .rim,#floors .fl-chip.hot::after{animation:none}}
 `;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   const el = document.createElement("div"); el.id = "floors"; document.querySelector(".phone").appendChild(el);
 
   // GO 단추: 카지노 칩 (도는 줄무늬 테 + 펠트 가운데 + GO!). 지금 고른 모드는 빛이 맥박친다
   const CHIP = (id, c, fl, hot, cls = "") => `<div class="fl-chip${hot ? " hot" : ""} ${cls}" data-go="${id}" style="--cc:${c}"><i class="rim"></i><span class="core"><b class="${UI.kf(L("가자!", "GO!")).trim()}">${L("가자!", "GO!")}</b><small class="${UI.kf(fl).trim()}">${fl}</small></span></div>`;
-  const nodesOf = (m, open, f) => [1, 2, 3, 4, 5, 6].map(n => { const ok = SAVE.cleared(m, n), now = open && n === f, can = SAVE.floorOpen(m, n), lab = m === "devil" ? L(n, "B" + n) : n;
-    const inner = n === 6 ? `<span>${lab}</span>` : lab, st = SAVE.fl(m, n).s, pips = can ? `<em class="np">${st.map(x => `<b class="${x ? "on" : ""}"></b>`).join("")}</em>` : "";   // 층마다 딴 별 3개 (고르지 않은 층도 보이게)
-    return `<span class="node${ok ? " ok" : ""}${now ? " now" : ""}${n === 6 ? " boss" : ""}${can ? "" : " lockd"}" data-m="${m}" data-n="${n}">${inner}${pips}</span>`; }).join("");
-  function card(m, k){
-    const open = SAVE.modeOpen(m.id), sel = SAVE.sel(), cur = open && sel.mode === m.id, f = SAVE.fselOf(m.id);
-    const nClear = [1, 2, 3, 4, 5, 6].filter(n => SAVE.cleared(m.id, n)).length, stars = SAVE.stars(m.id), fl = SAVE.fl(m.id, f);
-    const state = !open ? [L("잠김", "LOCKED"), "#7a6f62"] : nClear === 6 ? [L(`클리어 ★ ${stars}/18`, `CLEARED ★ ${stars}/18`), "var(--felt)"] : cur ? [L(`도전 중 · ${TAG(m.id, f)}`, `NOW PLAYING · ${f}F`), "var(--blue)"] : [`★ ${stars}/18`, "var(--gold)"];
-    const s3 = fl.s.map(x => x ? "★" : "☆").join("");
-    const info = open ? `<span class="fit">${TAG(m.id, f)} ${FN(F.floors[f - 1])} · ${L("최고 파도", "Best wave")} ${fl.best || "-"}</span><span class="sg">${s3}</span>` : `<span>${UNLOCK[m.id]}</span>`;
-    const go = open ? CHIP(m.id, cur ? "#4b7a52" : "#c9902c", TAG(m.id, f), cur)
-      : `<svg class="lockpin"><use href="#i-lock"/></svg>`;
-    return `<div class="dcard plaque${open ? "" : " lock"}${cur ? " cur" : ""}" style="--fk:${k}">
-      <span class="state${UI.kf(state[0])}" style="background:${state[1]}">${state[0]}</span>
-      <div class="emb badge"><img src="${EMB(m.id)}"></div>
-      <div class="mid"><div class="row1"><span class="name sh out${UI.kf(NAME[m.id])}"${cur ? ' style="color:var(--gold-lt)"' : open ? "" : ' style="color:#efe6d6"'}>${NAME[m.id]}</span><span class="mult"${open ? "" : ' style="opacity:.6"'}>${L("보상", "Reward")} ×${m.reward_mult}</span></div>
-        <div class="track"${open ? "" : ' style="opacity:.45"'}><span class="fill" style="width:calc((100% - 28px) * ${Math.min(5, nClear) / 5})"></span>${nodesOf(m.id, open, f)}</div>
-        <div class="stars">${info}</div>${open ? bossLine(m.id, f) : ""}</div>${go}</div>`;
-  }
-  const FLAME = `<svg class="fl" viewBox="0 0 680 70" preserveAspectRatio="none"><path d="M0 70 V48 Q20 14 40 44 Q55 6 80 40 Q95 2 120 38 Q140 10 160 44 Q180 0 205 40 Q225 12 245 44 Q265 2 290 40 Q310 14 330 44 Q350 0 375 38 Q395 10 415 44 Q435 4 460 40 Q480 14 500 44 Q520 0 545 40 Q565 12 585 44 Q605 2 630 38 Q650 14 680 46 V70 Z" fill="#ff6a2a" stroke="#000" stroke-width="5"/><path d="M0 70 V60 Q30 40 60 58 Q90 36 120 58 Q150 38 180 60 Q210 36 240 58 Q270 40 300 60 Q330 34 360 58 Q390 40 420 60 Q450 36 480 58 Q510 40 540 60 Q570 36 600 58 Q630 40 680 60 V70 Z" fill="#ffc04a"/></svg>`;
-  // 악마 모드: 잠겼으면 예전 배너(잠금 + 여는 조건 + 비틀기), 열리면 B1~B6 마디·별·보스 줄·GO
-  function devil(){
-    const m = "devil", open = SAVE.modeOpen(m), tw = F.devil.twist, emb = `<div class="emb badge"><img src="${EMB("devil")}"></div>`;
-    if (!open) return `<div class="devil"> <div class="chain" style="left:198px"></div> <span class="fl-tag${UI.kf(L("잠김", "LOCKED"))}">${L("잠김", "LOCKED")}</span> ${emb} <div class="tx"> <span class="sh${UI.kf(L("악마", "Devil"))}">${L("악마의 소굴", "Devil's Den")}</span> <span class="s fit">${L("카지노 지하 · 악마 모드 · 보상 ×", "Below the casino · Devil mode · Reward ×")}${DEV.reward_mult}</span>
-      <span class="fl-lk"><svg width="20" height="20" style="margin-right:6px;vertical-align:-3px"><use href="#i-lock"/></svg>${UNLOCK.devil}</span><span class="fl-tw">${L(tw.ko, tw.en)}</span> </div> ${FLAME} </div>`;
-    const sel = SAVE.sel(), cur = sel.mode === m, f = SAVE.fselOf(m), fl = SAVE.fl(m, f), stars = SAVE.stars(m), nClear = [1, 2, 3, 4, 5, 6].filter(n => SAVE.cleared(m, n)).length;
-    const state = nClear === 6 ? L(`클리어 ★ ${stars}/18`, `CLEARED ★ ${stars}/18`) : cur ? L(`도전 중 · ${TAG(m, f)}`, `NOW PLAYING · B${f}`) : `★ ${stars}/18`;
-    return `<div class="devil open${cur ? " fl-cur" : ""}"> <span class="state${UI.kf(state)}">${state}</span> ${emb}
-      <span class="mult">${L("보상", "Reward")} ×${DEV.reward_mult}</span>
-      <div class="tx"><div class="row1"><span class="sh${UI.kf(L("악마", "Devil"))}">${L("악마의 소굴", "Devil's Den")}</span></div>
-        <div class="track"><span class="fill" style="width:calc((100% - 28px) * ${Math.min(5, nClear) / 5})"></span>${nodesOf(m, true, f)}</div>
-        <div class="stars"><span class="fit">${TAG(m, f)} ${FN(F.devil.floors[f - 1])} · ${L("최고 파도", "Best wave")} ${fl.best || "-"}</span><span class="sg">${fl.s.map(x => x ? "★" : "☆").join("")}</span></div>
-        ${bossLine(m, f)}<span class="fl-tw">${L(tw.ko, tw.en)}</span></div>
-      ${CHIP(m, "#d4441c", TAG(m, f), true, "fl-go")} ${FLAME} </div>`;
+  function tower(){
+    const {mode:m,floor:n}=SAVE.sel(), floor=FLS(m)[n-1], fl=SAVE.fl(m,n);
+    const level=F.modes.find(x=>x.id===m);
+    const lock='<svg class="fl-lock"><use href="#i-lock"/></svg>';
+    const tabs=F.modes.map(({id})=>`<button type="button" data-tier="${id}" aria-pressed="${m===id}" class="${SAVE.modeOpen(id)?"":"lk"}">
+        <img alt="" src="${EMB(id)}">${NAME[id]}${SAVE.modeOpen(id)?"":lock}</button>`).join("");
+    const rooms=FLS(m).map((f,k)=>{
+      const j=k+1, open=SAVE.floorOpen(m,j), b=BOSS[f.boss];
+      return `<button type="button" data-m="${m}" data-n="${j}" class="fl-room${open?"":" lk"}" style="--paint:${["#773f99","#387651","#bc3b35","#426183","#8e562b","#a02d50"][k]}" aria-pressed="${j===n}">
+        <span class="fl-n">${m==="devil"?"B"+j:TAG(m,j)}</span><img alt="" src="../mockups/rubberhose/${b.art.replace(/^cut\//, "cut_s/")}">
+        <span class="fl-word">${FN(f)}<small>${Venue.rule(j)}</small></span>
+        <span class="fl-earned">${open?SAVE.fl(m,j).s.map(x=>STAR(x)).join(""):lock}</span></button>`;
+    });
+    if(m!=="devil") rooms.reverse();
+    return `<div class="fl-tower${UI.kf(NAME[m])}">
+        <div class="fl-tabs">${tabs}</div>
+        <div class="fl-rooms">${rooms.join("")}</div>
+        <div class="fl-stop"><div class="fl-trip"><div class="fl-title">${TAG(m,n)} · ${FN(floor)} <span>${L("보상","Rewards")} ×${level.reward_mult}</span></div>
+        ${bossLine(m,n)}<div class="fl-best">${L("최고 파도","Best wave")} ${fl.best || "–"}　★ ${SAVE.stars(m)}/18 ${m==="devil"?L(" · 보스 분열"," · Bosses split"):""}</div></div>
+        ${CHIP(m,m==="devil"?"#ad3024":"#307353",TAG(m,n),true)}</div>
+      </div>`;
   }
   // 특별 모드 카드: 일일 도전(오늘 규칙 · 쉬움 한 층, 이기면 하루 한 번 칩) · 무한 모드(지금 고른 난이도·층, 최고 파도)
   const SPOPEN = () => SAVE.allCleared() > 0 || SAVE.unlAll();
@@ -165,8 +129,7 @@ body.tall #floors .devil{top:calc(940px + var(--e3) * 1px)}
       <div class="mtop"><div class="u-back"><svg><use href="#i-back"/></svg></div><span class="fl-ttl fit sh out${UI.kf(L("하우스", "The House"))}">${L("하우스", "The House")}</span>
         <div class="curs"><div class="u-cur plus" data-fl="stars"><span class="ic"><svg><use href="#u-star"/></svg></span><b>${total()}<small>/${SAVE.STARS_MAX}</small></b><i>?</i></div>${UI.cur({n: SAVE.chips})}</div></div>
       ${special()}
-      ${MODES.map(card).join("")}
-      ${devil()}`;
+      ${tower()}`;
   }
   const total = () => SAVE.allStars();
   // 별 설명 창 (위 별 알약의 ? 를 누르면). 별 조건 숫자는 battle.html 의 STAR_N(30) · STAR_T(7분), 새 별 칩은 battle.html pay, 등급은 extras.js TIERS, 업적은 save.js ACH
@@ -199,11 +162,20 @@ body.tall #floors .devil{top:calc(940px + var(--e3) * 1px)}
     if (e.target.closest("[data-fl]")){ window.SND?.tone?.(660, .06, "triangle", .12); starHelp(); return; }   // 별 알약 ? → 별 설명
     const g = e.target.closest("[data-go]"); if (g){ const m = g.dataset.go, go = () => { SAVE.select(m, SAVE.fselOf(m)); setTimeout(() => location.href = `battle.html?mode=${m}&floor=${SAVE.fselOf(m)}`, 120); };
       if (SAVE.tix().n < 1){ TIX.open(go); return; } go(); return; }   // 티켓이 없으면 전투까지 갔다 돌아오지 않고 여기서 티켓 창
-    const lc = e.target.closest(".dcard.lock, .devil"); if (lc && (lc.classList.contains("lock") || lc.querySelector(".fl-lk"))){ lc.classList.remove("shake"); void lc.offsetWidth; lc.classList.add("shake"); UI.hap("error"); UI.toast(UNLOCK[lc.querySelector(".node")?.dataset.m || "devil"] || UNLOCK.devil); return; }   // 잠긴 난이도: 여는 조건을 알려 준다
-    const n = e.target.closest(".node"); if (!n) return;
-    const m = n.dataset.m, k = +n.dataset.n;
-    if (!SAVE.floorOpen(m, k)){ n.classList.remove("shake"); void n.offsetWidth; n.classList.add("shake"); UI.toast(L("앞 층을 먼저 깨요", "Clear the floor before it first")); return; }
-    SAVE.select(m, k); draw(); home();
+  });
+  function choose(button){
+    const tier=button.dataset.tier, m=tier||button.dataset.m;
+    const n=tier?SAVE.fselOf(m):+button.dataset.n;
+    if(!SAVE.floorOpen(m,n)){
+      button.classList.remove("shake"); void button.offsetWidth; button.classList.add("shake");
+      UI.toast(tier?UNLOCK[m]:L("앞 층을 먼저 깨요", "Clear the previous floor first")); return;
+    }
+    SAVE.select(m,n); draw(); home();
+  }
+  for(const event of ["pointerup","click"]) el.addEventListener(event,e=>{
+    const button=e.target.closest(".fl-room,[data-tier]");
+    if(!button || (event==="click" && e.detail!==0)) return;
+    e.preventDefault(); choose(button);
   });
   // 특별 모드 시작: 잠겼으면 흔들고 안내, 티켓이 없으면 티켓 창, 아니면 전투로 (티켓은 전투 시작 때 1장)
   function goSpecial(sp){
