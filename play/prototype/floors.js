@@ -9,7 +9,7 @@
   const EMB = id => `../mockups/rubberhose/cut/em_${id}_1.png`;
   // 현재 층의 보스 초상과 기술
   const bossLine = (m, n) => { const b = BOSS[FLS(m)[n - 1].boss]; if (!b) return "";
-    return `<div class="fl-boss"><img alt="" src="../mockups/rubberhose/${b.art.replace(/^cut\//, "cut_s/")}"><span><b>${L(b.ko, b.name)}</b> · ${L(b.skill, b.skill_en || b.skill)}</span></div>`; };
+    return `<div class="fl-boss"><img alt="" src="${PRE.small(b.art)}"><span><b>${L(b.ko, b.name)}</b> · ${L(b.skill, b.skill_en || b.skill)}</span></div>`; };
   const css = `
 #floors{position:absolute;inset:0;z-index:150;display:none}
 #floors.on{display:block;animation:crewin .28s cubic-bezier(.3,1.3,.5,1)}
@@ -100,7 +100,8 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
     const rooms=FLS(m).map((f,k)=>{
       const j=k+1, open=SAVE.floorOpen(m,j), b=BOSS[f.boss];
       return `<button type="button" data-m="${m}" data-n="${j}" class="fl-room${open?"":" lk"}" style="--paint:${["#773f99","#387651","#bc3b35","#426183","#8e562b","#a02d50"][k]}" aria-pressed="${j===n}">
-        <span class="fl-n">${m==="devil"?"B"+j:TAG(m,j)}</span><img alt="" src="../mockups/rubberhose/${b.art.replace(/^cut\//, "cut_s/")}">
+        <span class="fl-picture">${PRE.mural(j, m==="devil")}</span>
+        <span class="fl-n">${m==="devil"?"B"+j:TAG(m,j)}</span><img alt="" src="${PRE.small(b.art)}">
         <span class="fl-word">${FN(f)}<small>${Venue.rule(j)}</small></span>
         <span class="fl-earned">${open?SAVE.fl(m,j).s.map(x=>STAR(x)).join(""):lock}</span></button>`;
     });
@@ -125,7 +126,7 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
         best ? L(`최고 ${best}`, `Best ${best}`) : L("도전!", "Try!"), "var(--felt)")}</div>`;
   }
   function draw(){
-    el.innerHTML = `<div class="fbg"></div>
+    el.innerHTML = `<div class="fbg">${PRE.mural(SAVE.sel().floor, SAVE.sel().mode==="devil")}</div>
       <div class="mtop"><div class="u-back"><svg><use href="#i-back"/></svg></div><span class="fl-ttl fit sh out${UI.kf(L("하우스", "The House"))}">${L("하우스", "The House")}</span>
         <div class="curs"><div class="u-cur plus" data-fl="stars"><span class="ic"><svg><use href="#u-star"/></svg></span><b>${total()}<small>/${SAVE.STARS_MAX}</small></b><i>?</i></div>${UI.cur({n: SAVE.chips})}</div></div>
       ${special()}

@@ -46,15 +46,6 @@
 #charm .prize.ch .sub{font:21px/1.15 Jua}
 html[lang=en] #charm .prize.ch .sub{font-size:19px}
 #charm .prize.ch::before,#charm .prize.ch>*{pointer-events:none}
-.st-encore,.st-encore *{pointer-events:none}
-.st-encore{position:relative;display:flex;align-items:flex-end;justify-content:center;isolation:isolate;width:76px;flex:none;height:82px;padding-bottom:7px}
-.st-encore::before,.st-encore::after{content:"";position:absolute;inset:0;z-index:-1}
-.st-encore::before{background:linear-gradient(180deg,#fffad5,#fff7ae66);clip-path:polygon(37% 0,63% 0,100% 88%,0 88%)}
-.st-encore::after{inset:auto 2px 3px;height:14px;background:#fff3bd;border-radius:50%;box-shadow:0 4px #b03d2c,0 6px var(--ink)}
-@media(prefers-reduced-motion:no-preference){
-  .st-encore .rig{animation:st-bow-in .9s .12s both cubic-bezier(.27,.73,.58,1)}
-  @keyframes st-bow-in{0%{translate:0 25px;scale:.38;opacity:0}34%{translate:0 -9px;scale:1.07;opacity:1}56%{translate:0;scale:1}78%{transform-origin:50% 100%;scale:1.05 .83}}
-}
 /* 직업별 대기 동작과 악마 6층에서 얻는 레전더리 날개 */
 @media(prefers-reduced-motion:no-preference){
   body:not(.crowd) .rig[data-st-motion] .in{animation-duration:var(--st-beat)}

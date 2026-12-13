@@ -19,11 +19,13 @@ window.PRE = (() => {
       for (let k = 0; k < 6; k++) next();
     });
   }
-  const R = "../mockups/rubberhose/", small = a => R + a.replace(/^cut\//, "cut_s/"), big = a => R + a;
+  const R = "../mockups/rubberhose/", small = a => a.startsWith("art/") ? a : R + a.replace(/^cut\//, "cut_s/"), big = a => R + a;
   // 홈에서 쓰는 것: 영웅 작은 그림 전부, 상자·난이도 그림, 홈 음악
   const home = D => [...D.symbols.symbols.map(s => small(s.art)), big("cut/lucky_C_1.png"), "luckybox.png", "luckybox_open.png", ...["easy", "normal", "hard", "devil"].map(m => big(`cut/em_${m}_1.png`)), "music/lr_marquee.m4a"];
   // 전투에서 쓰는 것: 영웅·적·보스 작은 그림, 이 층 음악
-  const battle = (D, music = []) => [...D.symbols.symbols.map(s => small(s.art)), ...D.enemies.enemies.map(e => e.art && small(e.art)), ...D.enemies.bosses.map(b => b.art && small(b.art)),
+  const atlas = devil => "art/" + (devil ? "devil" : "tower") + ".webp";
+  const battle = (D, music = [], devil = false) => [atlas(devil), ...D.symbols.symbols.map(s => small(s.art)), ...D.enemies.enemies.map(e => e.art && small(e.art)), ...D.enemies.bosses.map(b => b.art && small(b.art)),
     ...["cut/lucky_C_1.png", "cut/rh_chips_1.png"].map(small), ...music];
-  return {load, home, battle, small, big};
+  const mural = (floor, devil) => `<span class="lr-mural" aria-hidden="true" data-floor="${floor}" data-set="${devil?"devil":"tower"}" style="background-image:url('${atlas(devil)}')"></span>`;
+  return {load, home, battle, small, big, mural};
 })();

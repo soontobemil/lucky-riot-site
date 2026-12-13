@@ -59,7 +59,7 @@
 .fx-warn .fx-bill::after{top:auto;bottom:17px;animation-direction:reverse}
 .fx-warn .fx-portrait{position:relative;flex:none;width:264px;height:264px;display:flex;align-items:center;justify-content:center}
 .fx-warn .fx-portrait::before{content:"";position:absolute;inset:16px;border-radius:50%;border:6px solid #2a1514;background:repeating-conic-gradient(#fffcdd22 0deg 11.25deg,transparent 11.25deg 22.5deg),radial-gradient(#fff3ae 20%,#de9133 86%);box-shadow:0 0 0 5px #ffda88,0 0 0 9px #321811;animation:fx-halo 1.6s ease-out both}
-.fx-warn .fx-portrait img{position:relative;object-fit:contain;width:275px;height:296px;max-width:none;transform:scaleX(-1)}
+.fx-warn .fx-portrait img{position:relative;object-fit:contain;width:275px;height:296px;max-width:none}
 .fx-warn .fx-type{flex:1;min-width:0;text-align:center;display:flex;align-items:center;flex-direction:column;gap:10px}
 .fx-warn .fx-type em{padding:6px 20px 5px;background:#ffe4a1;border-radius:30px;border:4px solid #201412;color:#4c2018;font:23px/1 'Lilita One',Jua,sans-serif;letter-spacing:1px}
 .fx-warn .fx-type b{font:46px/1.1 'Lilita One',Jua,sans-serif;color:#fff5da;-webkit-text-stroke:7px #1d110c;paint-order:stroke;text-shadow:0 6px #1d110c;white-space:nowrap}

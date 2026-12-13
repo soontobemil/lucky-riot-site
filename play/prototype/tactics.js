@@ -177,16 +177,30 @@ const Tactics=(()=>{
     if(s.r===4 && run.costume)rig.el.classList.add("st-fiend");
   }
   function encore(){
-    const lead=$("ecard").querySelector(".emvp .top img");
-    if(!lead)return;
-    const id=Object.keys(run.dmg).sort((a,b)=>run.dmg[b]-run.dmg[a])[0];
-    if(!byId[id])return;
-    const stage=document.createElement("span");
+    const why=$("ecard").querySelector(".why"), line=why?.querySelector("b");
+    const winners=Object.keys(run.dmg||{}).filter(id=>byId[id]&&run.dmg[id]>0)
+      .sort((a,b)=>run.dmg[b]-run.dmg[a]).slice(0,3);
+    if(!window.Victory || !winners.length || !line)return;
+    const stage=document.createElement("div"), copy=document.createElement("div");
     stage.className="st-encore";stage.setAttribute("aria-hidden","true");
-    const rig=RIG.make(id,65);
-    outfit({id,r:GR(id)},rig);
-    lead.replaceWith(stage);stage.appendChild(rig.el);
-    if(!FX.reduced && !matchMedia("(prefers-reduced-motion: reduce)").matches)rig.play("cast",.85);
+    copy.className="vc-caption";
+    const cast=winners.map((id,i)=>{
+      const spot=document.createElement("div"), rig=Victory.make(id,i?78:110);
+      spot.className="vc-spot";
+      outfit({id,r:GR(id)},rig);
+      if(i)rig.face(i===1?1:-1);
+      spot.appendChild(rig.el);stage.appendChild(spot);
+      return rig;
+    });
+    function celebrate(wait){
+      cast.forEach((rig,i)=>Victory.play(winners[i],rig,wait+180*i));
+    }
+    copy.append(line,Victory.button(L("다시 보기","Replay"),()=>{
+      celebrate(0);
+      VX(winners[0],.65);
+    }));
+    why.classList.add("vc-show");why.replaceChildren(stage,copy);
+    celebrate(390);
   }
   return {outfit,encore,controls,mark,better,count,marquee,capacity,credit,sample,stats,guide,clean,coaching};
 })();

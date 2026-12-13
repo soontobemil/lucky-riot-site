@@ -15,6 +15,7 @@
 <script src="cues.js" defer></script>
 <script src="sfx.js" defer></script>
 <script src="rig.js"></script>
+<script src="victory.js"></script>
 <script src="scenery.js"></script>
 <script src="venue.js"></script>
 <script src="awakening.js"></script>
@@ -839,7 +840,6 @@ body.ex #cabGlow{top:calc(680px + var(--e2)*1px);height:calc(520px + var(--e3)*1
 #overlay .sign .bl i{box-shadow:0 0 14px 4px #f6d27c}
 #overlay.start .fsign .sh{text-shadow:0 0 30px rgba(255,226,150,.95)}
 .brief .boss{box-shadow:inset 0 0 0 4px #e0a83c,0 8px 0 var(--ink),0 0 28px 4px rgba(255,140,90,.5)}
-.brief .boss .im img{filter:drop-shadow(0 0 10px rgba(255,214,120,.85))}
 .brief .goals span{box-shadow:0 0 14px 2px rgba(246,210,124,.4)}
 .how>div{box-shadow:0 0 14px 2px rgba(246,210,124,.25)}
 .how i{box-shadow:0 3px 0 var(--ink),0 0 14px 4px rgba(246,210,124,.65)}
@@ -885,7 +885,7 @@ html:not([lang=en]) .slot.ultr::after{content:"탭!";font-family:Jua,sans-serif}
 #info .lr-cast.urgent b{color:white}
 .brief .boss{gap:20px;padding:18px 14px 18px 18px}
 .brief .boss .im{width:152px;height:152px;border-radius:50%;box-shadow:0 0 0 4px #d49b43;background:repeating-conic-gradient(#fff6d527 0deg 11.25deg,transparent 11.25deg 22.5deg),radial-gradient(#fff0bb,var(--bill) 74%)}
-.brief .boss .im img{width:160px;height:164px;max-width:none;transform:scaleX(-1)}
+.brief .boss .im img{width:160px;height:164px;max-width:none}
 .brief .boss .tx{gap:6px}
 .brief .boss .tx .lab{font-size:20px}
 .brief .boss .tx b{font-size:37px}
@@ -921,7 +921,9 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 <link href="mapart.css" rel="stylesheet">
 <link href="evolution.css" rel="stylesheet">
 <link href="combos.css" rel="stylesheet">
-<link href="tactics.css" rel="stylesheet"></head><body>
+<link href="tactics.css" rel="stylesheet">
+<link href="gallery.css" rel="stylesheet">
+<link href="victory.css" rel="stylesheet"></head><body>
 <div id="safe"></div>
 <!-- 전투 그림 아이콘: 토큰 · 강화 · 부적 11개 · 멈춤 창 (모두 먹선 + 칠, 이모지 대신) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1004,7 +1006,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
   </div>
   <div class="modal" id="charm"><div class="rays"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Lucky Charm!">행운 부적!</span><small data-en="Pick one · lasts the whole run">하나 골라요 · 이번 판 끝까지 효과</small></div><div id="st-paths" hidden><button type="button" class="b-ko" data-path="0"></button><button type="button" class="b-ko" data-path="1"></button></div><div class="cards" id="charmCards"></div><div id="st-terms" class="b-ko"></div></div>
   <div class="modal" id="odds" style="gap:12px;padding:16px"><div class="sheet" id="oddsSheet"></div><div class="btn" id="oddsClose" style="width:240px;height:80px"><span class="sh out b-ko" style="font-size:40px" data-en="OK">확인</span></div></div>
-  <div class="modal on start" id="overlay"><div class="rays"></div><div class="wrain"></div><div class="sign fsign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" id="bTitle"></span><small id="bSub"></small></div><div class="brief" id="brief"></div><h1 class="b-ko" data-en="Lucky Riot">럭키 라이엇</h1><p data-en="PULL → 3 of a kind summons that hero!<br>Up to <b>3 of the same hero</b> share one spot.<br>Tap a full spot to <b>MERGE</b> → 1 random hero of the next tier.<br>Drag a spot to move the whole squad. Sound on!">당기기 → 세 칸이 같은 캐릭터면 소환!<br>한 자리에 같은 캐릭터가 <b>3명까지</b> 모여요.<br>3명이 모인 자리를 누르면 <b>합치기</b> → 다음 등급 영웅 1명 (셋 중 무작위).<br>자리를 끌면 통째로 옮겨요. 소리를 켜 주세요.</p><div class="ecard" id="ecard"></div>
+  <div class="modal on start" id="overlay"><div class="rays"></div><div class="wrain"></div><div class="sign fsign"><span class="sh b-ko" id="bTitle"></span><small id="bSub"></small></div><div class="brief" id="brief"></div><h1 class="b-ko" data-en="Lucky Riot">럭키 라이엇</h1><p data-en="PULL → 3 of a kind summons that hero!<br>Up to <b>3 of the same hero</b> share one spot.<br>Tap a full spot to <b>MERGE</b> → 1 random hero of the next tier.<br>Drag a spot to move the whole squad. Sound on!">당기기 → 세 칸이 같은 캐릭터면 소환!<br>한 자리에 같은 캐릭터가 <b>3명까지</b> 모여요.<br>3명이 모인 자리를 누르면 <b>합치기</b> → 다음 등급 영웅 1명 (셋 중 무작위).<br>자리를 끌면 통째로 옮겨요. 소리를 켜 주세요.</p><div class="ecard" id="ecard"></div>
     <div class="obtns"><div class="btn ld" id="start"><i class="ldb"></i><span class="sh out b-ko" data-en="START">시작</span><span class="tk1"><svg><use href="#u-tix"/></svg>1</span></div><div class="btn" id="home"><span class="bi"><svg><use href="#ic-home"/></svg><span class="sh out b-ko" data-en="HOME">홈</span></span></div></div></div>
   <!-- 멈춤 창 -->
   <div class="modal" id="pause"><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Paused">멈춤</span></div>
@@ -1063,6 +1065,19 @@ const THEME = {
   6: {fbg: "#100c0a", f1: "#2f6b55", f2: "#1f5242", f3: "#143a2f", chk: "#0c2a21", pc: "#e0a83c", pd: "rgba(29,23,18,.6)", fn: "rgba(246,210,124,.12)", pt: "repeating-conic-gradient(from 0deg at 50% 50%,#f6d27c 0 3deg,#b03d2c 3deg 6deg)", pto: ".4"},  // 펜트하우스: 에메랄드 + 금
 };
 SCENERY(FLOOR_N, DEVIL);
+const panorama = PRE.mural(FLOOR_N, DEVIL);
+document.getElementById("board").insertAdjacentHTML("beforebegin", `<div class="lr-floor-art">${panorama}</div>`);
+const poster = document.querySelector("#overlay .fsign");
+poster.insertAdjacentHTML("afterbegin", `${panorama}<button type="button" class="lr-zoom" aria-label="${L("맵 원화 보기","View full illustration")}" aria-pressed="false">
+  <svg viewBox="0 0 36 36" aria-hidden="true"><path class="lr-expand" d="M5 14V5H14M22 5H31V14M31 22V31H22M14 31H5V22"/><path class="lr-collapse" d="M8 8L28 28M28 8L8 28"/></svg>
+</button>`);
+const zoom = poster.querySelector(".lr-zoom");
+function viewArt(){
+  const full = poster.classList.toggle("lr-full-art");
+  zoom.setAttribute("aria-pressed", String(full));
+}
+zoom.addEventListener("click", viewArt);   // ui.js가 pointerup을 한 번의 click으로 보낸다
+zoom.addEventListener("keydown", e => { if (e.key === "Escape" && poster.classList.contains("lr-full-art")) viewArt(); });
 Object.entries(FLOOR.theme || THEME[FLOOR_N]).forEach(([k, v]) => document.getElementById("wrap").style.setProperty("--" + k, v));
 document.getElementById("floorName").innerHTML = `${NM(FLOOR)}<small>${FTAG(FLOOR_N)} · ${L(MODE.ko, MODE.id.toUpperCase())}</small>`;
 const tutEv = (e, d) => window.TUT?.ev(e, d);                               // 처음 안내(tutorial.js)에 알림
@@ -1071,7 +1086,7 @@ const WTOT = () => ENDLESS ? "" : "/" + WAVES.length;   // 파도 숫자 뒤 "/2
 const WAVES = ENDLESS ? DATA.waves.waves.concat(Array.from({length: 180}, (_, k) => ({...DATA.waves.waves[10 + k % 10], wave: 21 + k}))) : DATA.waves.waves, UP = Object.fromEntries(DATA.upgrades.upgrades.map(u => [u.id, u]));
 const RIDX = Object.fromEntries(RAR.map((r, i) => [r.id, i])), byId = Object.fromEntries(SYM.map(s => [s.id, s]));
 // 전투는 작은 그림(cut_s, 긴 변 320px)을 쓴다: 폰에서 처음 그릴 때 큰 PNG 를 푸느라 멈칫하던 것(파도 5→6 주사위 첫 등장 등)을 없앤다
-const IMG = p => "../mockups/rubberhose/" + p.replace(/^cut\//, "cut_s/"), ART = id => IMG(byId[id].art);
+const IMG = PRE.small, ART = id => IMG(byId[id].art);
 RIG.small = true;
 const ARTBIG = id => "../mockups/rubberhose/" + byId[id].art;   // 레전더리 컷인처럼 크게 보일 땐 원본
 // 시작 카드에 있는 동안 전투에 나올 그림·음악을 전부 받아서 풀어 둔다 (preload.js). 다 될 때까지 START 는 막대가 차오르며 기다린다
@@ -1085,7 +1100,7 @@ let READY = /bot|test|view/.test(location.hash);
 const BGMPICK = SAVE.pref("bgm") || "";
 let musicOn = (() => { try { return localStorage.getItem("rr_music") !== "off"; } catch (e) { return true; } })();
 const SCORE = DEVIL ? ["lr_velvet", "lr_velvet"] : FLOOR_N % 2 ? ["lr_clover","lr_velvet"] : ["lr_velvet","lr_clover"];
-const PRELOAD = PRE.load(PRE.battle(DATA, READY || !musicOn ? [] : [`music/${BGMPICK || SCORE[0]}.m4a`]), k => { const b = document.getElementById("start"); if (b) b.style.setProperty("--ld", Math.round(k * 100) + "%"); })
+const PRELOAD = PRE.load(PRE.battle(DATA, READY || !musicOn ? [] : [`music/${BGMPICK || SCORE[0]}.m4a`], DEVIL), k => { const b = document.getElementById("start"); if (b) b.style.setProperty("--ld", Math.round(k * 100) + "%"); })
   .then(() => { READY = true; document.getElementById("start")?.classList.remove("ld"); });
 const RBG = r => RAR[r].color === "rainbow" ? "linear-gradient(90deg,#e0574a,#e0a83c,#7ab55c,#4f8fd0,#8a5cc8)" : RAR[r].color;
 const RGLOW = r => RAR[r].color === "rainbow" ? "#f6d27c" : RAR[r].color;
@@ -2346,7 +2361,7 @@ function tick(t){
       else if (en.trait === "thief"){ if (en.s - en.s0 >= LEN * (en.lap + 1)){ en.lap++; thiefLap(en, epos(en)); } }
       else if (en.trait === "lucky" && en.s - en.s0 >= LEN * en.spc.laps){ flee(en, epos(en)); continue; } }
     const dx = q.x - (en.x ?? q.x); en.x = q.x; en.targetY = q.y - 22 * en.scale; en.targetS = en.s;
-    if (Math.abs(dx) > .01 && en.right !== (dx > 0)){ en.right = dx > 0; en.el.firstChild.style.scale = en.right ? "-1 1" : "1 1"; }   // 그림은 왼쪽을 본다
+    if (!en.boss && Math.abs(dx) > .01 && en.right !== (dx > 0)){ en.right = dx > 0; en.el.firstChild.style.scale = en.right ? "-1 1" : "1 1"; }   // 일반 적만 방향을 바꾼다. 보스는 정면 그림과 명판을 유지한다.
     if (en._st !== (en.stun > 0)){ en._st = en.stun > 0; en.el.classList.toggle("stun", en._st); }
     if (en._fr !== (en.frozen > 0)){ en._fr = en.frozen > 0; en.el.classList.toggle("frozen", en._fr); }
     hpBar(en);
@@ -2788,7 +2803,7 @@ $("pHow").innerHTML = howHTML(["pull", "merge", "move", "danger"]);
   $("bSub").textContent = `${SPECIAL ? `${FTAG(FLOOR_N)} ${NM(FLOOR)} · ` : ""}${L(MODE.ko, MODE.en)}${bst ? ` · ${L("최고 파도", "Best wave")} ${bst}` : ""}`;
   const hard=DATA.floors.modes.find(m=>m.id==="hard"), f=FLOOR_N-1;
   const relative=MODE.hp[f]/hard.hp[f];
-  $("brief").innerHTML = `<div class="boss" style="--bill:${BOSS_COLOR[b.id]}"><div class="im"><img src="${IMG(art)}" alt=""></div><div class="tx"><span class="lab b-ko">${ENDLESS ? L("보스 · 파도 10마다", "BOSS · EVERY 10 WAVES") : L("층 보스 · 파도 20", "FLOOR BOSS · WAVE 20")}</span><b>${NM(b)}</b><small>“${L(b.line, b.line_en)}”</small><em class="mech">⚠︎ ${L(b.skill, b.skill_en || b.skill)}${TWIST ? `<br>☠ ${L(TWIST.ko, TWIST.en)}` : ""}</em></div></div>
+  $("brief").innerHTML = `<div class="boss" style="--bill:${BOSS_COLOR[b.id]}"><div class="im"><img src="${IMG(art)}" alt=""></div><div class="tx"><span class="lab b-ko">${ENDLESS ? L("보스 · 파도 10마다", "BOSS · EVERY 10 WAVES") : L("층 보스 · 파도 20", "FLOOR BOSS · WAVE 20")}</span><b>${NM(b)}</b><small>“${L(b.line, b.line_en)}”</small><em class="mech">${L(b.skill, b.skill_en || b.skill)}${TWIST ? `<br>${L(TWIST.ko, TWIST.en)}` : ""}</em></div></div>
     ${DEVIL ? `<div class="dv-deal b-ko"><span><b>×${MODE.reward_mult}</b>${L("칩 보상", "chip reward")}</span><span><b>+${Math.round((MODE.speed_mult - 1) * 100)}%</b>${L("적 속도", "foe speed")}</span><span><b>×${relative.toFixed(1)} → ×${(relative*MODE.late_hp[f]/hard.late_hp[f]).toFixed(1)}</b>${L("어려움 대비 적 체력", "foe HP vs Hard")}</span></div>` : ""}
     <div class="goals"${SPECIAL ? ' style="flex-wrap:wrap;justify-content:center"' : ""}>${SPECIAL ? SPGOALS() : STAR_TX.map((t, i) => `<span class="${got[i] ? "got" : ""}"><i>★</i>${t}</span>`).join("")}</div>
     ${howHTML(["pull", "merge", "move", "danger"])}`; }

@@ -2,7 +2,7 @@
 // 화면은 .phone 안(720×1280 무대)에 그려서 홈과 같이 커지고 줄어든다.
 // - 목록(#crew): 등급별 수집 카드. 누르면 영웅 화면(#crewhero)
 // - 영웅 화면: 큰 그림 무대(햇살·전구) + 능력치 + 스킬 미리보기(작은 경기장에서 공격 되풀이) + 레벨업 (아래 고정)
-// - 영웅 몸짓은 전투와 같은 컷아웃 리그(rig.js)를 처음 열 때 불러 쓴다. 못 불러오면 통짜 그림.
+// - 영웅 몸짓은 전투와 같은 컷아웃 리그(rig.js)를 쓴다. 못 불러오면 통짜 그림.
 // - 미리보기 공격 모양·색·박자는 battle.html 의 ATK 를 따라 했다 (코드는 따로).
 (() => {
   const SYM = DATA.symbols.symbols, RAR = DATA.rarities.rarities, RIDX = Object.fromEntries(RAR.map((r, i) => [r.id, i]));
@@ -315,10 +315,6 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   const HS = UI.screen("crewhero"), hb = HS.body;                 // crew 다음에 만들어서 그 위에 뜬다
   const foot = document.createElement("div"); foot.className = "hf"; HS.el.appendChild(foot);
 
-  // ----- 리그 (rig.js): 홈에는 없어서 처음 한 번 불러온다 -----
-  let rigP = null;
-  const needRig = () => rigP || (rigP = window.RIG ? Promise.resolve() : new Promise(res => {
-    const sc = document.createElement("script"); sc.src = "rig.js"; sc.onload = sc.onerror = () => res(); document.head.appendChild(sc); setTimeout(res, 1500); }));
   function makeHero(s, h){
     if (window.RIG && DATA.rigs?.rigs){ try { return RIG.make(s.id, h); } catch (e) {} }
     const el = document.createElement("img"); el.src = ART(s); el.alt = "";
@@ -437,7 +433,7 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   };
   function openHero(id){
     cur = Math.max(0, ORDER.findIndex(s => s.id === id));
-    needRig().then(() => { renderHero(0); HS.open(); SC.el.classList.add("cw-hold"); });
+    renderHero(0); HS.open(); SC.el.classList.add("cw-hold");
   }
   const VO = (id, v = 1) => window.VOICE?.play(id, {tone: window.SND?.tone, noise: window.SND?.noise, P: window.SND?.play}, v);   // 영웅 목소리 (voices.js)
   function go(d){ cur = (cur + d + ORDER.length) % ORDER.length; window.SND?.tone(560 + d * 60, .05, "triangle", .1); renderHero(d); hb.scrollTop = 0; VO(ORDER[cur].id, .6); }
@@ -460,7 +456,16 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
         <div class="cw-awake${UI.kf(Awakening.trait(s.id))}"><b>${L(`각성 · 공격 ${Awakening.goal}회`,`Awaken · ${Awakening.goal} attacks`)}</b>${Awakening.trait(s.id)}</div>
         <div class="ar"><div class="ai"></div></div></div>${synergy(s)}`;
     if(own) GrowthAura.paint(hb.querySelector(".stg"),s.id);
-    big = makeHero(s, 300); hb.querySelector(".bob").appendChild(big.el);
+    const replay = own && window.Victory && window.RIG && Victory.ids.includes(s.id);
+    big = replay ? Victory.make(s.id,280) : makeHero(s,300);
+    hb.querySelector(".bob").appendChild(big.el);
+    if(replay){
+      const rig = big;
+      hb.querySelector(".stg").appendChild(Victory.button(L("승리 포즈","Victory"),()=>{
+        if(swiped || rig!==big)return;
+        Victory.play(s.id,rig);VO(s.id,.72);
+      }));
+    }
     if (dir) hb.querySelector(".big").animate([{transform: `translateX(${dir * 300}px) rotate(${dir * 12}deg)`, opacity: 0}, {transform: "none", opacity: 1}], {duration: 320, easing: "cubic-bezier(.3,1.35,.5,1)"});
     stats(); footer(); startArena(s);
   }
@@ -856,6 +861,6 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
       later(() => pow(W / 2, 80, L("용!", "DRAGON!"), "#ff8a3a", 1.2), ms + 80); later(() => shake(a, 8, 300), ms * .4); return 1200; },
   };
 
-  window.CREW = {open(){ draw(); SC.open(); needRig(); }, home};
+  window.CREW = {open(){ draw(); SC.open(); }, home};
   home();
 })();

@@ -7,6 +7,8 @@
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
 <link href="aura.css" rel="stylesheet">
+<link href="gallery.css" rel="stylesheet">
+<link href="victory.css" rel="stylesheet">
 <style>
 /* ===== 토큰 ===== */
 :root{
@@ -431,6 +433,9 @@ document.getElementById("passKey").addEventListener("click", () => PASS.open());
 <script src="awakening.js"></script>
 <script src="aura.js"></script>
 <script src="combos.js"></script>
+<script src="preload.js"></script>
+<script src="rig.js"></script>
+<script src="victory.js"></script>
 <script src="crew.js"></script>
 <script src="box.js"></script>
 <script src="extras.js"></script>
@@ -449,7 +454,6 @@ document.getElementById("passKey").addEventListener("click", () => PASS.open());
 // 홈의 큰 기계에서 레버와 릴 창을 눌러도 PULL 과 같다 (몸통의 CREW·SHOP 단추는 그대로)
 document.querySelector(".mach")?.addEventListener("click", e => { if (e.target.closest(".arm,.hwin")) document.getElementById("play")?.click(); });
 </script>
-<script src="preload.js"></script>
 <script src="loader.js"></script>
 <script>if (!document.getElementById("load")) SND.music("lr_marquee", .28);   // 로딩 화면이 없으면 바로 홈 음악</script>
 </body></html>

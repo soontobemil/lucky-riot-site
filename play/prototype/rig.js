@@ -101,12 +101,13 @@ body.crowd .rig .lay:not(.flat){display:none}
     const el = document.createElement("div"); el.className = "rig"; el.style.width = w + "px"; el.style.height = h + "px";
     const fl = document.createElement("div"); fl.className = "fl"; el.appendChild(fl);
     const inn = document.createElement("div"); inn.className = "in"; inn.style.setProperty("--d", -Math.random() * 1.6 + "s"); fl.appendChild(inn);
-    const holes = rig.parts.map(p => path(p.poly, w, h)).join(" ");
+    const cuts = opts.parts || rig.parts;
+    const holes = cuts.map(p => path(p.poly, w, h)).join(" ");
     const body = document.createElement("div"); body.className = "lay"; body.style.backgroundImage = url;
     body.style.clipPath = `path(evenodd, "M0 0 H${w} V${h} H0 Z ${holes}")`; inn.appendChild(body);
     const flat = document.createElement("div"); flat.className = "lay flat"; flat.style.backgroundImage = url; inn.appendChild(flat);
-    const parts = {};
-    rig.parts.forEach(p => {
+    const parts = {in:inn};
+    cuts.forEach(p => {
       const d = document.createElement("div"); d.className = "lay p"; d.style.backgroundImage = url;
       d.style.clipPath = `path("${path(p.poly, w, h)}")`;
       d.style.transformOrigin = `${p.pivot[0] * w / 100}px ${p.pivot[1] * h / 100}px`;
@@ -116,7 +117,7 @@ body.crowd .rig .lay:not(.flat){display:none}
     });
     let flip = false, casting = 0;
     return {
-      el, w, h,
+      el, w, h, joints:parts,
       // 반환값: 때리는 순간까지 걸리는 ms (총알·피해는 이때 나가야 맞는다)
       play(name, speed = 1, timingOnly = false){
         const attack = name === "attack", key = attack ? rig.attack : name;
