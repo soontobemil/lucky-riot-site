@@ -3,8 +3,10 @@ const Stage = (() => {
   const lights = () => (run.charms || []).filter(id => id === "spot").length;
   const power = i => run.lamps?.[i] || 0;
   const free = () => lights() - (run.lamps || []).reduce((n,x)=>n+x,0);
+  const maxGrade=9, gradePct=n=>12*n;
   const grade = r => run.grades?.[r] || 0;
   const price = r => 10 + r * 4 + grade(r) * 14;
+  const canGrade = r => grade(r)<maxGrade && tokens>=price(r);
   // 같은 종류는 공격 횟수와 각성을 공유한다. 등급·이동·판매와 관계없이 이 판 동안만 유지한다.
   const {goal,trait}=Awakening;
   const hits=id=>run.hits?.[id] || 0, awake=id=>hits(id)>=goal;
@@ -44,7 +46,7 @@ const Stage = (() => {
   function luck(i){
     return awake("clover") && slots.some((s,j)=>s?.id==="clover" && adjacent(i,j));
   }
-  const multiplier = s => (1 + .2 * power(s.cell)) * (1 + .12 * grade(s.r));
+  const multiplier = s => (1 + .2 * power(s.cell)) * (1 + gradePct(grade(s.r))/100);
   const adjacent = (a,b) => a !== b && Math.abs(a%6-b%6)<=1 && Math.abs(Math.floor(a/6)-Math.floor(b/6))<=1;
   const aura = (from,to) => {
     const moved = slots.slice();
@@ -171,15 +173,20 @@ const Stage = (() => {
     const list=$("upRows");
     list.innerHTML=RAR.map((r,k)=>{
       const n=grade(k),count=slots.reduce((a,s)=>a+(s?.r===k?s.units.length:0),0);
-      return `<div class="uprow st-grade" id="st-g${k}" data-tier="${n}"><div class="ui" style="background:${RBG(k)}"><img src="${ART(slots.find(s=>s?.r===k)?.id || SYM.find(s=>GR(s.id)===k).id)}" alt=""></div>
+      const max=n>=maxGrade, ink=GrowthAura.rankColor(n);
+      const pips=Array.from({length:maxGrade},(_,j)=>`<i style="--ga-pip:${j<n?GrowthAura.rankColor(j+1):"transparent"}"></i>`).join("");
+      return `<div class="uprow st-grade" style="--ga-tier:${ink}" id="st-g${k}" data-tier="${n}"><div class="ui" style="background:${RBG(k)}"><img src="${ART(slots.find(s=>s?.r===k)?.id || SYM.find(s=>GR(s.id)===k).id)}" alt=""></div>
         <div class="ut"><div class="un b-ko">${RN(k)}${n?`<span class="ga-plus">+${n}</span>`:""} <small>${L("배치 ","Fielded ")}${count}</small></div>
-        <div class="ud">${L("피해","DMG")} +${12*n}% ${n<3?"→ +"+(n+1)*12+"%":""} · ${n}/3</div></div>
-        <div class="btn buy${n===3||tokens<price(k)?" no":""}" data-r="${k}"><span class="sh out b-ko">${n===3?L("최대","MAX"):`<i></i>${price(k)}`}</span></div></div>`;
+        <div class="ud">${L("피해","DMG")} +${gradePct(n)}% ${max?"":"→ +"+gradePct(n+1)+"%"} · ${n}/${maxGrade}</div>
+        <div class="ga-track" aria-hidden="true">${pips}</div></div>
+        <div class="btn buy${!canGrade(k)?" no":""}" data-r="${k}"><span class="sh out b-ko">${max?L("최대","MAX"):`<i></i>${price(k)}`}</span></div></div>`;
     }).join("");
     list.querySelectorAll(".buy").forEach(b=>{press(b);b.onclick=()=>{
       const k=+b.dataset.r,c=price(k);
-      if(!running || run.paid || grade(k)>=3 || tokens<c){SFX.ui_deny(); return;}
-      run.grades[k]++; addTokens(-c);drawUp();SFX.merge_up();UI.hap("medium");
+      if(!running || run.paid || !canGrade(k)){SFX.ui_deny(); return;}
+      run.grades[k]++; addTokens(-c);drawUp();
+      if(grade(k)===maxGrade){SFX.rare_shine(4);UI.hap("success");}
+      else {SFX.merge_up();UI.hap("medium");}
       slots.forEach((s,i)=>{
         if(s?.r!==k) return;
         glow(i,"tier");
@@ -199,7 +206,7 @@ const Stage = (() => {
   }
   function wallet(){
     $("st-wallet").textContent=tokens;
-    if(run.byTier) $("upRows").querySelectorAll("[data-r]").forEach(b=>b.classList.toggle("no",grade(+b.dataset.r)>=3||tokens<price(+b.dataset.r)));
+    if(run.byTier) $("upRows").querySelectorAll("[data-r]").forEach(b=>b.classList.toggle("no",!canGrade(+b.dataset.r)));
   }
-  return {init,lights,power,free,multiplier,grade,price,preview,hide,tile,glow,actions,empty,upgrading,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
+  return {init,lights,power,free,multiplier,grade,gradePct,maxGrade,canGrade,price,preview,hide,tile,glow,actions,empty,upgrading,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
 })();

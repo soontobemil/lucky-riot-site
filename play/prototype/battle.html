@@ -1323,7 +1323,7 @@ function togglePop(i){
     <div class="sk"><div class="st-stats">
       <span>${L("기본 피해","Base DMG")} <b id="st-damage">${Math.round(strikePower(s))}</b></span>
       <span>${L("사거리","Range")} <b>${sym.attack.range}</b></span>
-      <span>${L("등급 강화","Tier DMG")} <b>+${12*Stage.grade(s.r)}%</b></span>
+      <span>${L("등급 강화","Tier DMG")} <b>+${Stage.gradePct(Stage.grade(s.r))}%</b></span>
     </div><div id="st-wake" data-id="${s.id}"><b></b>${Stage.trait(s.id)}</div>${skill}</div>
     <div class="row"><div class="btn${canMerge ? "" : " off"}" id="popMerge" style="--c:var(--felt)"><span class="sh out b-ko">${s.r >= 4 ? L("최대", "MAX") : `${L("합치기", "MERGE")}<small>${s.units.length}/3 → ${L("다음 등급", "Rank up")}</small>`}</span></div>
     <div class="btn" id="popSell" style="--c:var(--brick)"><span class="sh out b-ko">${L("팔기", "SELL")}<small>+${sell} ${L("토큰", "tokens")}</small></span></div></div>`;
@@ -2430,7 +2430,7 @@ function flyCoins(to, k, D){ if (!FX.juice || !to) return; const o = $("overlay"
 
 // ===== 강화 =====
 const upCost = id => UP[id].cost + UP[id].cost_step * LV[id];
-function canUp(){ return RAR.some((_,r)=>Stage.grade(r)<3 && tokens>=Stage.price(r) && slots.some(s=>s?.r===r)) || DATA.upgrades.upgrades.some(u => LV[u.id] < u.max && tokens >= upCost(u.id)); }
+function canUp(){ return RAR.some((_,r)=>Stage.canGrade(r) && slots.some(s=>s?.r===r)) || DATA.upgrades.upgrades.some(u => LV[u.id] < u.max && tokens >= upCost(u.id)); }
 Stage.init();
 function drawUp(){
   if (Stage.upgrading()) return;

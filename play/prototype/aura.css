@@ -21,13 +21,25 @@
 .crowd2 .ga-fire,.ga-still .ga-fire{opacity:.72}
 @media(prefers-reduced-motion:reduce){.ga-fire,.ga-dust{animation:none}.ga-pulse{display:none}}
 
-/* 등급 강화는 영웅 발치의 보석과 강화 메뉴의 숫자로 함께 표시한다. */
-.st-grade[data-tier="1"]{--ga-tier:#56ffe4}
-.st-grade[data-tier="2"]{--ga-tier:#d789ff}
-.st-grade[data-tier="3"]{--ga-tier:#ffca48}
+/* 발밑 공간을 넘지 않도록 +4부터 숫자로 단계를 표시한다. */
+.ga-track{display:flex;gap:4px;margin:3px 0 0;width:228px;height:9px;pointer-events:none}
+.ga-track i{flex:1;background:var(--ga-pip);border:2px solid #463441;border-radius:4px}
+.ga-track i:nth-child(3n+1):not(:first-child){margin-left:5px}
+.st-grade .ut{line-height:1.1}
+.st-grade[data-tier="9"]{background:linear-gradient(#fff8ce,#ffdf8a)}
 .st-grade .ga-plus{display:inline-block;font:21px/1 'Lilita One';color:#24172b;background:var(--ga-tier);border:2px solid #24172b;border-radius:10px;padding:2px 6px;margin-left:6px;text-shadow:none;vertical-align:2px}
-#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-halo:not([data-tier="0"])::after{content:"";position:absolute;left:var(--ga-center,50%);bottom:-8px;margin-left:-5px;width:10px;height:10px;transform:rotate(45deg);background:currentColor;border:2px solid #25162b;box-sizing:border-box;pointer-events:none}
+#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-halo:not(.ga-high,[data-tier="0"])::after{content:"";position:absolute;left:var(--ga-center,50%);bottom:-8px;margin-left:-5px;width:10px;height:10px;transform:rotate(45deg);background:currentColor;border:2px solid #25162b;box-sizing:border-box;pointer-events:none}
 #field .slot:has(.st-stack) .ga-halo{--ga-center:39%}
 #field .slot:has(.st-stack) .ga-halo::after{scale:.85}
 .ga-halo[data-tier="2"]::after{translate:-5px 0;box-shadow:8px -8px 0 -2px currentColor,8px -8px #25162b}
 .ga-halo[data-tier="3"]::after{box-shadow:8px -8px 0 -2px currentColor,8px -8px #25162b,-8px 8px 0 -2px currentColor,-8px 8px #25162b}
+#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-high::after{content:"+" attr(data-tier);position:absolute;bottom:-18px;left:var(--ga-center,50%);translate:-50% 0;min-width:32px;text-align:center;padding:0 3px;border:2px solid var(--ga-color);border-radius:9px;font:19px/1 "Lilita One";background:#21142b;color:#fffbe5;pointer-events:none}
+#field .slot:has(.st-stack) .ga-high{--ga-center:40%}
+#field .slot:has(.ga-high) .st-stack{padding-inline:3px}
+#field .slot.tune:has(.ga-high) .st-speed{bottom:0;height:4px}
+#field .slot:has(.st-stack):has(.ga-high) .st-star{width:19px;left:1px}
+.ga-high .ga-rim{box-shadow:inset 0 0 0 2px #fff9cf,0 0 6px 1px currentColor}
+.ga-high[data-tier="9"] .ga-rim{box-shadow:inset 0 0 0 3px #fffdcd,0 0 0 3px #ed941c,0 0 8px 3px #ffdb51}
+.ga-high[data-tier="9"] .ga-fire{background:linear-gradient(0deg,#fffdeb,#ffbf1f 19%,#fff6a6 52%,#ff920a 85%)}
+.ga-high[data-tier="9"] .ga-dust::before,.ga-high[data-tier="9"] .ga-dust::after{background:#fffde9;scale:1.35}
+#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-high[data-tier="9"]::after{background:linear-gradient(#fffcd5,#ffbd23);border-color:#452421;color:#391e24}
