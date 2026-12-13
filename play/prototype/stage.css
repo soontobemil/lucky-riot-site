@@ -93,3 +93,7 @@
 #pop .sk.st-details :is(.st-stats,#st-wake){display:none}
 #pop .sk{margin:7px 0;gap:5px}
 #pop .sk.st-short:not(.st-details)>p{display:none}
+
+#pop .sk.st-short{gap:2px;padding:3px 0}
+#pop .sk.st-short #st-wake{font-size:19px;padding:1px 2px}
+#pop .sk.st-short #st-wake b{padding:4px 8px}

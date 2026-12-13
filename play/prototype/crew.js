@@ -210,6 +210,8 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
 #crewhero .sk .skh{display:flex;align-items:center;gap:10px}
 #crewhero .sk .skn{font-family:'Lilita One',sans-serif;font-size:32px;color:#f6d27c;-webkit-text-stroke:5px #1d1712;paint-order:stroke;line-height:1.1;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #crewhero .sk .skn.ko{font-size:31px}
+#crewhero .cw-awake{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 13px;border:2px solid #e2b464;border-radius:14px;background:#20332a;color:#fff7db;font-size:22px;line-height:1.15}
+#crewhero .cw-awake b{font-weight:400;color:#ffdb76;flex:none}
 #crewhero .sk .skd{margin-top:6px;font-size:22px;line-height:1.35;color:#e6dcc0}
 
 /* 스킬 미리보기 경기장: 위는 벽(전구), 아래는 초록 펠트 */
@@ -444,7 +446,9 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
       <div class="hn${UI.kf(nm)}${nm.length > 12 ? " sm" : ""}"><svg class="hst l"><use href="#u-star"/></svg>${nm}<svg class="hst r"><use href="#u-star"/></svg></div>
       <div class="hs"></div>
       <div class="u-card sk"><div class="skh"><span class="skn${UI.kf(skn)}">${skn}</span>${UI.tag(L("스킬", "SKILL"), CLS[s.class][2])}</div>
-        <div class="skd">${L(a.desc, a.desc_en)}</div><div class="ar"><div class="ai"></div></div></div>${synergy(s)}`;
+        <div class="skd">${L(a.desc, a.desc_en)}</div>
+        <div class="cw-awake${UI.kf(Awakening.trait(s.id))}"><b>${L(`각성 · 공격 ${Awakening.goal}회`,`Awaken · ${Awakening.goal} attacks`)}</b>${Awakening.trait(s.id)}</div>
+        <div class="ar"><div class="ai"></div></div></div>${synergy(s)}`;
     big = makeHero(s, 300); hb.querySelector(".bob").appendChild(big.el);
     if (dir) hb.querySelector(".big").animate([{transform: `translateX(${dir * 300}px) rotate(${dir * 12}deg)`, opacity: 0}, {transform: "none", opacity: 1}], {duration: 320, easing: "cubic-bezier(.3,1.35,.5,1)"});
     stats(); footer(); startArena(s);

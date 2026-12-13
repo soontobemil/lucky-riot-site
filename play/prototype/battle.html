@@ -17,6 +17,7 @@
 <script src="rig.js"></script>
 <script src="scenery.js"></script>
 <script src="venue.js"></script>
+<script src="awakening.js"></script>
 <script src="stage.js"></script>
 <script src="preload.js"></script>
 <style>
@@ -1615,7 +1616,12 @@ function positionBoss(en, q){
 function startWave(i){
   if (i > 0 && ECO.wave_bonus) addTokens(ECO.wave_bonus * (DR.wb || 1), {x: 360, y: 120});   // 파도 보너스
   waveI = i; const w = WAVES[i]; waveT = 0; Venue.wave(i,w); $("wave").textContent = w.wave + WTOT(); closePop();
-  if (ENDLESS) FHP = FHP0 * Math.pow(EGROW, Math.max(0, i - 19));   // 무한 모드: 파도 20 뒤로는 적 체력이 파도마다 25%씩 불어난다 (적 수는 CNT 에서 4%씩)
+  // 초반에는 영웅을 모을 시간을 주고, 후반에는 성장한 팀에 맞게 적 체력을 올린다.
+  // 20파도 배율을 고정한 뒤 무한 모드의 기존 성장률만 적용한다.
+  const late=Math.min(1,Math.max(0,(i-8)/11));
+  const finish=MODE.late_hp?.[FLOOR_N-1] ?? 1;
+  FHP = FHP0 * (run.training ? .7 : 1) * (1 + (finish - 1)*late);
+  if (ENDLESS) FHP *= Math.pow(EGROW,Math.max(0,i-19));
   if (w.kind === "boss"){
     const id = w.wave % 20 === 0 ? FLOOR.boss : (FLOOR.boss === "dealer" ? "b07" : "dealer"), b = BOSS[id]; bossT = DATA.enemies.boss_timer;
     const hp = Math.round((w.wave % 20 === 0 ? BOSS.house.hp : BOSS.dealer.hp) * (1 + DATA.waves.hp_growth * waveI) * FHP);   // 1층은 예전 세기, 위층일수록 세짐
@@ -1650,11 +1656,11 @@ let SRC = "";
 const credit = (src, a, en) => { if (src && a > 0) run.dmg[src] = (run.dmg[src] || 0) + Math.min(a, Math.max(0, en.hp)); };   // 남은 체력까지만 센다
 const dot = (en, a, src) => { a*=Venue.bonus(en); credit(src, a, en); en.hp -= a; };
 function damage(en, dmg, kind = "", src = SRC){
-  if (en.dead || run.paid) return; if (dmg?.crit && !kind) kind = "crit"; dmg = +dmg * (kind==="link"?1:Venue.bonus(en)) * en.vuln * (1 + (en.sour || 0) * .02) * (en.markT > GT ? 1.25 : 1) * (en.wine > GT ? 1.2 : 1) * (en.rage ? 1.2 : 1);   // 레몬 신맛 한 겹마다 +2% (영구) · 다트 표식 +25% · 포도주 웅덩이 +20%
+  if (en.dead || run.paid) return; if (dmg?.crit && !kind) kind = "crit"; dmg = +dmg * (kind==="link"?1:Venue.bonus(en)) * en.vuln * (1 + (en.sour || 0) * .02) * (en.markT > GT ? (en.bullseye ? 1.32 : 1.25) : 1) * (en.wine > GT ? 1.2 : 1) * (en.rage ? 1.2 : 1);   // 레몬 신맛 한 겹마다 +2% (영구) · 다트 표식 +25% · 포도주 웅덩이 +20%
   if (en.inv > 0 && dmg > 0){ const t = performance.now(); if (!(t - en._blk < 350)){ en._blk = t; const p = epos(en); FX.num(p.x, en.boss && p.y < 220 ? en.aimY + 104 : p.y - 30 * en.scale, L("막기", "BLOCK"), "blk"); } return; }   // 보스 기술: 무적
   if (en.shield > 0 && dmg > 0){ const a = Math.min(en.shield, dmg); en.shield -= a; dmg -= a; if (src) run.dmg[src] = (run.dmg[src] || 0) + a; const p = epos(en); if (a > 0) FX.ring(p.x, p.y, 28, en.vault?"#ffcf4d":"#7ec8ff"); Venue.crack(en,p); }
   credit(src, dmg, en); en.hp -= dmg; hpBar(en);
-  if (dmg > 0 && kind !== "link" && en.link && en.linkT > GT && !en.link.dead) damage(en.link, dmg * .6, "link", src);   // 큐피드 붉은 실: 이어진 적도 60% 같이 아프다
+  if (dmg > 0 && kind !== "link" && en.link && en.linkT > GT && !en.link.dead) damage(en.link, dmg * (Stage.awake("heart") ? .75 : .6), "link", src);   // 큐피드 붉은 실: 이어진 적도 60% 같이 아프다
   if (dmg > 0){ if (FX.juice) react(en, kind); const t = performance.now();
     if ((!dense || en.boss || kind === "huge") && !(t - en._hf < 120)){ en._hf = t; en.el.classList.add("hit"); setTimeout(() => en.el.classList.remove("hit"), 70); }   // 하얀 번쩍임은 적마다 0.12초에 한 번 (필터라 아이폰에서 다시 그리기가 비싸다)
     if (!kind) en.pendingDamage = (en.pendingDamage || 0) + dmg;
@@ -1852,16 +1858,24 @@ const critS = (s, p) => !s.crit && Math.random() < p ? Object.assign(Object.crea
 const ATK = {
   // 오렌지 원투 펀치: 맞힐 때마다 콤보 +1 (자리 배지). 12콤보면 어퍼컷 ×5 + 기절 1초. 2.5초 못 치면 끊김
   jab(i, k, s, t, c){ const S = slots[i], p = epos(t); S.combo = (S.combo || 0) + 1; S.comboT = GT;
-    if (S.combo >= 12){ S.combo = 0; uppercut(s, k, t); } else { FX.shock(p.x, p.y + 18, 50 * BS(s)); if (S.combo % 3 === 0) FX.hitspark(p.x + 10, p.y - 20, .8); damage(t, RB(s)); impact(s, k, p); } drawBadge(i); },
+    if (S.combo >= (Stage.awake("orange") ? 10 : 12)){ S.combo = 0; uppercut(s, k, t); } else { FX.shock(p.x, p.y + 18, 50 * BS(s)); if (S.combo % 3 === 0) FX.hitspark(p.x + 10, p.y - 20, .8); damage(t, RB(s)); impact(s, k, p); } drawBadge(i); },
   // 말굽 부메랑: 첫 튕김은 늘, 그다음은 튕길 때마다 50% 로 또 튕긴다 (최대 6번, 튕길 때마다 피해 ×0.85)
   boomerang(i, k, s, t, c){ const hit = new Set(), hop = (from, e, n) => FX.shoe(from, () => epos(e), n ? 150 : 170, q => { damage(e, RBx(s, Math.pow(.85, n))); hit.add(e); if (!n) impact(s, k, q);
-      if (n < 6 && (n === 0 || Math.random() < .5)){ const nx = near(q.x, q.y, 240).filter(x => !hit.has(x))[0]; if (nx){ if (n === 3) FX.pow(q.x, q.y - 50, PWD("LUCKY!"), "#c9a23a", .9); hop(q, nx, n + 1); } } }, BS(s));
+      if (n < 6 && (n === 0 || (n === 1 && Stage.awake("horseshoe")) || Math.random() < .5)){ const nx = near(q.x, q.y, 240).filter(x => !hit.has(x))[0]; if (nx){ if (n === 3) FX.pow(q.x, q.y - 50, PWD("LUCKY!"), "#c9a23a", .9); hop(q, nx, n + 1); } } }, BS(s));
     hop(c, t, 0); },
   // 궁수: 포도 산탄 4발 (가까운 적들에게 흩어짐)
-  buckshot(i, k, s, t, c){ const tg = [t, ...near(epos(t).x, epos(t).y, 200).filter(e => e !== t)]; for (let m = 0; m < 4; m++){ const e = tg[m % tg.length];
+  buckshot(i, k, s, t, c){ const tg = [t, ...near(epos(t).x, epos(t).y, 200).filter(e => e !== t)]; if (Stage.awake("grape")){
+      const best=tg.reduce((a,b)=>a.hp>b.hp?a:b);
+      FX.bullet(c,()=>epos(best),"#eb99ff",205,()=>damage(best,RBx(s,.5)),SH(s),BS(s)*.6);
+    }
+    for (let m = 0; m < 4; m++){ const e = tg[m % tg.length];
     setTimeout(() => FX.bullet({x: c.x + (m - 1.5) * 8, y: c.y}, () => epos(e), "#8a5cc8", 140, q => { damage(e, RB(s)); if (m === 3) impact(s, k, q); }, SH(s), BS(s) * .8), m * 25); } },
   // 근접: 수박 몸통 박치기 (둘레)
-  body_slam(i, k, s, t, c){ const p = epos(t); FX.shock(p.x, p.y + 18, 150); FX.ring(p.x, p.y, 120, "#7ab55c"); near(p.x, p.y, 130).forEach(e => damage(e, RB(s))); impact(s, k, p); },
+  body_slam(i, k, s, t, c){ const p = epos(t); FX.shock(p.x, p.y + 18, 150); FX.ring(p.x, p.y, 120, "#7ab55c"); const outer=Stage.awake("watermelon");
+    if(outer) FX.ring(p.x,p.y,175,"#dc655c");
+    near(p.x,p.y,outer?175:130).forEach(e=>{
+      const q=epos(e); damage(e,RBx(s,Math.hypot(p.x-q.x,p.y-q.y)<130?1:.5));
+    }); impact(s,k,p); },
   // 궁수: 하트 화살 (빠르고 센 한 발)
   arrow(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#d84a5a", 120, q => { damage(t, RB(s)); impact(s, k, q); }, SH(s), BS(s) * 1.2); },
   // 마법사: 해골 저주탄 (둘레 받는 피해 +30%, 3초)
@@ -1881,15 +1895,23 @@ const ATK = {
       },SH(s),BS(s));
     },m*70));
   },
-  acid(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#d9b52a", 180, q => { damage(t, RB(s)); impact(s, k, q); puddleFx(q.x, q.y + 20, 42, 2500); puddles.push({x:q.x, y:q.y, until: GT + 2.5, dps: RB(s) * .8, src: s.id, slow: s.r >= 2}); if (s.id === "lemon") sour(t); }, SH(s), BS(s)); },
-  ring(i, k, s, t, c){ const R = byId.bell.attack.range * 150, u = s.units[k]; FX.ring(c.x, c.y, R, s.r >= 2 ? RGLOW(s.r) : "#f6d27c", .48); const hit = near(c.x, c.y, R); if (u.n % 4 === 0){ hit.forEach(e => e.stun = Math.max(e.stun, .5)); if (s.id === "bell" && hit.length) gather(i, c, hit); } hit.forEach(e => damage(e, RB(s))); if (hit.length) impact(s, k, {x: c.x, y: c.y - 60}); },
+  acid(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#d9b52a", 180, q => { damage(t, RB(s)); impact(s, k, q); const acid=Stage.awake("lemon");
+    puddleFx(q.x,q.y+20,acid?62:42,2500);
+    puddles.push({x:q.x,y:q.y,r:acid?62:46,until:GT+2.5,dps:RB(s)*.8,src:s.id,slow:acid || s.r>=2,slowF:acid && s.r<2 ? .85 : .7}); if (s.id === "lemon") sour(t); }, SH(s), BS(s)); },
+  ring(i, k, s, t, c){ const R = byId.bell.attack.range * 150, u = s.units[k]; FX.ring(c.x, c.y, R, s.r >= 2 ? RGLOW(s.r) : "#f6d27c", .48); const hit = near(c.x, c.y, R); if (u.n % 4 === 0){ hit.forEach(e => e.stun = Math.max(e.stun, .5)); if (s.id === "bell" && hit.length) gather(i, c, hit); } const echo=u.n%4===0 && Stage.awake("bell");
+    if(echo) FX.ring(c.x,c.y,R*.75,"#ffe28a");
+    hit.forEach(e=>damage(e,RBx(s,echo?1.45:1))); if(hit.length) impact(s,k,{x:c.x,y:c.y-60}); },
   // 클로버: 행운 게이지가 찰수록 세짐 (가득 차면 2배). 잡으면 10% 로 행운 +1
   four_leaf(i, k, s, t, c){ const m = 1 + luck / PULL.luck_max, full = luck >= PULL.luck_max; FX.bullet(c, () => epos(t), full ? "#9be07a" : "#3f7a45", 170, q => { const was = t.dead; damage(t, RBx(s, m)); impact(s, k, q); if (full) FX.sparkle(q.x, q.y, 2);
     if (!was && t.dead && luck < PULL.luck_max && Math.random() < .1){ luck++; drawLuck(); const g = gpos($("luck")); FX.sparkle(g.x, g.y, 5); FX.label(q.x, q.y - 50, L("행운 +1", "Luck +1"), "info"); } }, SH(s), BS(s) * (.8 + m * .2)); },
   leaf(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#3f7a45", 170, q => { damage(t, RB(s)); impact(s, k, q); }, SH(s), BS(s)); },
   punch(i, k, s, t, c){ const p0 = epos(t); FX.shock(c.x, c.y + 40, 80); FX.bullet(c, () => epos(t), "#2a2420", 200, () => {
-    [t, ...near(p0.x, p0.y, s.r >= 2 ? 160 : 110).filter(e => e !== t).slice(0, s.r >= 2 ? 2 : 1)].forEach(e => { const p = epos(e); FX.shock(p.x, p.y + 18, 80); damage(e, RB(s)); if (!e.boss) e.s = Math.max(0, e.s - 40); }); impact(s, k, epos(t)); }, SH(s), BS(s)); },
-  beam(i, k, s, t, c){ (s.r >= 2 ? near(c.x, c.y, 540).slice(0, 3) : [t, ...near(epos(t).x, epos(t).y, 160).filter(e => e !== t).slice(0, 1)]).forEach(e => { FX.beam(c, epos(e), "#9ad7ff", (s.r >= 2 ? 7 : 10) * BS(s)); damage(e, RB(s)); }); impact(s, k, epos(t)); },
+    [t, ...near(p0.x, p0.y, s.r >= 2 ? 160 : 110).filter(e => e !== t).slice(0, s.r >= 2 ? 2 : 1)].forEach(e => { const p = epos(e); FX.shock(p.x, p.y + 18, 80); damage(e,RBx(s,e.shield>0 && Stage.awake("bar")?2:1)); if (!e.boss) e.s = Math.max(0, e.s - 40); }); impact(s, k, epos(t)); }, SH(s), BS(s)); },
+  beam(i, k, s, t, c){ const prism=Stage.awake("diamond") && s.ct>=4;
+    (s.r >= 2 ? near(c.x, c.y, 540).slice(0,prism?4:3) : [t, ...near(epos(t).x, epos(t).y, 160).filter(e => e !== t).slice(0, 1)]).forEach((e,j)=>{
+      FX.beam(c,epos(e),j===3?"#f5b8ff":"#9ad7ff",(s.r>=2?7:10)*BS(s));
+      damage(e,RBx(s,j===3 ? .5 : 1));
+    }); impact(s, k, epos(t)); },
   cannon(i, k, s, t, c){ const u = s.units[k], x7 = s.r >= 2 && u.n % 7 === 0; if (x7) cast(i, k, NM(byId.seven.epic) + " ×7", "epic");
     const R=run, nova=u.n%7===0 && Stage.awake(s.id);
     FX.bullet(c, () => epos(t), "#2a2420", 380, q => {
@@ -1906,52 +1928,76 @@ const ATK = {
   // ===== 새 영웅 20명 =====
   // 자두: 꿀밤. 같은 적을 세 번 연달아 치면 멍이 터져 ×2.5 + 기절 0.3초
   bonk(i, k, s, t, c){ const u = s.units[k], p = epos(t); u.bc = u.bt === t ? (u.bc || 0) + 1 : 1; u.bt = t; const big = u.bc >= 3; if (big) u.bc = 0; FX.shock(p.x, p.y + 18, (big ? 100 : 50) * BS(s));
-    if (big){ FX.hitspark(p.x, p.y - 10, 1.5); FX.burst(p.x, p.y - 16, "#8a5cc8", 6); FX.ring(p.x, p.y, 56, "#b07ad8"); if (!t.boss) t.stun = Math.max(t.stun, .3); } damage(t, RBx(s, big ? 2.5 : 1), big ? "huge" : ""); impact(s, k, p); },
+    if (big){ FX.hitspark(p.x, p.y - 10, 1.5); FX.burst(p.x, p.y - 16, "#8a5cc8", 6); FX.ring(p.x, p.y, 56, "#b07ad8"); if (!t.boss) t.stun = Math.max(t.stun, .3); } damage(t, RBx(s, big ? (Stage.awake("plum")?3.2:2.5) : 1), big ? "huge" : ""); impact(s, k, p); },
   // 올리브: 이쑤시개 창. 뒤의 적 하나까지
   // 올리브 꼬치: 맞은 적 뒤로 둘까지 꿴다. 셋을 다 꿰면 기름에 미끄러져 20% 느려짐 1.5초
   poke(i, k, s, t, c){ const p = epos(t), tg = [t, ...near(p.x, p.y, 170).filter(e => e !== t).sort((x, y) => Math.abs(Venue.delta(Venue.at(x), Venue.at(t))) - Math.abs(Venue.delta(Venue.at(y), Venue.at(t)))).slice(0, 2)], P = tg.map(epos), dd = q => Math.hypot(q.x - c.x, q.y - c.y);
-    FX.skewer(c, P.reduce((a, q) => dd(q) > dd(a) ? q : a, p), P); const three = tg.length === 3; tg.forEach(e => { damage(e, RB(s)); if (three) slow(e, .8, 1.5); }); if (three) FX.pow(p.x, p.y - 60, PWD("KEBAB!"), "#9ab54a", .85); impact(s, k, p); },
+    FX.skewer(c, P.reduce((a, q) => dd(q) > dd(a) ? q : a, p), P); const fullSkewer = tg.length >= (Stage.awake("olive")?2:3); tg.forEach(e => { damage(e, RB(s)); if (fullSkewer) slow(e, .8, 1.5); }); if (fullSkewer) FX.pow(p.x, p.y - 60, PWD("KEBAB!"), "#9ab54a", .85); impact(s, k, p); },
   // 바나나: 새총. 맞으면 미끄러져 밀림
   // 바나나: 새총. 네 번째마다 적이 갈 길 위에 껍질을 놓는다 (밟은 적은 미끄러져 기절 1초 + ×2)
   sling(i, k, s, t, c){ const pl = s.units[k].n % 4 === 0; FX.bullet(c, () => epos(t), "#e0c23a", 160, q => { damage(t, RB(s)); impact(s, k, q); if (pl) dropPeel(s, t); }, SH(s), BS(s)); },
   // 성냥: 불씨. 3초 화상
-  ember(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#ff8a3a", 190, q => { damage(t, RB(s)); burn(t, RB(s) * .75, 3); if (!t.dead) t.matchBurn = true; FX.flame?.(q.x, q.y - 10, 500, BS(s)); impact(s, k, q); }, SH(s), BS(s)); },
+  ember(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#ff8a3a", 190, q => { damage(t,RBx(s,t.burnT>0 && Stage.awake("match")?1.35:1)); burn(t, RB(s) * .75, 3); if (!t.dead) t.matchBurn = true; FX.flame?.(q.x, q.y - 10, 500, BS(s)); impact(s, k, q); }, SH(s), BS(s)); },
   // 파인애플: 가시 회오리 (자기 둘레)
   // 파인애플 가시 폭풍: 둘레 적이 많을수록 세다 (한 마리마다 +12%, 최대 ×2)
-  spin(i, k, s, t, c){ const R = byId[s.id].attack.range * 150, hit = near(c.x, c.y, R), m = Math.min(2, 1 + hit.length * .12); FX.spikes(c.x, c.y + 30, R, hit.length); FX.shock(c.x, c.y + 40, 160);
+  spin(i, k, s, t, c){ const R = byId[s.id].attack.range * 150, hit = near(c.x, c.y, R), m = Stage.awake("pineapple")?Math.min(2.25,1+hit.length*.15):Math.min(2,1+hit.length*.12); FX.spikes(c.x, c.y + 30, R, hit.length); FX.shock(c.x, c.y + 40, 160);
     hit.forEach(e => damage(e, RBx(s, m))); if (hit.length >= 6) FX.pow(c.x, c.y - 96, PWD("PUNK!"), "#e0a83c", 1); if (hit.length) impact(s, k, {x: c.x, y: c.y - 60}); },
   // 행운 고양이: 동전. 잡으면 12% 로 토큰 +1
   coin(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#f6d27c", 170, q => { hitTok(t, RB(s), .12); FX.sparkle(q.x, q.y, 2); impact(s, k, q); }, SH(s), BS(s)); },
   // 팝콘: 세 알이 가까운 적들에게
   // 팝콘 뻥이요: 알 셋이 적이 갈 길 위에 떨어져 바르르 떨다 차례로 터진다 (둘레 ×1.2)
-  pop(i, k, s, t, c){ for (let m = 0; m < 3; m++){ const w = 380 + m * 170, q0 = lead(t, (240 + w) / 1000, (m - 1) * 26);
-    setTimeout(() => FX.kernel({x: c.x + (m - 1) * 10, y: c.y - 6}, q0, w, q => { window.SFXP?.play("pop", .35); const hit = near(q.x, q.y - 8, 66); if (m === 1) FX.pow(q.x, q.y - 56, PWD("POP!"), "#f4e3b0", .8);
-      hit.forEach(e => damage(e, RBx(s, 1.2))); if (m === 2 && hit.length) impact(s, k, q); }), m * 60); } },
+  pop(i, k, s, t, c){ const R=run, kernels=Stage.awake("popcorn")?4:3;
+    for (let m = 0; m < kernels; m++){ const w = 380 + m * 170, q0 = lead(t, (240 + w) / 1000, (m - 1) * 26);
+    setTimeout(() => FX.kernel({x: c.x + (m - 1) * 10, y: c.y - 6}, q0, w, q => { if(R!==run || R.paid) return; window.SFXP?.play("pop", .35); const hit = near(q.x, q.y - 8, 66); if (m === 1) FX.pow(q.x, q.y - 56, PWD("POP!"), "#f4e3b0", .8);
+      hit.forEach(e => damage(e, RBx(s, m===3 ? .6 : 1.2))); if (m === 2 && hit.length) impact(s, k, q); }), m * 60); } },
   // 소다: 탄산. 둘레 30% 느려짐
   // 소다: 탄산 (둘레 30% 느려짐). 다섯 번째마다 맞은 적(보스 빼고)을 거품에 1.5초 가두고, 터질 때 둘레 ×3
-  fizz(i, k, s, t, c){ const trap = s.units[k].n % 5 === 0; FX.bullet(c, () => epos(t), "#6fc3d9", 180, q => { FX.ring(q.x, q.y, 70, "#9be0f0"); near(q.x, q.y, 76).forEach(e => { damage(e, RB(s)); slow(e, .7, 1.5); }); impact(s, k, q);
+  fizz(i, k, s, t, c){ const trap = s.units[k].n % (Stage.awake("soda")?4:5) === 0; FX.bullet(c, () => epos(t), "#6fc3d9", 180, q => { FX.ring(q.x, q.y, 70, "#9be0f0"); near(q.x, q.y, 76).forEach(e => { damage(e, RB(s)); slow(e, .7, 1.5); }); impact(s, k, q);
     if (trap && !t.dead && !t.boss && !t.bub){ t.bub = true; t.frozen = Math.max(t.frozen, 1.5); let last = epos(t);
       FX.bubble(() => t.dead ? null : (last = epos(t)), 1500 / SPEED, p => { p = p || last; t.bub = false; window.SFXP?.play("pop", .5); FX.pow(p.x, p.y - 60, PWD("POP!"), "#6fc3d9", 1); near(p.x, p.y, 90).forEach(e => damage(e, RBx(s, 3), e === t ? "huge" : "")); }, 30 * t.scale); } }, SH(s), BS(s)); },
   // 딸기: 세 번 찌르기
   stab(i, k, s, t, c){ for (let m = 0; m < 3; m++) setTimeout(() => { if (t.dead) return; const p = epos(t); FX.hitspark(p.x + (m - 1) * 10, p.y - 6 - m * 8, .8 * BS(s)); damage(t, RB(s)); if (s.id === "strawberry") execute(t); if (m === 2) impact(s, k, p); }, m * 80); },
   // 다이너마이트: 폭탄
-  tnt(i, k, s, t, c){ FX.bullet(c, () => epos(t), "#2a2420", 360, q => { FX.boom(q.x, q.y, 90); SFX.boom(); near(q.x, q.y, 90).forEach(e => damage(e, RB(s))); impact(s, k, q); }, true, BS(s)); },
+  tnt(i,k,s,t,c){
+    const R=run, aftershock=Stage.awake("dynamite") && s.units[k].n%3===0;
+    FX.bullet(c,()=>epos(t),"#2a2420",360,q=>{
+      if(run!==R || R.paid) return;
+      FX.boom(q.x,q.y,90); SFX.boom();
+      near(q.x,q.y,90).forEach(e=>damage(e,RB(s))); impact(s,k,q);
+      if(aftershock) setTimeout(()=>{
+        if(run!==R || R.paid) return;
+        FX.shock(q.x,q.y,120);
+        near(q.x,q.y,120).forEach(e=>damage(e,RBx(s,.6)));
+      },160);
+    },true,BS(s));
+  },
   // 트럼펫: 소리 한 방. 가까운 셋을 밀어냄
   toot(i, k, s, t, c){ const p = epos(t); FX.ring(c.x, c.y, 60, "#f6d27c"); [t, ...near(p.x, p.y, 180).filter(e => e !== t).slice(0, 2)].forEach((e, m) => setTimeout(() => FX.bullet(c, () => epos(e), "#e0a83c", 150, q => { damage(e, RB(s)); push(e, 12); if (!m) impact(s, k, q); }, SH(s), BS(s)), m * 40)); },
   // 주크박스: 음악 파동. 둘레 35% 느려짐
-  tune(i, k, s, t, c){ const p = epos(t); FX.ring(p.x, p.y, 115, "#d86a9a"); FX.notes(p.x, p.y - 20, 2); near(p.x, p.y, 115).forEach(e => { damage(e, RB(s)); slow(e, .65, 2); }); impact(s, k, p); },
+  tune(i, k, s, t, c){ const p = epos(t); FX.ring(p.x, p.y, 115, "#d86a9a"); FX.notes(p.x, p.y - 20, 2); near(p.x, p.y, 115).forEach(e => { damage(e,RBx(s,e.slowT>0 && Stage.awake("jukebox")?1.2:1)); slow(e, .65, 2); }); impact(s, k, p); },
   // 돼지 저금통: 배치기 (둘레). 잡으면 15% 로 토큰
   bump(i, k, s, t, c){ const p = epos(t), big = s.r >= 2 && s.units[k].n % 4 === 0, R = big ? 200 : 130; FX.shock(p.x, p.y + 18, R * 1.2); FX.ring(p.x, p.y, R * .9, "#f0a0b0"); if (big){ FX.shake(game, 7, 240); FX.coinburst?.(p.x, p.y - 10, 6); bankAdd(i, 3); }
-    near(p.x, p.y, R).forEach(e => damage(e, RBx(s, big ? 2.5 : 1), big ? "huge" : "")); impact(s, k, p); },
+    const savings=Stage.awake("piggy")?1+Math.floor((slots[i].bank||0)/50)*.04:1;
+    near(p.x, p.y, R).forEach(e => damage(e, RBx(s, (big ? 2.5 : 1)*savings), big ? "huge" : "")); impact(s, k, p); },
   // 다트: 저격. 치명타 +25%, 다섯 번째마다 ×4
   dart(i, k, s, t, c){ const eye = s.r >= 2 && s.units[k].n % 5 === 0, sc = eye ? s : critS(s, .25); mark(t); FX.bullet(c, () => epos(t), "#d84a5a", 110, q => { if (eye){ FX.hitspark(q.x, q.y, 2); FX.ring(q.x, q.y, 40, "#ff8a5a"); } damage(t, RBx(sc, eye ? 4 : 1), eye ? "huge" : ""); impact(sc, k, q); }, SH(s), BS(s) * 1.2); },
   // 광대: 장난 공. 기절·저주·밀어내기 중 하나
-  prank(i, k, s, t, c){ FX.bullet(c, () => epos(t), rnd(["#b03d2c", "#e0a83c", "#4f8fd0"]), 190, q => { const r = Math.random(); damage(t, RB(s));
-    if (r < .34) t.stun = Math.max(t.stun, t.boss ? .25 : .5); else if (r < .67) curse(t, 1.25, 3); else push(t, 36); FX.poof(q.x, q.y, 4, .9); impact(s, k, q); }, SH(s), BS(s)); },
+  prank(i, k, s, t, c){ const all=Stage.awake("jester") && s.units[k].n%3===0; FX.bullet(c, () => epos(t), rnd(["#b03d2c", "#e0a83c", "#4f8fd0"]), 190, q => { const r = Math.random(); damage(t, RB(s));
+    if(all || r<.34) t.stun=Math.max(t.stun,t.boss ? .25 : .5);
+    if(all || (r>=.34 && r<.67)) curse(t,1.25,3);
+    if(all || r>=.67) push(t,36);
+    FX.poof(q.x, q.y, 4, .9); impact(s, k, q); }, SH(s), BS(s)); },
   // 요술 램프: 판 위 어디든 적 셋
-  wish(i, k, s, t, c){ const L = live().filter(e => e !== t).sort(() => Math.random() - .5).slice(0, 2); [t, ...L].forEach((e, m) => setTimeout(() => { if (e.dead) return; const p = epos(e); FX.zap(c, p, "#6fb3d9"); FX.smoke(p.x, p.y, 3, .7); damage(e, RB(s)); if (!m) impact(s, k, p); }, m * 70)); },
+  wish(i, k, s, t, c){ const extra=Stage.awake("genie") && s.units[k].n%2===0;
+    const others=live().filter(e=>e!==t).sort(()=>Math.random()-.5).slice(0,extra?3:2);
+    [t, ...others].forEach((e, m) => setTimeout(() => { if (e.dead) return; const p = epos(e); FX.zap(c, p, "#6fb3d9"); FX.smoke(p.x, p.y, 3, .7); damage(e, RB(s)); if (!m) impact(s, k, p); }, m * 70)); },
   // 검은 고양이: 빠른 발톱. 치명타 +30%
-  claw(i, k, s, t, c){ const sc = critS(s, .3), p = epos(t); jinx(t); FX.slash?.(p.x, p.y - 10, Math.random() * 1.2 - .6, 60 * BS(s), sc.crit ? "#ff8a5a" : "#c9b8f0"); damage(t, RB(sc)); impact(sc, k, p); },
+  claw(i, k, s, t, c){ const sc = critS(s, .3), p = epos(t); jinx(t);
+    if(sc.crit && Stage.awake("blackcat")){
+      const other=near(p.x,p.y,160).find(e=>!e.jinx);
+      if(other){ jinx(other); FX.zap(p,epos(other),"#c9b8f0"); }
+    }
+    FX.slash?.(p.x, p.y - 10, Math.random() * 1.2 - .6, 60 * BS(s), sc.crit ? "#ff8a5a" : "#c9b8f0"); damage(t, RB(sc)); impact(sc, k, p); },
   // 잭팟 로봇: 동전 연사
   payout(i, k, s, t, c){ const n = s.units[k].n;
     if(n%6===0 && Stage.awake(s.id)){
@@ -1964,7 +2010,7 @@ const ATK = {
     near(q.x, q.y, R).forEach(e => damage(e, RBx(s, big ? 3 : 1), big ? "huge" : "")); impact(s, k, q); }, SH(s), BS(s) * (big ? 2 : 1.5)); },
   // 행운의 용: 불 뿜기 (둘레 + 화상). 다섯 번째마다 불바다
   firebreath(i, k, s, t, c){ const p = epos(t), big = s.r >= 2 && s.units[k].n % 5 === 0, R = big ? 260 : 150; FX.beam(c, p, "#ff8a3a", 16 * BS(s)); FX.boom(p.x, p.y, R * .7); if (big){ FX.ring(p.x, p.y, R, "#ff6a2a"); FX.shake(game, 6, 220); }
-    near(p.x, p.y, R).forEach(e => { damage(e, RBx(s, big ? 2 : 1), big ? "huge" : ""); burn(e, RB(s) * (big ? 1 : .5), 3); }); impact(s, k, p); },
+    near(p.x, p.y, R).forEach(e => { const inferno=big && e.burnT>0 && Stage.awake("dragon"); damage(e, RBx(s, inferno ? 3 : big ? 2 : 1), big ? "huge" : ""); burn(e, RB(s) * (big ? 1 : .5), 3); }); impact(s, k, p); },
 };
 const EPIC = {
   cherry(i, k, s, t){ if (s.units[k].n % 5) return; cast(i, k, NM(byId.cherry.epic), "epic"); setTimeout(() => { const p = epos(t); FX.boom(p.x, p.y, 80); SFX.boom(); near(p.x, p.y, 80).forEach(e => damage(e, RB(s) * 3, "crit")); }, 200); },
@@ -1990,8 +2036,9 @@ const EPIC = {
     t.link = o; o.link = t; t.linkT = o.linkT = GT + 5; t.el.classList.add("linked"); o.el.classList.add("linked"); FX.link(() => t.dead || !(t.linkT > GT) ? null : epos(t), () => o.dead ? null : epos(o), 5000 / SPEED); },
   skull(i, k, s, t){ if (s.units[k].n % 6) return; cast(i, k, NM(byId.skull.epic), "epic"); const p = epos(t); FX.ring(p.x, p.y, 220, "#9be07a"); near(p.x, p.y, 230).forEach(e => { curse(e, 1.5, 4); e.hex = true; }); },
   crown(i, k, s, t){ if (s.units[k].n % 6) return; cast(i, k, NM(byId.crown.epic), "epic"); const p = epos(t); FX.shock(p.x, p.y + 10, 380); FX.flash(p.x, p.y); near(p.x, p.y, 260).forEach(e => damage(e, RB(s) * 3, "huge")); },
-  star(i, k, s){ if (s.units[k].n % 5) return; cast(i, k, NM(byId.star.epic), "epic"); for (let m = 0; m < 3; m++) setTimeout(() => { const L = live(), e = L[Math.random() * L.length | 0]; if (!e) return; const p = epos(e);
-    FX.meteor(p.x, p.y, () => near(p.x, p.y, 90).forEach(x => damage(x, RB(s) * 2, "crit"))); }, m * 200); },
+  star(i, k, s){ if (s.units[k].n % 5) return; cast(i, k, NM(byId.star.epic), "epic"); const R=run;
+    for (let m = 0; m < (Stage.awake("star")?4:3); m++) setTimeout(() => { if(run!==R || R.paid) return; const L = live(), e = L[Math.random() * L.length | 0]; if (!e) return; const p = epos(e);
+    FX.meteor(p.x, p.y, () => { if(run===R && !R.paid) near(p.x, p.y, 90).forEach(x => damage(x, RB(s) * 2, "crit")); }); }, m * 200); },
 };
 // 새 영웅 스킬: 큰 한 방은 공격 함수(ATK) 안에서 이미 처리한다. 여기서는 이름을 띄우고, 따로 나가는 것만 더한다
 Object.assign(EPIC, {
@@ -2085,14 +2132,14 @@ const sour = e => { if (e.dead || (e.sour || 0) >= 10) return; e.sour = (e.sour 
 // 성냥: 성냥 불에 타던 적이 죽으면 가까운 적 둘에게 불이 옮겨붙는다 (옮은 불도 또 번진다)
 function spreadFire(en, p){ near(p.x, p.y, 140).filter(e => !(e.burnT > 0)).slice(0, 2).forEach(e => { burn(e, en.burnDps, 3, en.burnSrc); e.matchBurn = true; const q = epos(e); FX.flame?.(q.x, q.y - 10, 500, 1); FX.beam?.(p, q, "#ff8a3a", 5); }); }
 // 딸기: 체력 12% 아래인 적(보스 빼고)은 단칼에
-function execute(e){ if (e.dead || e.boss || e.hp >= e.max * .12) return; const p = epos(e); FX.slash?.(p.x, p.y - 10, .5, 120, "#ff9a9a"); FX.pow(p.x, p.y - 60, PWD("SLICE!"), "#ff6a7a", 1); e.hp = 0; hpBar(e); kill(e); }
+function execute(e){ if (e.dead || e.boss || e.hp >= e.max * (Stage.awake("strawberry") ? .18 : .12)) return; const p = epos(e); FX.slash?.(p.x, p.y - 10, .5, 120, "#ff9a9a"); FX.pow(p.x, p.y - 60, PWD("SLICE!"), "#ff6a7a", 1); e.hp = 0; hpBar(e); kill(e); }
 // 다트: 맞은 적에 표식 4초. 모든 영웅이 먼저 노리고, 받는 피해 +25%
-const mark = e => { if (e.dead) return; e.markT = GT + 4; e.el.classList.add("marked"); };
+const mark = e => { if (e.dead) return; e.bullseye = Stage.awake("dart") && e.markT > GT; e.markT = GT + 4; e.el.classList.add("marked"); };
 // 트럼펫: 바로 옆 칸(대각선 포함) 영웅 공속 +15%, 팡파르 3초 동안 +30%. 왕관: 같은 줄(가로 6칸) 영웅 피해 +20%. 왕관 쓴 영웅 표시
 let spdB = Array(18).fill(1);
 function checkAura(){ const T = GT, rowB = [1, 1, 1]; spdB = Array(18).fill(1);
   slots.forEach((s, i) => { if (!s) return; if (s.id === "crown") rowB[i / 6 | 0] = Stage.crown();
-    if (s.id === "trumpet"){ const b = s.fanUntil > T ? 1.3 : 1.15; slots.forEach((x, j) => { if (x && j !== i && Math.abs(j % 6 - i % 6) <= 1 && Math.abs((j / 6 | 0) - (i / 6 | 0)) <= 1) spdB[j] = Math.max(spdB[j], b); }); } });
+    if (s.id === "trumpet"){ const b = 1 + Stage.tempo(s)/100; slots.forEach((x, j) => { if (x && j !== i && Math.abs(j % 6 - i % 6) <= 1 && Math.abs((j / 6 | 0) - (i / 6 | 0)) <= 1) spdB[j] = Math.max(spdB[j], b); }); } });
   slots.forEach((s, i) => { if (s) s.rowB = rowB[i / 6 | 0]; const el = slotEls[i], tu = spdB[i] > 1, cr = !!s && s.crownUntil > T;
     if (el._tune !== tu){ el._tune = tu; el.classList.toggle("tune", tu); } if (el._cr !== cr){ el._cr = cr; el.classList.toggle("crowned", cr); } const wi = !!s && wishUntil > T; if (el._wi !== wi){ el._wi = wi; el.classList.toggle("wish", wi); } }); }
 // 왕관 궁극기: 판에서 가장 센 다른 영웅 무리에게 왕관 10초 (피해 2배)
@@ -2107,9 +2154,10 @@ function layEgg(from){ const free = slots.map((s, k) => s || eggs.some(e => e.i 
   const i = rnd(free), q = gpos(slotEls[i]), el = document.createElement("div"); el.className = "egg"; el.style.left = q.x + "px"; el.style.top = q.y + 40 + "px"; game.appendChild(el);
   el.animate([{transform: `translate(${from.x - q.x}px,${from.y - q.y - 40}px) scale(.5)`}, {transform: `translate(${(from.x - q.x) / 2}px,${(from.y - q.y) / 2 - 140}px) scale(.9)`, offset: .5}, {transform: "none"}], {duration: 520, easing: "ease-in"});
   setTimeout(() => { FX.dust(q.x, q.y + 60); FX.sparkle(q.x, q.y + 30, 5); FX.label(q.x, q.y - 40, L("황금알!", "Golden egg!"), "epic"); }, 520);
-  eggs.push({i, el, t: GT + EGG_T}); }
+  const golden=Stage.awake("goose");
+  eggs.push({i,el,golden,t:GT+(golden?3:EGG_T)}); }
 // 알이 깬다: 일반 45% · 레어 40% · 에픽 13% · 유니크 2%. 그 자리가 비어 있으면 거기 선다
-function hatch(e){ const q = gpos(slotEls[e.i]); e.el.remove(); FX.poof(q.x, q.y + 40, 6, 1.2); FX.burst(q.x, q.y + 20, "#f6d27c", 10); FX.pow(q.x, q.y - 40, PWD("HATCH!"), "#f6d27c", 1.1);
+function hatch(e){ const q = gpos(slotEls[e.i]); if(e.golden) addTokens(2,q); e.el.remove(); FX.poof(q.x, q.y + 40, 6, 1.2); FX.burst(q.x, q.y + 20, "#f6d27c", 10); FX.pow(q.x, q.y - 40, PWD("HATCH!"), "#f6d27c", 1.1);
   const x = Math.random(), r = x < .02 ? 3 : x < .15 ? 2 : x < .55 ? 1 : 0; summon(pickHero(r), r, {x: q.x, y: q.y + 40}, e.i); }
 // ===== 영웅 고유 기술 (나머지 19명) =====
 // 적이 sec 초 뒤에 있을 자리 (떨어지는 것들이 빗맞지 않게). ds = 길을 따라 더 옮길 거리
@@ -2121,11 +2169,16 @@ function uppercut(s, k, t){ const p = epos(t); FX.slash(p.x, p.y + 10, -Math.PI 
   if (FX.juice && !t.dead) t.el.animate([{transform: "none"}, {transform: "translateY(-90px) rotate(-30deg)", offset: .35}, {transform: "translateY(0) rotate(0)", offset: .75}, {transform: "scale(1.25,.75)", offset: .87}, {transform: "none"}], {duration: 640, easing: "ease-out"}); }
 // 바나나 껍질: 적이 갈 길 조금 앞에 놓는다 (판에 셋까지, 8초)
 function dropPeel(s, t){ const sp = Venue.at(t,46), q = pathPt(sp); FX.poof(q.x, q.y, 2, .5); peels.push({s: sp, until: GT + 8, dmg: +RB(s) * 2, src: s.id, e: FX.peel(q.x, q.y + 4, 8000 / SPEED)}); if (peels.length > 3) endFx(peels.shift().e); }
-function slip(en, q){ endFx(q.e); const p = epos(en); en.stun = Math.max(en.stun, 1); damage(en, q.dmg, "huge", q.src); FX.pow(p.x, p.y - 60, PWD("SLIP!"), "#e0c23a", 1); FX.dust(p.x, p.y + 20); window.SFXP?.play("pop", .4);
+function slip(en, q){ endFx(q.e); const p = epos(en);
+  if(Stage.awake("banana")){
+    FX.ring(p.x,p.y,105,"#ffdf5a");
+    near(p.x,p.y,105).forEach(e=>{ if(!e.boss) e.stun=Math.max(e.stun,.55); });
+  }
+  en.stun = Math.max(en.stun, 1); damage(en, q.dmg, "huge", q.src); FX.pow(p.x, p.y - 60, PWD("SLIP!"), "#e0c23a", 1); FX.dust(p.x, p.y + 20); window.SFXP?.play("pop", .4);
   if (FX.juice && !en.dead) en.el.animate([{rotate: "0deg"}, {rotate: "-200deg", offset: .5}, {rotate: "-360deg"}], {duration: 600, easing: "ease-out"}); }
 // 해골: 망령 표시가 붙은 적이 쓰러지면 유령이 나와 가장 가까운 적에게 날아가 터진다 (둘레 ×2 + 저주, 맞은 적도 망령 표시 → 사슬). 한꺼번에 6마리까지
 function skullGhost(p){ const sk = slots.find(x => x && x.id === "skull"); if (!sk || ghostN >= 6) return; const t = live().sort((a, b) => Math.hypot(epos(a).x - p.x, epos(a).y - p.y) - Math.hypot(epos(b).x - p.x, epos(b).y - p.y))[0]; if (!t) return; ghostN++;
-  FX.ghost(p, () => epos(t), 560, q => { ghostN = Math.max(0, ghostN - 1); q = q || p; near(q.x, q.y, 80).forEach(e => { damage(e, RBx(sk, 2)); curse(e, 1.3, 3); e.hex = true; }); }); }
+  FX.ghost(p, () => epos(t), 560, q => { ghostN = Math.max(0, ghostN - 1); q = q || p; near(q.x, q.y, Stage.awake("skull")?120:80).forEach(e => { damage(e, RBx(sk, 2)); curse(e, 1.3, 3); e.hex = true; }); }); }
 
 // ===== 보스 기술 (data/enemies.json bosses[].mech): every초마다 하나. warn초 전에 머리 위 ! + 글자로 미리 알린다 =====
 // summon 졸개 부름 · freeze 영웅 자리 묶음 · haste 둘레 적 빠르게 · heal 체력 회복 · shield 무적 · steal 토큰 가져감. 악마 모드는 split(갈라짐)이 더해진다
@@ -2237,7 +2290,7 @@ function tick(t){
     if (s.id === "diamond" && (s.ct || 0) < 20 && (s.ctT = (s.ctT || 0) + dt) >= 10){ s.ctT = 0; s.ct = (s.ct || 0) + 1; drawBadge(i); const q = gpos(slotEls[i]); FX.sparkle(q.x, q.y - 20, 4); }   // 다이아: 10초마다 1캐럿 (최대 20)
     if (s.id === "orange" && s.combo && T - s.comboT > 2.5){ s.combo = 0; drawBadge(i); }   // 오렌지: 2.5초 동안 못 치면 콤보가 끊긴다
     if (s.id === "piggy" && (s.bkT = (s.bkT || 0) + dt) >= 4){ s.bkT = 0; bankAdd(i, s.units.length + Math.floor((s.bank || 0) * .08)); }   // 돼지: 4초마다 한 명당 +1, 모인 돈의 8% 이자
-    if (s.id === "luckycat" && !pawOn && (paw += dt * s.units.length) >= 30){ paw = 0; pawOn = true; drawPaw(); const q = gpos(slotEls[i]); FX.pow(q.x, q.y - 60, PWD("MEOW!"), "#f6d27c", 1); FX.label(q.x, q.y - 120, L("손짓! 다음에 빗나가면 붙잡아요", "Paw ready! Next miss becomes a summon"), "epic"); }
+    if (s.id === "luckycat" && !pawOn && (paw += dt * s.units.length) >= (Stage.awake("luckycat")?24:30)){ paw = 0; pawOn = true; drawPaw(); const q = gpos(slotEls[i]); FX.pow(q.x, q.y - 60, PWD("MEOW!"), "#f6d27c", 1); FX.label(q.x, q.y - 120, L("손짓! 다음에 빗나가면 붙잡아요", "Paw ready! Next miss becomes a summon"), "epic"); }
     s.units.forEach((u, k) => { if (u.hidden) return;
       if (s.r >= 4){ const U = ULT[s.id]; if (U){ u.sk -= dt; if (u.el && u._cdEl?.parentNode !== u.el){ u._cdEl = u.el.querySelector(".cd"); u._pct = null; }
         const pct = Math.min(100, Math.max(0, Math.floor((1 - u.sk / U.cd) * 100)));
@@ -2632,7 +2685,7 @@ $("start").addEventListener("click", () => { if (!$("overlay").classList.contain
   if (!READY){ FX.ui_deny?.($("start")); return; }   // 그림을 아직 받는 중
   const tut = overlayMode !== "pause" && !(NEXT && overlayMode === "end") && (SAVE.tutOn() || REHEARSAL);   // 맨 처음 판: 처음 안내 · 티켓 안 씀 · 적 체력 70%
   if (overlayMode !== "pause" && !(NEXT && overlayMode === "end") && !tut && !SAVE.useTix()){ noTix(); return; }
-  if (NEXT && overlayMode === "end"){ SAVE.select(MODE.id, FLOOR_N + 1); location.href = NEXT; return; } audio(); $("overlay").classList.remove("end", "win", "lose", "start"); const resume = overlayMode === "pause"; if (!resume){ FHP = FHP0 * (tut ? .7 : 1); reset(tut); track = null; } $("overlay").classList.remove("on"); running = true; music(resume && track ? track : "battle"); if (tut) window.TUT?.start?.(); });
+  if (NEXT && overlayMode === "end"){ SAVE.select(MODE.id, FLOOR_N + 1); location.href = NEXT; return; } audio(); $("overlay").classList.remove("end", "win", "lose", "start"); const resume = overlayMode === "pause"; if (!resume){ reset(tut); track = null; } $("overlay").classList.remove("on"); running = true; music(resume && track ? track : "battle"); if (tut) window.TUT?.start?.(); });
 // 홈에서 무료 연습을 선택했을 때만 시작 카드를 건너뛴다. 유료 입장은 항상 직접 확인한다.
 if (LESSON) addEventListener("DOMContentLoaded", async () => {
   await PRELOAD;

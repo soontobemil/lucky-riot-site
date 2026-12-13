@@ -6,18 +6,8 @@ const Stage = (() => {
   const grade = r => run.grades?.[r] || 0;
   const price = r => 10 + r * 4 + grade(r) * 14;
   // 같은 종류는 공격 횟수와 각성을 공유한다. 등급·이동·판매와 관계없이 이 판 동안만 유지한다.
-  const goal=30;
+  const {goal,trait}=Awakening;
   const hits=id=>run.hits?.[id] || 0, awake=id=>hits(id)>=goal;
-  function trait(id){
-    switch(id){
-      case "cherry":return L("세 번째 탄환 추가 · 위력 30%","Third shot at 30% power");
-      case "seven":return L("7번째 공격마다 추가 폭발","Extra blast every 7th shot");
-      case "clover":return L("주변 8칸 치명타 확률 +5%p","Nearby allies · +5 pts crit chance");
-      case "crown":return L("같은 줄 피해 +20% → +30%","Row DMG +20% → +30%");
-      case "robot":return L("6번째 공격마다 충전 레이저","Charged beam every 6th shot");
-      default:return L("이번 판 피해 +8%","DMG +8% this run");
-    }
-  }
   function progress(s){
     const node=$("st-wake");
     if(!node || !s || node.dataset.id!==s.id || +node.dataset.n===hits(s.id)) return;
@@ -42,19 +32,19 @@ const Stage = (() => {
     if(!awake(s.id)) return;
     run.awakened++;
     slots.forEach((other,j)=>{if(other?.id===s.id) tile(j);});
-    if(s.id==="crown" || s.id==="clover") checkAura();
+    if(s.id==="crown" || s.id==="clover" || s.id==="trumpet") checkAura();
     const p=gpos(slotEls[i]);
     FX.ring(p.x,p.y,64,"#ffd457"); FX.sparkle(p.x,p.y-15,6);
     if(!dense && !boss) FX.label(lx(p.x),p.y-55,L("각성!","Awake!"),"info");
     if(!$("st-stage")) SFX.rare_shine(3);
     salute(s.id);
   }
-  const special=new Set(["cherry","clover","crown","seven","robot"]);
+  const tempo = s => (s.fanUntil > GT ? 30 : 15) + (awake("trumpet") ? 5 : 0);
   const crown=()=>awake("crown")?1.3:1.2;
   function luck(i){
     return awake("clover") && slots.some((s,j)=>s?.id==="clover" && adjacent(i,j));
   }
-  const multiplier = s => (1 + .2 * power(s.cell)) * (1 + .12 * grade(s.r)) * (awake(s.id) && !special.has(s.id)?1.08:1);
+  const multiplier = s => (1 + .2 * power(s.cell)) * (1 + .12 * grade(s.r));
   const adjacent = (a,b) => a !== b && Math.abs(a%6-b%6)<=1 && Math.abs(Math.floor(a/6)-Math.floor(b/6))<=1;
   const aura = (from,to) => {
     const moved = slots.slice();
@@ -66,7 +56,7 @@ const Stage = (() => {
       if (adjacent(to,i)){
         neighbors++;
         if (v.id==="clover" && awake(v.id)) crit=true;
-        if (v.id === "trumpet") speed = Math.max(speed,v.fanUntil > GT ? 30 : 15);
+        if (v.id === "trumpet") speed = Math.max(speed,tempo(v));
       }
       if (Math.floor(i/6) === Math.floor(to/6)){
         row++;
@@ -199,5 +189,5 @@ const Stage = (() => {
     $("st-wallet").textContent=tokens;
     if(run.byTier) $("upRows").querySelectorAll("[data-r]").forEach(b=>b.classList.toggle("no",grade(+b.dataset.r)>=3||tokens<price(+b.dataset.r)));
   }
-  return {init,lights,power,free,multiplier,grade,price,preview,hide,tile,actions,empty,upgrading,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck};
+  return {init,lights,power,free,multiplier,grade,price,preview,hide,tile,actions,empty,upgrading,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
 })();
