@@ -47,7 +47,7 @@ const Stage = (() => {
   function luck(i){
     return awake("clover") && slots.some((s,j)=>s?.id==="clover" && adjacent(i,j));
   }
-  const multiplier = s => (1 + .2 * power(s.cell)) * (1 + gradePct(grade(s.r))/100);
+  const multiplier = s => Venue.boost(s.cell) * (1 + .2 * power(s.cell)) * (1 + gradePct(grade(s.r))/100);
   const adjacent = (a,b) => a !== b && Math.abs(a%6-b%6)<=1 && Math.abs(Math.floor(a/6)-Math.floor(b/6))<=1;
   const aura = (from,to) => {
     const moved = slots.slice();
@@ -72,6 +72,7 @@ const Stage = (() => {
     else if (royal) tags.push(L("왕관","King")+(awake("crown")?" +30%":" +20%"));
     if (crit) tags.push(L("치명 +5%p","Crit +5 pts"));
     if (s.id==="clover" && awake(s.id)) tags.push(L("치명 강화 "+neighbors+"칸","Crit ×"+neighbors));
+    if (Venue.boost(to)>1) tags.push(Venue.tileTag(to));
     if (power(to)) tags.push(L("조명","Spot")+" +"+power(to)*20+"%");
     if (moved.some(v=>v && byId[s.id].synergy?.includes(v.id))) tags.push(L("짝","Duo")+" +12%");
     return tags;
@@ -98,6 +99,15 @@ const Stage = (() => {
     const tags=aura(i,j), pct=cur.pct+"%";
     const text=L("경로 ","Route ")+(i===j?pct:coverage(s,i).pct+"% → "+pct);
     const lost=i===j?[]:aura(i,i).filter(t=>!tags.includes(t));
+    const other=i!==j && slots[j];
+    if(other && (other.id==="trumpet" || other.id==="crown" || (other.id==="clover" && awake("clover")))){
+      const reach=(index,skip)=>slots.reduce((n,v,k)=>n+(v && k!==skip &&
+        (other.id==="crown" ? Math.floor(index/6)===Math.floor(k/6) : adjacent(index,k)) ? 1 : 0),0);
+      // 서로 바꾸면 둘 사이의 거리와 같은 줄 여부가 유지되므로 두 자리 외의 대상만 비교한다.
+      const before=reach(j,j),after=reach(i,i);
+      if(before>after) lost.push(NM(byId[other.id])+" "+before+"→"+after);
+    }
+    Tactics.guide(i,j);
     const status=$("st-read");
     status.innerHTML=`<b>${text}</b>${tags.map(t=>`<span>${t}</span>`).join("")}${lost.map(t=>`<del>${t}</del>`).join("")}`;
     status.hidden=false;
@@ -105,6 +115,7 @@ const Stage = (() => {
       (((s.id==="trumpet" || (s.id==="clover" && awake(s.id))) && adjacent(k,j)) || (s.id==="crown"&&Math.floor(k/6)===Math.floor(j/6)))));
   }
   function hide(){
+    Tactics.clean();
     $("st-arc").removeAttribute("d"); $("st-read").hidden=true;
     slotEls.forEach(e=>e.classList.remove("st-ally"));
   }
@@ -177,7 +188,8 @@ const Stage = (() => {
     $("st-fielded").textContent=L(`영웅 ${total}명 · ${cells}칸`,`${total} heroes · ${cells} slots`);
     const n=grade(LEGEND), max=n>=maxGrade, ink=GrowthAura.rankColor(n);
     const pips=Array.from({length:maxGrade},(_,j)=>`<i style="--ga-pip:${j<n?GrowthAura.rankColor(j+1):"transparent"}"></i>`).join("");
-    const effect=`${L("피해","DMG")} +${gradePct(n)}% ${max?"":"→ +"+gradePct(n+1)+"%"} · ${n}/${maxGrade}`;
+    const next=n<3 ? L("+3 별빛","+3 Trails") : n<6 ? L("+6 충전","+6 Charge") : L("+9 진화","+9 Evolve");
+    const effect=`${L("피해","DMG")} +${gradePct(n)}% ${max?"":"→ +"+gradePct(n+1)+"%"} · ${max?L("궁극기 진화","Ult evolved"):next}`;
     $("st-legend").innerHTML=`<div class="uprow st-grade" style="--ga-tier:${ink}" id="st-g4" data-tier="${n}">
       <div class="ui" style="background:${RBG(LEGEND)}"><img src="${ART(legends[0]?.id || "crown")}" alt=""></div>
       <div class="ut"><div class="un b-ko">${RN(LEGEND)}${n?`<span class="ga-plus">+${n}</span>`:""} <small>${L("배치 ","Fielded ")}${count}</small></div>
@@ -190,11 +202,12 @@ const Stage = (() => {
       if(!running || run.paid || !canGrade(LEGEND)){SFX.ui_deny(); return;}
       const cost=price(LEGEND);
       run.legendRank++; addTokens(-cost); drawUp();
+      Evolution.upgrade(run.legendRank);
       if(grade(LEGEND)===maxGrade){SFX.rare_shine(4);UI.hap("success");}
       else {SFX.merge_up();UI.hap("medium");}
       slots.forEach((s,i)=>{
         if(s?.r!==LEGEND) return;
-        glow(i,"tier");
+        glow(i,"tier"); Evolution.paint(i,s,slotEls[i]);
         const p=gpos(slotEls[i]); FX.sparkle(p.x,p.y,5);
       });
     };

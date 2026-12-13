@@ -1,0 +1,42 @@
+/* 크루의 조합 도감 */
+.cxm-shelf,.cxm-shelf button,.cxm-active{font:23px/1.18 Jua,sans-serif}
+.cxm-shelf{margin:10px 0 22px;border:4px solid #20151e;color:#ffedcc;border-radius:20px;box-shadow:0 5px #20151e,inset 0 0 0 3px #b87942;background:#331f27}
+.cxm-shelf button{margin:0;cursor:pointer;touch-action:manipulation;color:inherit;border:0;padding:0;background:none}
+.cxm-shelf b{font-weight:400}
+.cxm-shelf .cxm-open{display:flex;align-items:center;gap:14px;min-height:80px;padding:9px 24px;width:100%;text-align:left}
+.cxm-open svg{width:40px;height:40px}
+.cxm-open b{flex:1;font-size:31px;color:#ffda79;text-shadow:0 3px #1d1712}
+.cxm-count,.cxm-prize,.cxm-index header span{padding:5px 13px;background:#20151e;border-radius:16px}
+.cxm-count{font:28px/1 'Lilita One',sans-serif}
+.cxm-prize{background:#ffc964;color:#341c16}
+.cxm-open i{width:16px;height:16px;box-sizing:border-box;border:solid #ffda79;border-width:0 5px 5px 0;transform:rotate(45deg);margin:-5px 4px 0}
+.cxm-open[aria-expanded=true] i{transform:rotate(225deg);margin:7px 4px 0}
+.cxm-index{padding:0 14px 15px}
+.cxm-index p,.cxm-index header span,.cxm-gift span{margin:0;word-break:keep-all}
+.cxm-index>p{padding:0 12px 15px;line-height:1.3}
+.cxm-index article{border-radius:16px;background:#fff1d4;color:#302025;box-shadow:0 4px #211418;margin-bottom:12px;overflow:hidden}
+.cxm-index header,.cxm-row,.cxm-gift{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cxm-index header{background:var(--cxm);color:#fff5e1;padding:5px 14px 5px 18px;min-height:68px}
+.cxm-index b{font-size:27px}
+.cxm-index header span{font-size:21px}
+.cxm-index .cxm-claim,.cxm-gift button{min-width:142px;height:58px;background:linear-gradient(#ffefa4,#edb340);border-radius:15px;border:3px solid #211418;box-shadow:0 3px #211418;color:#25141a}
+.cxm-row{padding:9px 13px 11px;gap:18px;justify-content:flex-start}
+.cxm-row>div{display:flex;gap:7px}
+.cxm-row>p{flex:1;line-height:1.14}
+.cxm-row .cxm-member{position:relative;width:81px;height:92px;border:3px solid #402833;background:#dfc5a0;border-radius:19px;display:flex;align-items:flex-start;justify-content:center}
+.cxm-row .cxm-team{background:#b2d5a6}
+.cxm-member img{width:64px;height:64px;object-fit:contain;pointer-events:none}
+.cxm-member span{background:#402833;color:#fff4d9;position:absolute;left:50%;bottom:-2px;transform:translateX(-50%);white-space:nowrap;min-width:65px;padding:2px 5px;border-radius:12px;font-size:18px}
+.cxm-team span{background:#215441}
+.cxm-gift{background:linear-gradient(120deg,#3a1c4b,#81243a);border:3px solid #d39b50;border-radius:15px;padding:16px 19px}
+.cxm-gift span{display:block;margin-top:4px;font-size:21px;color:#ffdb94}
+.cxm-shelf button:active{opacity:.84}
+.cxm-active{margin:4px 0;color:#502e26;font-size:19px}
+.cxm-active b{color:#963d26;font-weight:400}
+body.cxm-devil .phone>.bg{background:radial-gradient(ellipse at 50% 58%,#9f332d 0%,#501d3c 45%,#1c102d 84%)}
+body.cxm-devil .mach .cab{background:linear-gradient(105deg,#451b37,#9d385e 28%,#651f48 52%,#35142f 89%,#8c3049)}
+body.cxm-devil .logo .rib{color:#ffdf8b;background:#64254d;box-shadow:0 0 0 3px #e4ac58,0 5px 0 3px #1d1712}
+body.cxm-devil .logo .rib::before,body.cxm-devil .logo .rib::after{background:#431637}
+body.cxm-devil .logo .l2{color:#ffe2a9;text-shadow:0 8px #34161d,0 10px #ef6b42,0 0 25px #e34b35}
+body.cxm-devil .avatar .face{box-shadow:0 0 0 4px #845021,0 0 0 7px #ffdb8c}
+body.cxm-devil .spark::before,body.cxm-devil .spark::after{background:#ffb65c}

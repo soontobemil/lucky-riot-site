@@ -24,7 +24,7 @@ body{background:#1b1512;display:flex;gap:44px;padding:40px;align-items:flex-star
 .cap{color:#e9dcc6;font-size:24px;margin-bottom:14px}
 .sh{font-family:"Lilita One",sans-serif;font-weight:400;line-height:1}
 .out{-webkit-text-stroke:var(--sw,5px) var(--ink);paint-order:stroke}
-.phone{word-break:keep-all;overflow-wrap:anywhere;position:relative;width:720px;height:1280px;overflow:hidden;border-radius:44px;outline:12px solid #000;background:var(--wine)}
+.phone{word-break:keep-all;overflow-wrap:anywhere;position:relative;width:720px;height:1280px;overflow:hidden;overflow:clip;border-radius:44px;outline:12px solid #000;background:var(--wine)}
 .grain{position:absolute;inset:0;pointer-events:none;opacity:.28;mix-blend-mode:multiply;z-index:99;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .33  0 0 0 0 .26  0 0 0 0 .18  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 
 /* ===== 움직임 ===== */
@@ -256,7 +256,7 @@ body{display:block;padding:0}
 #wrap{position:absolute;left:50%;top:50%;width:720px;height:1280px;transform-origin:50% 50%;visibility:hidden}   /* fit() 이 크기를 맞춘 뒤에 보임 (맞추기 전 한 장면이 어긋나 보이던 것) */
 #wrap .phone{border-radius:0;outline:none}
 /* 폰(9:16보다 긴 화면): 위아래 남는 곳까지 벽·카펫을 늘린다. 노치·홈 막대 자리는 비운다. */
-body.tall #wrap{overflow:hidden;background:var(--wine-2)}
+body.tall #wrap{overflow:hidden;overflow:clip;background:var(--wine-2)}
 body.tall #wrap .phone{position:absolute;left:0;top:calc(var(--gt)*1px);overflow:visible}
 body.tall :is(.bg,.wallstripe,.phone>.grain){top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
 body.tall .carpet{bottom:calc(var(--gb)*-1px)}
@@ -292,7 +292,7 @@ body.tall .dock{top:calc(1086px + var(--e3)*1px)}
 #play.notix .sub{display:none}
 #play .sub{font-size:23px}
 .lr-leaving .phone{transition:opacity .16s;opacity:0;pointer-events:none}
-</style><script src="sfxplay.js"></script><script src="sfx.js" defer></script><script src="sound.js"></script><script src="voices.js"></script><script src="save.js"></script><script src="ui.js"></script>
+</style><link rel="stylesheet" href="combos.css"><script src="sfxplay.js"></script><script src="sfx.js" defer></script><script src="sound.js"></script><script src="voices.js"></script><script src="save.js"></script><script src="ui.js"></script>
 </head><body>
 <svg width="0" height="0" style="position:absolute"><defs>
   <symbol id="i-coin" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#e0a83c" stroke="#1d1712" stroke-width="5"/><circle cx="32" cy="32" r="16" fill="none" stroke="#1d1712" stroke-width="4" opacity=".5"/><path d="M24 22 q7 -5 14 0" stroke="#fff" stroke-width="4" fill="none" opacity=".6" stroke-linecap="round"/></symbol>
@@ -430,6 +430,7 @@ document.getElementById("passKey").addEventListener("click", () => PASS.open());
 <script src="data.js"></script>
 <script src="awakening.js"></script>
 <script src="aura.js"></script>
+<script src="combos.js"></script>
 <script src="crew.js"></script>
 <script src="box.js"></script>
 <script src="extras.js"></script>

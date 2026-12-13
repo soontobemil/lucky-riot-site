@@ -1,0 +1,25 @@
+/* 별도 장식은 슬롯의 탭·드래그 영역을 덮지 않는다. */
+#vn-border,#vn-border *,#board,#board i,#board i::after,#board i::before,#ebar.vn-rage::before{pointer-events:none}
+#arena .deco{display:none}
+#vn-border{position:absolute;inset:0;width:100%;height:100%}
+#arena[data-room="1"]{--vn-weave:radial-gradient(#a2fbd719 1px,transparent 1.5px);--vn-size:10px 10px}
+#arena[data-room="2"]{--vn-weave:repeating-linear-gradient(45deg,transparent 0 13px,#fff2c612 13px 14px),repeating-linear-gradient(-45deg,transparent 0 13px,#fff2c612 13px 14px)}
+#arena[data-room="3"]{--vn-weave:radial-gradient(ellipse at center,transparent 55%,#fec77013 56% 57%,transparent 58%)}
+#arena[data-room="4"]{--vn-weave:radial-gradient(circle at center,#feeabe17 0 3px,transparent 3.4px);--vn-size:30px 31px}
+#arena[data-room="5"]{--vn-weave:repeating-linear-gradient(112deg,#fff6de05 0 15px,#010b2711 15px 18px,#f6ffff0d 18px 19px)}
+#arena[data-room="6"]{--vn-weave:linear-gradient(145deg,transparent 31%,#f3e3bc12 31% 32%,transparent 32%),linear-gradient(-145deg,transparent 31%,#f3e3bc12 31% 32%,transparent 32%);--vn-size:46px 31px}
+#arena #board i{position:relative;background-image:var(--vn-weave);background-size:var(--vn-size,100% 100%)}
+#board i[data-vn]{background-color:#235950}
+#board i[data-vn]::before{content:"";position:absolute;inset:3px;border-radius:13px;background:var(--vn-glyph) center 43% / 53px 53px no-repeat,radial-gradient(ellipse,#48c1a5 0%,#236963 77%);border:4px solid #91ffe3;box-shadow:inset 0 0 0 3px #154349,0 0 0 2px #163535}
+#board i[data-vn]::after{content:attr(data-vn);position:absolute;bottom:19px;left:50%;translate:-50% 0;padding:3px 7px;border-radius:12px;background:#112b2c;color:#d9ffed;font:20px/1 "Lilita One"}
+#arena #board i[data-vn].vn-busy::before{background:linear-gradient(#82ffdc40,#3adcc149);border-width:3px}
+#arena #board i.vn-busy::after{display:none}
+#arena.vn-rage #path::before{border-color:#862921;border-width:5px}
+#arena.vn-rage #vn-border{background:linear-gradient(90deg,#e62e1644,transparent 16%,transparent 84%,#e62e1644)}
+#ebar.boss.vn-rage{background:#6d1817}
+#ebar.boss.vn-rage::before{content:"II";color:#ffe9a3;font:24px/1 "Lilita One"}
+#field .slot.vn-strike::before{animation:vn-signal .65s ease-in-out infinite alternate}
+#field .slot.vn-strike :is(.st-stack,.st-lamp,.bdg){visibility:hidden}
+#field .slot.vn-strike.ultr::after{display:none}
+@keyframes vn-signal{to{border-color:#fffcb6;box-shadow:inset 0 0 0 3px #7c170e,inset 0 0 27px #ff4e2c,0 0 0 3px #7c170e}}
+@media(prefers-reduced-motion:reduce){#field .slot.vn-strike::before{animation:none}}

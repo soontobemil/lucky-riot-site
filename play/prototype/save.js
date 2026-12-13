@@ -225,6 +225,25 @@
   SAVE.PASS = PASS;
   PASS.free = k => k % 5 === 0 ? {box: 1} : {chips: 20 + 10 * Math.ceil(k / 10)};
   PASS.goldR = k => k === 30 ? {box: 10} : k % 5 === 0 ? {box: 1} : {chips: 60 + 20 * Math.ceil(k / 10)};
+  // 조합은 전투를 마친 뒤에만 저장한다. 1은 발견, 2는 보상 수령.
+  SAVE.COMBO_REWARD=30;
+  SAVE.comboStatus=id=>d.combos?.[id] || 0;
+  SAVE.recordCombos=ids=>{
+    if(TEST) return;
+    let changed=false;
+    for(const id of ids){
+      if(SAVE.comboStatus(id)) continue;
+      (d.combos ||= {})[id]=1; changed=true;
+    }
+    if(changed) write();
+  };
+  SAVE.claimCombo=id=>{
+    if(TEST || SAVE.comboStatus(id)!==1) return 0;
+    d.combos[id]=2;
+    d.chips+=SAVE.COMBO_REWARD;
+    write();
+    return SAVE.COMBO_REWARD;
+  };
   SAVE.batch = fn => { hold++; try { return fn(); } finally { if (--hold === 0 && dirty){ dirty = false; write(); } } };
   SAVE.takePassBack = () => { if (TEST) return 0; rollPass(); const b = d.passBack || 0; if (b){ d.passBack = 0; write(); } return b; };   // 지난 시즌 보상을 칩으로 넣은 양 (한 번만 알려 주고 지운다)
   SAVE.boost = () => { rollPass(); return d.pass.gold ? 2 : 1; };   // 골드 패스 혜택: 판에서 얻는 칩·경험치 배수

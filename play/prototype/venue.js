@@ -22,7 +22,136 @@ const Venue = (() => {
     if(card>=0) slotEls[card].classList.remove("vn-card");
     card=-1;
   }
+  // 강한 칸은 영웅을 옮겨도 바닥에 남는다. 피해 배율과 표시가 같은 상태를 읽는다.
+  const boardPower=new Array(18).fill(0), active=[];
+  function refresh(){
+    for(const slot of active){
+      const busy=!!slots[slot.i];
+      if(busy===slot.busy) continue;
+      slot.busy=busy;
+      slot.tile.classList.toggle("vn-busy",busy);
+    }
+  }
+  const boost=i=>1+(boardPower[i]||0)/100;
+  const tileTag=i=>L("특수 칸","Tile")+" +"+boardPower[i]+"%";
+  const circuit=[0,1,2,3,4,5,11,17,16,15,14,13,12,6];
+  function terrain(i){
+    boardPower.fill(0); active.length=0;
+    const corner=[0,5,17,12][i%4];
+    if (!run.training){
+      switch(FLOOR_N){
+        case 1: boardPower[11]=12; break;
+        case 2: boardPower[[1,16][Math.floor(i/3)%2]]=14; break;
+        case 3: boardPower[[2,11,15,6][i%4]]=10; break;
+        case 4: boardPower[WAVES[i]?.kind==="boss"?0:corner]=15; break;
+        case 5: boardPower[8]=boardPower[9]=18; break;
+        case 6: boardPower[i%2?5:0]=boardPower[i%2?12:17]=10; break;
+      }
+    }
+    const tiles=$("board").children;
+    boardPower.forEach((value,k)=>{
+      const tile=tiles[k];
+      if(value){ tile.dataset.vn="+"+value+"%"; active.push({tile,i:k}); }
+      else { delete tile.dataset.vn; tile.classList.remove("vn-busy"); }
+    });
+    refresh();
+  }
+  function tileHint(){
+    switch(FLOOR_N){
+      case 1: return L("빛나는 칸에 배치하면 피해 +12%","Move onto the lit tile for +12% DMG");
+      case 2: return L("3파도마다 빛나는 칸 이동 · 피해 +14%","Lit tile moves every 3 waves · +14% DMG");
+      case 3: return L("황금 구간 옆 빛나는 칸 · 피해 +10%","Lit tile beside gold lane · +10% DMG");
+      case 4: return L("이번 입구 옆 칸 · 피해 +15%","Tile by the active gate · +15% DMG");
+      case 5: return L("중앙 두 칸 · 장거리 영웅 추천 · 피해 +18%","Center tiles · +18% DMG for any hero");
+      case 6: return L("매 파도 대각선 두 칸 교대 · 피해 +10%","Lit corners alternate · +10% DMG");
+    }
+  }
+  // 최종 보스의 기존 분노 전환 뒤에만 발동한다. 악마 모드의 분열은 같은 시간표를 쓴다.
+  let phase=null;
+  function unmark(i){
+    slotEls[i].classList.remove("vn-card","vn-strike");
+    delete slotEls[i].dataset.sec;
+  }
+  function clearPhase(){
+    if(!phase) return;
+    phase.marks.forEach(m=>unmark(m.i));
+    phase=null;
+    $("arena").classList.remove("vn-rage");
+    $("ebar").classList.remove("vn-rage");
+  }
+  function phaseHint(){
+    if(!phase?.marks.length) return false;
+    const title=L("2단계","PHASE II"), text=L("빨간 칸의 영웅을 옮기세요","Drag heroes off red tiles");
+    const el=$("info"), html=`<span class="lr-alert lr-cast urgent"><b>${title}</b>${text}<i>${phase.sec}${L("초","s")}</i></span>`;
+    if(el.innerHTML!==html) el.innerHTML=html;
+    return true;
+  }
+  function markAttack(){
+    const cells=slots.map((s,i)=>s && !slotEls[i].classList.contains("target") && s.units.some(u=>!u.hidden) ? i : -1).filter(i=>i>=0);
+    if(!cells.length){phase.next=phase.clock+.5; return;}
+    // 오락실은 한 무리, 카드와 룰렛은 가로와 둘레, 주사위는 대각선, 금고는 중앙, 펜트하우스는 양 끝.
+    const origin=cells[phase.turn%cells.length];
+    const priority=i=>{
+      const x=i%6,y=Math.floor(i/6), dx=Math.abs(x-origin%6),dy=Math.abs(y-Math.floor(origin/6));
+      switch(FLOOR_N){
+        case 2: return dy*10+dx;
+        case 3: return circuit.includes(i) ? (circuit.indexOf(i)+14-circuit.indexOf(origin))%14 : 20;
+        case 4: return Math.abs(dx-dy)*10-dy;
+        case 5: return Math.abs(x-2.5)+Math.abs(y-1);
+        case 6: return -(dx+dy);
+        default: return 0;
+      }
+    };
+    const pair=MODE.id!=="easy" && FLOOR_N!==1 && cells.length>2;
+    const others=cells.filter(i=>i!==origin).sort((a,b)=>priority(a)-priority(b));
+    phase.turn++;
+    phase.deadline=phase.clock+(MODE.id==="easy"?4:3);
+    phase.sec=0;
+    phase.marks=(pair?[origin,others[0]]:[origin]).map(i=>{
+      slotEls[i].classList.add("vn-card","vn-strike");
+      return {i,s:slots[i]};
+    });
+    SFX.alert(); UI.hap("light");
+  }
+  function phaseTick(w){
+    if(!boss || w.wave%20 || run.training) return;
+    if(!phase){
+      if(!boss.rage) return;
+      phase={clock:0,last:waveT,next:1.8,marks:[],turn:0};
+      $("arena").classList.add("vn-rage");
+      $("ebar").classList.add("vn-rage");
+    }
+    // 2배속에서도 최소 3초의 실제 이동 시간을 보장한다. 일시 정지 중에는 waveT가 멈춘다.
+    phase.clock+=Math.max(0,waveT-phase.last)/SPEED;
+    phase.last=waveT;
+    if(!phase.marks.length && phase.clock>=phase.next && bossT>SPEED*(MODE.id==="easy"?4:3)) markAttack();
+    if(!phase.marks.length) return;
+    const sec=Math.ceil(phase.deadline-phase.clock);
+    if(sec!==phase.sec){
+      phase.sec=sec;
+      if(sec>0) phase.marks.forEach(m=>slotEls[m.i].dataset.sec=sec);
+      if(sec>0) drawInfo();
+    }
+    for(let j=phase.marks.length-1;j>=0;j--){
+      const {i,s}=phase.marks[j], moved=slots[i]!==s;
+      if(!moved && sec>0) continue;
+      unmark(i); phase.marks.splice(j,1);
+      const p=gpos(slotEls[i]);
+      if(moved) FX.label(lx(p.x),p.y,L("회피!","DODGED!"),"info");
+      else {
+        const stun=DEVIL?2:1;
+        s.stunUntil=Math.max(s.stunUntil||0,GT+stun);
+        FX.label(lx(p.x),p.y,L(stun+"초 정지","Stun "+stun+"s"),"warn");
+        FX.ring(p.x,p.y,55,"#ff705d");
+      }
+    }
+    if(!phase.marks.length){
+      phase.next=phase.clock+(DEVIL?4:6);
+      drawInfo();
+    }
+  }
   function wave(i,w){
+    clearPhase(); terrain(i);
     clearCard(); dealt=false; count=0; gold=null;
     const corners=[0,PW,PW+PH,2*PW+PH,LEN], side=i%4;
     const dice=FLOOR_N===4 && w.kind!=="boss";
@@ -30,8 +159,11 @@ const Venue = (() => {
     sign($("gate"),gate,dir);
     $("vn-other").hidden=FLOOR_N!==6 || w.kind==="boss";
     if(!$("vn-other").hidden) sign($("vn-other"),PW+PH,-1);
+    document.querySelectorAll("#vn-border .vn-pin").forEach((pin,k)=>{
+      pin.style.display=corners[k]===gate || (k===2 && !$("vn-other").hidden) ? "none" : "";
+    });
     if(FLOOR_N===3){
-      const a=corners[side], b=corners[side+1], p=pathPt(a), q=pathPt(b);
+      const a=corners[side], b=corners[side+1], p=pathPt(a+(side===0?50:0)), q=pathPt(b-(side===3?50:0));
       gold=[a,b];
       $("vn-gold").setAttribute("d",`M${p.x-12} ${p.y-96}L${q.x-12} ${q.y-96}`);
     }
@@ -53,7 +185,9 @@ const Venue = (() => {
     FX.sparkle(p.x,p.y,4);
   }
   function tick(w){
-    if(FLOOR_N!==2 || w.kind==="boss" || w.wave%3 || waveT<3) return;
+    refresh();
+    if(w.kind==="boss"){phaseTick(w);return;}
+    if(FLOOR_N!==2 || w.wave%3 || waveT<3) return;
     if(!dealt && waveT<6){
       const used=slots.map((s,i)=>s?i:-1).filter(i=>i>=0);
       dealt=true; if(!used.length) return;
@@ -70,8 +204,11 @@ const Venue = (() => {
   }
   function hint(show){
     if(card>=0) { show(L("카드","CARD"),L("빨간 칸을 비우세요 · 정지 2초","Clear the red tile · 2s stun"),true); return true; }
+    if(!run.training && !run.lesson && waveT<3.8 && (waveI===1 || (FLOOR_N===1 && !waveI) || (FLOOR_N===2 && waveI>0 && !(waveI%3)))){
+      show(FTAG(FLOOR_N),tileHint()); return true;
+    }
     if(FLOOR_N===1 || waveT>4 || (waveI>0 && ![3,4].includes(FLOOR_N))) return false;
     show(FTAG(FLOOR_N),rule(FLOOR_N)); return true;
   }
-  return {entry:()=>({gate,dir}),rule,at,delta,wave,spawn,bonus,crack,tick,hint};
+  return {entry:()=>({gate,dir}),rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase};
 })();

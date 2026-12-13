@@ -75,16 +75,51 @@ window.SCENERY = (n, devil) => {
     return `<circle cx="355" cy="53" r="36" fill="${gold}"/><circle cx="371" cy="42" r="31" fill="${mid}"/>
        <g class="sc-bob" stroke="${lit}" stroke-width="4" stroke-linecap="round"><path d="M186 25H309M265 34H342M420 26H506"/></g>${blocks}${drape}`;
   }
-  const rooms=[arcade,cards,()=>drape+pair(wheel(148,103,64))+wheel(360,96,86),dice,vault,city];
-  const roomsD=[vault,cards,rooms[2],dice,vault,city];
+  function boiler(){
+    const pipes=each(3,i=>`<g transform="translate(${28+44*i} 0)"><rect x="-13" y="-10" width="26" height="174" rx="10" fill="${lit}" stroke="${ink}" stroke-width="6"/>
+      <path d="M-5 0V142" stroke="${gold}" stroke-width="4" opacity=".6"/>
+      <rect x="-18" y="${16+27*i}" width="36" height="13" rx="5" fill="${mid}" stroke="${ink}" stroke-width="5"/></g>`);
+    return pair(pipes+gear(199,91,54,22)+lamp(253,10))+
+      `<g transform="translate(360 80)" stroke="${ink}" stroke-width="6">
+      <circle r="78" fill="${mid}"/><circle r="65" fill="${gold}"/>
+      ${each(9,i=>`<path transform="rotate(${-100+i*25})" d="M0 -59V-45"/>`)}
+      <g class="sc-sway"><path fill="${lit}" d="M-7 7L40 -38L7 9Z"/><circle r="9"/></g></g>`;
+  }
+  const rooms=[devil?boiler:arcade,cards,()=>drape+pair(wheel(148,103,64))+wheel(360,96,86),dice,vault,city];
+
   el.innerHTML=`<svg viewBox="0 0 720 140" preserveAspectRatio="none">
     <defs><linearGradient id="sc-sky" x2="0" y2="1"><stop stop-color="${ink}"/><stop offset=".53" stop-color="${mid}"/><stop offset="1" stop-color="${lit}"/></linearGradient></defs>
     <path fill="url(#sc-sky)" d="M0 0H720V140H0Z"/>
     ${each(21,i=>star(9+i*34,10+(i*37)%92,.6))}
-    ${(devil?roomsD:rooms)[n-1]()}
+    ${rooms[n-1]()}
     ${devil?each(20,i=>`<path d="M${i*37-7} 146q-9 -23 0 -49q-1 16 15 21q-4 -22 3 -${30+i%3*15}q4 21 23 60" fill="${lit}"/>`):""}
     <g class="sc-light">${each(8,i=>star(24+i*96,33+i%3*18,1))}</g>
     <path d="M0 135H720" stroke="${ink}" stroke-width="15"/>
     ${dots(12,133,36,20)}</svg>`;
   document.getElementById("result").after(el);
+  // 길 모서리와 받침의 장식은 한 번만 그린다. 적이 다니는 점선과 판은 비워 둔다.
+  const arena=document.getElementById("arena");
+  arena.dataset.room=n;
+  const emblem=[
+    '<path d="M0 -15L4 -5L15 -4L7 3L9 14L0 8L-9 14L-7 3L-15 -4L-4 -5Z"/>',
+    '<path d="M0 -16C-5 -9 -19 1 -11 8Q-6 12 -2 6L-5 14H5L2 6Q6 12 11 8C19 1 5 -9 0 -16Z"/>',
+    '<path d="M0 -15L12 0L0 15L-12 0Z"/><path fill="none" d="M0 -7L5 0L0 7L-5 0Z"/>',
+    '<rect x="-12" y="-12" width="24" height="24" rx="4"/><g fill="'+ink+'" stroke="none"><circle r="3"/><circle cx="-6" cy="6" r="3"/><circle cx="6" cy="-6" r="3"/></g>',
+    '<circle r="13"/><path fill="'+ink+'" d="M-3 1A5 5 0 1 1 3 1L5 8H-5Z"/>',
+    '<path d="M-13 5L-16 -9L-6 -3L0 -15L6 -3L16 -9L13 5ZM-12 9H12V13H-12Z"/>'
+  ][n-1];
+  const inset=(x,y)=>`<g class="vn-pin" transform="translate(${x} ${y})" stroke-linejoin="round"><circle r="21" fill="${ink}" stroke="${gold}" stroke-width="2"/>
+    <circle r="16" fill="${mid}" stroke="${lit}" stroke-width="2"/><g fill="${gold}" stroke="${ink}" stroke-width="1.5">${emblem}</g></g>`;
+  const band=(x,y,length,a)=>`<g transform="translate(${x} ${y}) rotate(${a})" fill="${gold}" stroke="${gold}" stroke-width="2">
+    <rect x="0" y="-6" width="${length}" height="12" rx="6" fill="${ink}"/>
+    <path d="M15 0H${length/2-47}M${length/2+47} 0H${length-15}" opacity=".65"/>
+    ${each(5,i=>`<circle cx="${length/2-32+i*16}" r="2.7"/>`)}
+    <path d="M6 0L13 -4L20 0L13 4ZM${length-6} 0l-7 -4l-7 4l7 4Z" stroke="none"/></g>`;
+  document.getElementById("path").insertAdjacentHTML("afterend",`<svg id="vn-border" aria-hidden="true" viewBox="0 0 684 604">
+    ${band(64,8,556,0)}${band(64,596,556,0)}${band(8,64,476,90)}${band(676,64,476,90)}
+    ${inset(24,24)}${inset(660,24)}${inset(660,580)}${inset(24,580)}
+  </svg>`);
+  // 각 층의 문장과 빛나는 칸에 동일한 도안을 사용한다.
+  const glyph=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 -18 36 36" fill="#d4ffdc" stroke="#133d44" stroke-width="1.8" stroke-linejoin="round">${emblem}</svg>`;
+  arena.style.setProperty("--vn-glyph",'url("data:image/svg+xml,'+encodeURIComponent(glyph)+'")');
 };

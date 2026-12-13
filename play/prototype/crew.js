@@ -386,7 +386,7 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   function draw(){
     const own = SYM.filter(s => SAVE.owns(s.id)).length;
     SC.head(L("크루", "Crew"), UI.cur({n: SAVE.chips}));
-    list.innerHTML = lineup()
+    list.innerHTML = lineup()+Combos.shelf()
       + RAR.map((g, r) => { const gs = SYM.filter(s => GR(s) === r), set = SAVE.setOf(gs[0].id), pc = Math.round(SAVE.SET * 100);
         const st = set ? L(`세트 보너스 +${pc}%`, `Set bonus +${pc}%`) : L(`다 모으면 피해 +${pc}%`, `Own all: +${pc}% dmg`);
         return `<div class="u-sec r${r}" id="cwsec_${r}" style="--cc:${UI.RC[r]}">${UI.tag(L(g.ko, g.en), UI.RC[r], "lg")}<span class="cnt">${gs.filter(s => SAVE.owns(s.id)).length}/${gs.length}</span><span class="cw-set${set ? " on" : ""}${UI.kf(st)}">${st}</span></div><div class="row">${gs.map((s, i) => card(s, i + r)).join("")}</div>`; }).join("");
@@ -394,8 +394,9 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   const redraw = () => { const y = list.scrollTop; draw(); list.scrollTop = y; };
   // 홈 위쪽 칩 숫자와 CREW 단추의 배지(지금 올릴 수 있는 영웅 수)
   function home(){
+    Combos.applyCostume();
     const n = document.getElementById("chipsN"); if (n) n.textContent = fmt(SAVE.chips);
-    const b = document.getElementById("crewBadge"), k = SYM.filter(canAny).length;
+    const b = document.getElementById("crewBadge"), k = SYM.filter(canAny).length+Combos.pending();
     if (b){ b.textContent = k; b.style.display = k ? "" : "none"; }
     window.EXTRA?.badges(); window.ACH?.home(); window.PROFILE?.home(); window.FLOORS?.home(); window.CHIPS?.home(); window.PASS?.home();
     const sb = document.getElementById("shopBadge"); if (sb) sb.style.display = SAVE.firstBoxReady() || SAVE.pity().left <= 1 ? "" : "none";   // 공짜 첫 상자나 다음 상자 레전더리 확정일 때만 ! (늘 떠 있으면 아무도 안 본다)
@@ -406,7 +407,16 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
       p.animate([{transform: "translate(0,0) scale(1)"}, {transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.3)`, opacity: 0}], {duration: 600, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards"});
       setTimeout(() => p.remove(), 650); }
   }
-  list.addEventListener("click", e => { const tm = e.target.closest("[data-tm]"); if (tm) return quickTeam(tm.dataset.tm);
+  list.addEventListener("click", e => {
+    const combo=e.target.closest("[data-cxm]");
+    if(combo){
+      const opening=combo.getAttribute("aria-expanded")==="false";
+      Combos.handle(combo);
+      redraw();
+      if(opening) list.scrollTop=list.querySelector(".cxm-shelf").offsetTop-24;
+      return;
+    }
+    const tm = e.target.closest("[data-tm]"); if (tm) return quickTeam(tm.dataset.tm);
     const em = e.target.closest("[data-empty]"); if (em){ document.getElementById("cwsec_" + em.dataset.empty)?.scrollIntoView({behavior: "smooth", block: "start"}); UI.toast(L("넣을 영웅의 '+ 출전'을 누르세요", "Tap '+ ADD' on a hero to put it in")); return; }
     const dk = e.target.closest(".cw-deck [data-hero]"); if (dk) return chipOpen(dk.dataset.hero);
     const c = e.target.closest("[data-hero]"); if (c){ window.SND?.tone(620, .05, "triangle", .1); openHero(c.dataset.hero); } });
