@@ -201,7 +201,7 @@
   // 홈 위쪽 프로필: 영웅 얼굴 · 레벨 · 경험치 고리
   function home(){
     const x = SAVE.xp, img = document.getElementById("avImg"); if (!img) return;
-    img.src = ART(SAVE.pref("av")); document.getElementById("pLv").textContent = x.lv;
+    if(!document.body.classList.contains("lr-debut")) img.src = ART(SAVE.pref("av")); document.getElementById("pLv").textContent = x.lv;
     document.getElementById("avatar").style.setProperty("--xp", Math.round(x.have / x.need * 100));   // 아바타 둘레 경험치 고리
   }
   const open = () => { draw(); S.open(); };

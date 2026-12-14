@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="ko"><head><script>window.__DEVBUILD = false; window.__WEB = true;</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><script src="viewport.js"></script>
+<html lang="ko"><head><script>window.__DEVBUILD = false; window.__WEB = true;</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><style>html{background:#241014}</style><script src="viewport.js"></script>
+<script src="marquee.js"></script>
 <title>Lucky Riot</title>
 <!-- 홈 화면에 추가하면 주소창 없이 앱처럼 열린다 -->
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Lucky Riot"><meta name="theme-color" content="#1b1512">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Lucky Riot"><meta name="theme-color" content="#4b131b">
 <link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.json">
 <link href="fonts/fonts.css" rel="stylesheet">
 <script src="data.js"></script>
@@ -16,10 +17,10 @@
 <script src="fx.js"></script>
 <script src="entrance.js"></script>
 <script src="sfxplay.js"></script>
-<script src="bosscore.js" defer></script>
+
 <script src="voices.js"></script>
-<script src="cues.js" defer></script>
-<script src="sfx.js" defer></script>
+
+
 <script src="rig.js"></script>
 <script src="victory.js"></script>
 <script src="recap.js"></script>
@@ -40,6 +41,9 @@
 <script src="bosscast.js"></script>
 <script src="caststage.js"></script>
 <script src="preload.js"></script>
+<script>
+if(!new URLSearchParams(location.search).has("learn")) ["sfx","cues","bosscore"].forEach(PRE.audioPack);
+</script>
 <style>
 :root{--ink:#1d1712;--cream:#fbf4e4;--paper:#efe3cc;--paper2:#e4d3b3;--gold:#e0a83c;--gold-lt:#f6d27c;--brick:#b03d2c;--brick-dk:#7e2a20;--felt:#4b7a52;--felt-dk:#335a3a;--wine:#4a1c1c;--blue:#2e5a8a}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -888,7 +892,7 @@ html:not([lang=en]) .slot.ultr::after{content:"탭!";font-family:Jua,sans-serif}
 .enemy.stun::after{font-size:20px;top:-32px}
 /* 전투 정보는 판 밖에. 영웅 사이 선과 판 위 배지는 터치를 받지 않는다. */
 .lr-learn #overlay.start :is(.fsign,.brief,.obtns){display:none!important}
-.lr-learn #overlay.start::after{content:attr(data-wait);font:36px Jua;color:var(--cream)}
+
 #betBtn::after{inset:-17px -4px -23px}
 #oddsBtn::after{inset:-39px -12px -14px}
 #floorName{opacity:.5}
@@ -964,7 +968,8 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 <link href="recap.css" rel="stylesheet">
 <link href="gift.css" rel="stylesheet">
 <link href="lever.css" rel="stylesheet">
-<link href="entrance.css" rel="stylesheet"></head><body>
+<link href="entrance.css" rel="stylesheet"><link rel="stylesheet" href="house.css">
+</head><body>
 <div id="safe"></div>
 <!-- 전투 그림 아이콘: 토큰 · 강화 · 부적 11개 · 멈춤 창 (모두 먹선 + 칠, 이모지 대신) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -997,7 +1002,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 </defs></svg>
 <div id="wrap"><div id="game">
   <div id="top">
-    <div class="pill"><img class="emb" src="../mockups/rubberhose/cut/em_easy_1.png" alt="Easy"><span class="k b-ko" data-en="WAVE">파도</span><span class="sh" id="wave">1/20</span><i class="wt" id="waveT"></i></div>
+    <div class="pill"><img class="emb" src="art/reels/em_easy_1.webp" alt="Easy"><span class="k b-ko" data-en="WAVE">파도</span><span class="sh" id="wave">1/20</span><i class="wt" id="waveT"></i></div>
     <div class="pill" id="ebar">
       <img class="eic" id="ek" alt="">
       <div class="track"><u></u><i></i><b></b><span class="lr-boss-only sh" id="lr-boss-hp"></span></div>
@@ -1026,7 +1031,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
   <div id="banner"></div>
   <div id="pop"></div>
 
-  <img id="lucky" src="../mockups/rubberhose/cut/lucky_C_1.png">
+  <img id="lucky" src="art/reels/lucky_C_1.webp">
   <div id="act"><div id="ultBtn"></div>
     <div id="mr-chain"><b id="mr-count"></b><span id="mr-clock"></span><span id="mr-next"></span><i id="mr-bar"></i></div>
     <div id="amBtn"><svg><use href="#ic-up"/></svg><div><span class="b-ko" data-en="MERGE ALL">모두 합치기</span><small id="mr-warning" hidden data-en="Synergy at risk">시너지 해제 주의</small></div><b id="amN"></b></div>
@@ -1051,8 +1056,8 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 
   <div class="modal" id="jp"><div class="rays"></div><div id="rain"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Jackpot!">잭팟!</span><small data-en="7 · 7 · 7 &nbsp;Pick one!">7 · 7 · 7 &nbsp;하나를 고르세요</small></div>
     <div class="cards">
-      <div class="prize big atk" id="chBlast"><span class="rib b-ko" data-en="BLAST">폭발</span><div class="art"><img src="../mockups/rubberhose/cut_s/rh_seven_3.png" alt=""></div><b data-en="Big Bang">한 방 터뜨리기</b><span data-en="Huge damage to<br>every enemy on board">지금 판 위 모든 적에게<br>큰 피해</span></div>
-      <div class="prize big epic" id="chPull"><span class="rib b-ko" data-en="EPIC+">에픽+</span><div class="art"><img src="../mockups/rubberhose/cut_s/hero_crown_1.png" alt=""></div><b data-en="Summon Epic+">에픽 이상 소환</b><span id="jpOdds"></span></div>
+      <div class="prize big atk" id="chBlast"><span class="rib b-ko" data-en="BLAST">폭발</span><div class="art"><img src="art/reels/rh_seven_3.webp" alt=""></div><b data-en="Big Bang">한 방 터뜨리기</b><span data-en="Huge damage to<br>every enemy on board">지금 판 위 모든 적에게<br>큰 피해</span></div>
+      <div class="prize big epic" id="chPull"><span class="rib b-ko" data-en="EPIC+">에픽+</span><div class="art"><img src="art/reels/hero_crown_1.webp" alt=""></div><b data-en="Summon Epic+">에픽 이상 소환</b><span id="jpOdds"></span></div>
     </div>
   </div>
   <div class="modal" id="charm"><div class="rays"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Lucky Charm!">행운 부적!</span><small data-en="Pick one · lasts the whole run">하나 골라요 · 이번 판 끝까지 효과</small></div><div id="st-paths" hidden><button type="button" class="b-ko" data-path="0"></button><button type="button" class="b-ko" data-path="1"></button><button type="button" class="b-ko" data-path="2"></button></div><div class="cards" id="charmCards"></div><div id="st-terms" class="b-ko"></div></div>
@@ -1143,19 +1148,25 @@ const RIDX = Object.fromEntries(RAR.map((r, i) => [r.id, i])), byId = Object.fro
 const IMG = PRE.small, ART = id => IMG(byId[id].art);
 RIG.small = true;
 const ARTBIG = id => "../mockups/rubberhose/" + byId[id].art;   // 레전더리 컷인처럼 크게 보일 땐 원본
-// 시작 카드에 있는 동안 전투에 나올 그림·음악을 전부 받아서 풀어 둔다 (preload.js). 다 될 때까지 START 는 막대가 차오르며 기다린다
+// 첫 안내는 첫 소환에 쓰는 그림만 기다리고 나머지 전투는 입장 확인 중에 그림을 준비한다.
 const LESSON = QS.has("learn") && (QS.get("learn")==="practice" || !SAVE.battle()) && !SPECIAL && !TEST_HASH && MODE.id === "easy" && FLOOR_N === 1;
 const REHEARSAL = LESSON && (QS.get("learn") === "practice" || (!SAVE.tutOn() && !SAVE.firstPending()));   // 설정에서 안내만 다시 볼 때는 티켓, 보상, 진행 기록이 없는 별도 연습
 if (LESSON){
   document.body.classList.add("lr-learn");
-  document.getElementById("overlay").dataset.wait = L("첫 무대 준비 중", "Setting the stage");
+  window.Marquee?.label(L("첫 파도 준비 중","Preparing wave one"));
 }
 let READY = /bot|test|view/.test(TEST_HASH);
 const BGMPICK = SAVE.pref("bgm") || "";
 let musicOn = (() => { try { return localStorage.getItem("rr_music") !== "off"; } catch (e) { return true; } })();
 const SCORE = DEVIL ? ["lr_velvet", "lr_velvet"] : FLOOR_N % 2 ? ["lr_clover","lr_velvet"] : ["lr_velvet","lr_clover"];
 const MID_BOSS = FLOOR.boss === "dealer" ? "b07" : "dealer";
-const PRELOAD = PRE.load([...PRE.battle(DATA, READY || !musicOn ? [] : [`music/${BGMPICK || SCORE[0]}.m4a`], DEVIL), ...[MID_BOSS,FLOOR.boss].map(BossMotion.sheet)], k => { const b = document.getElementById("start"); if (b) b.style.setProperty("--ld", Math.round(k * 100) + "%"); })
+const laterArt = [...PRE.battle(DATA, [], DEVIL), ...[MID_BOSS,FLOOR.boss].map(BossMotion.sheet)];
+if(!LESSON && QS.has("learn")) ["sfx","cues","bosscore"].forEach(PRE.audioPack);
+const PRELOAD = PRE.load(LESSON ? PRE.lesson(DATA) : laterArt, k => {
+  const b = document.getElementById("start");
+  if(b) b.style.setProperty("--ld",Math.round(k * 100) + "%");
+  if(LESSON) window.Marquee?.progress(k);
+})
   .then(() => { READY = true; document.getElementById("start")?.classList.remove("ld"); });
 const RBG = r => RAR[r].color === "rainbow" ? "linear-gradient(90deg,#e0574a,#e0a83c,#7ab55c,#4f8fd0,#8a5cc8)" : RAR[r].color;
 const RGLOW = r => RAR[r].color === "rainbow" ? "#f6d27c" : RAR[r].color;
@@ -1962,7 +1973,15 @@ function music(kind){ stopStinger(); track = kind; if (NOMUSIC) return; const sr
   if (!src || !musicOn || document.hidden){ bgm.pause(); return; }
   if (!isSrc(cur(), src)){ if (isSrc(nxt(), src)) deck = 1 - deck; else { cur().src = src; seekIntro(cur(), src); } }   // 미리 받아 둔 곡이면 그 덱으로 바꿔 탄다
   nxt().pause(); const p = cur(); p.loop = kind !== "battle" || ONE; p.volume = duck ? .1 : kind === "win" ? .19 : kind === "boss" ? .26 : .3; p.play().catch(() => {});
-  if (kind === "battle" && !ONE){ const n = nxt(), after = BGM.battle[(bi + 1) % 2]; if (!isSrc(n, after)){ n.src = after; n.load(); } else { try { n.currentTime = 0; } catch (e) {} } } }   // 다시 쓰는 덱은 처음으로 되감기
+  if (kind === "battle" && !ONE){
+    const n = nxt(), after = BGM.battle[(bi + 1) % 2];
+    const bufferNext=()=>{
+      if(track!=="battle" || !musicOn || n!==nxt()) return;
+      if(!isSrc(n, after)){ n.src = after; n.load(); } else { try { n.currentTime = 0; } catch (e) {} }
+    };
+    if(LESSON) setTimeout(bufferNext,15000); else bufferNext();
+  }
+}   // 다시 쓰는 덱은 처음으로 되감기
 // 홈이 떠날 때 적어 둔 홈 곡 위치(sound.js)에서 이어 튼다
 function seekIntro(a, src){ if (src !== BGM.intro) return; try { const m = JSON.parse(sessionStorage.getItem("rr_bgm") || "null"); if (!m || !src.endsWith(m.f)) return;
   const t = m.t + (Date.now() - m.at) / 1000; a.addEventListener("loadedmetadata", () => { try { a.currentTime = a.duration ? t % a.duration : t; } catch (e) {} }, {once: true}); } catch (e) {} }
@@ -2926,9 +2945,20 @@ function reset(tutorial = false, saved=null){
   if(saved){ WaveSave.restore(saved); return; }
   run.training = tutorial; crowd(); startWave(0); drawInfo();
 }
-if (LESSON) addEventListener("pointerdown", () => {
-  if (running && track && musicOn && !stingTimer && cur().paused) cur().play().catch(() => {});
-}, {once: true});
+if (LESSON){
+  // 커튼이나 안내 창이 먼저 눌려도 실제 연습 입력에서 재생을 다시 시도한다.
+  const removeUnlock=()=>{
+    removeEventListener("pointerdown",unlockLesson,true);
+    removeEventListener("keydown",unlockLesson,true);
+  };
+  function unlockLesson(){
+    if(!running || !track || !musicOn || NOMUSIC || stingTimer || document.hidden) return;
+    if(!cur().paused){ removeUnlock(); return; }
+    cur().play().then(removeUnlock).catch(()=>{});
+  }
+  addEventListener("pointerdown",unlockLesson,true);
+  addEventListener("keydown",unlockLesson,true);
+}
 const press = el => { el.addEventListener("pointerdown", () => { audio(); el.classList.add("down"); SFX.ui_press(); buzz(8); }); ["pointerup", "pointerleave"].forEach(ev => el.addEventListener(ev, () => el.classList.remove("down"))); };
 press($("pull")); press($("start")); press($("upBtn")); press($("home")); press($("amBtn")); $("amBtn").addEventListener("pointerup", mergeAll); press($("betBtn")); $("betBtn").addEventListener("pointerup", nextBet); $("ultBtn").addEventListener("pointerup", () => { slotEls.forEach((el, i) => el.classList.contains("ultr") && tapUlt(i)); });
 $("luck").addEventListener("pointerup", () => { audio(); SFX.ui_press(); banner(L(`행운 ${luck}/${PULL.luck_max}`, `LUCK ${luck}/${PULL.luck_max}`), L(`꽝 +${bet * 2} · 두 칸 일치 +${bet * (has("horse") ? 2 : 1)}<br>가득 차면 다음 당기기는 에픽 이상 확정`, `Miss +${bet * 2} · two of a kind +${bet * (has("horse") ? 2 : 1)}<br>When full, the next pull is EPIC or better`), 3600); });   // 손가락을 뗄 때 (WKWebView 에서 click 이 글자 위 탭을 놓치는 일이 있었다)
@@ -2968,9 +2998,13 @@ $("start").addEventListener("click", () => { if (!$("overlay").classList.contain
   if(tut) window.TUT?.start?.();
 });
 // 홈에서 무료 연습을 선택했을 때만 시작 카드를 건너뛴다. 유료 입장은 항상 직접 확인한다.
+if (!LESSON) window.Marquee?.dismiss();
 if (LESSON) addEventListener("DOMContentLoaded", async () => {
   await PRELOAD;
   document.body.classList.remove("lr-learn");
+  window.Marquee?.open();
+  PRE.audioPack("sfx"); PRE.load(["art/move-chip_blue.webp"]);
+  setTimeout(()=>{ PRE.audioPack("cues"); PRE.audioPack("bosscore"); PRE.load(laterArt,null,2); },2200);
   if (overlayMode === "start" && $("overlay").classList.contains("on")) $("start").click();
 });
 // 짧은 규칙 칸: [그림, 동사, 한국어, 영어]. 시작 카드와 멈춤 창이 같이 쓴다
@@ -2992,7 +3026,7 @@ $("pHow").querySelector("span").innerHTML=L("길게 눌러 연속<br>떼면 정�
     <div class="goals"${SPECIAL ? ' style="flex-wrap:wrap;justify-content:center"' : ""}>${SPECIAL ? SPGOALS() : STAR_TX.map((t, i) => `<span class="${got[i] ? "got" : ""}"><i>★</i>${t}</span>`).join("")}</div>
     ${howHTML(["pull", "merge", "move", "danger"])}`; }
 if (DEVIL) $("dvFx").innerHTML = Array.from({length: 9}, (_, i) => `<i style="left:${4 + i * 11}%;--d:${5 + i * 7 % 4}s;--dl:${-i * 1.3}s;--dx:${(i % 2 ? 1 : -1) * (20 + i * 5)}px"></i>`).join("");   // 불티 9개
-document.querySelector("#top .pill .emb").src = `../mockups/rubberhose/cut/em_${MODE.id}_1.png`;
+document.querySelector("#top .pill .emb").src = `art/reels/em_${MODE.id}_1.webp`;
 // ===== 멈춤 창: 지금 판 (층·파도·적·별 시간·토큰·부적) + 짧은 규칙 + RESUME / HOME (확인 후 그만두기) =====
 function battleFeedback(host, state){
   if (!host.querySelector(".lr-feedback")) host.insertAdjacentHTML("beforeend", UI.feedback());
@@ -3001,7 +3035,7 @@ function battleFeedback(host, state){
 }
 function openPause(silent){ if (!running || $("pause").classList.contains("on")) return; if (!silent){ audio(); SFX.ui_press(); }
   stopLever(); running = false; closePop(); setDuck(true); const n = live().filter(e => !e.boss).length, left = STAR_T - run.time;
-  $("pRun").innerHTML = `<img src="../mockups/rubberhose/cut/em_${MODE.id}_1.png" alt=""><div><b class="b-ko">${DCH ? L("일일 도전 · ", "Daily · ") : ENDLESS ? L("무한 · ", "Endless · ") : ""}${FTAG(FLOOR_N)} ${L(FLOOR.ko, FLOOR.name)}</b><small class="b-ko">${L(MODE.ko + " · 파도 ", MODE.id.toUpperCase() + " · WAVE ")}${WAVES[waveI].wave}${WTOT()}</small></div>`;
+  $("pRun").innerHTML = `<img src="art/reels/em_${MODE.id}_1.webp" alt=""><div><b class="b-ko">${DCH ? L("일일 도전 · ", "Daily · ") : ENDLESS ? L("무한 · ", "Endless · ") : ""}${FTAG(FLOOR_N)} ${L(FLOOR.ko, FLOOR.name)}</b><small class="b-ko">${L(MODE.ko + " · 파도 ", MODE.id.toUpperCase() + " · WAVE ")}${WAVES[waveI].wave}${WTOT()}</small></div>`;
   $("pStats").innerHTML = `<div class="${n >= 45 ? "lost" : ""}"><span>${L("적 · 60이면 패배", "Foes · lose at 60")}</span><b>${n}<small>/60</small></b></div>
     <div><span>${L("시간", "Time")}</span><b>${mmssT(run.time)}</b></div>
     <div><span>${L("토큰", "Tokens")}</span><b><svg><use href="#tk"/></svg>${tokens}</b></div>`;
@@ -3074,7 +3108,7 @@ drawTok(true); drawCharms();
     $("bSub").textContent=L(`시작하면 기존 ${prev.wave}파도 기록을 덮어써요`,`Starting replaces your Wave ${prev.wave} save`);
   }
 }   // 시작 카드: START 위 티켓 1장 딱지 (처음 안내 판은 공짜)
-music("intro");   // 시작 카드에서는 홈 곡을 이어서 (앱은 바로 나고, 브라우저는 첫 터치 뒤)
+if(!LESSON) music("intro");   // 시작 카드에서는 홈 곡을 이어서 (앱은 바로 나고, 브라우저는 첫 터치 뒤)
 
 // ===== 확률 시험: battle.html#oddstest (돌리기 함수를 그대로 N번 불러 세어 본다) =====
 if (TEST_HASH === "#oddstest") (() => {

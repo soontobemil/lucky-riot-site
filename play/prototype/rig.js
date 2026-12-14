@@ -97,7 +97,7 @@ body.crowd .rig .lay:not(.flat){display:none}
     // 리그가 아직 없는 영웅(새 그림 전)은 통짜 그림 한 장: 몸만 숨쉬고 찌그러진다 (역할별 동작)
     const sym = DATA.symbols.symbols.find(x => x.id === id), base = opts.base || "../mockups/rubberhose/";
     const rig = DATA.rigs.rigs[id] || {art: sym.art, aspect: .85, parts: [], attack: {melee: "slam", archer: "shoot_L", mage: "beam_lean"}[sym.class] || "slam"};
-    const h = height, w = Math.round(height * rig.aspect), url = `url("${base}${window.RIG?.small ? rig.art.replace(/^cut\//, "cut_s/") : rig.art}")`;   // RIG.small: 전투는 작은 그림(cut_s, 320px)
+    const h = height, w = Math.round(height * rig.aspect), url = `url("${window.RIG?.small && window.PRE ? PRE.small(rig.art) : base+rig.art}")`;   // RIG.small: 전투는 작은 그림(cut_s, 320px)
     const el = document.createElement("div"); el.className = "rig"; el.style.width = w + "px"; el.style.height = h + "px";
     const fl = document.createElement("div"); fl.className = "fl"; el.appendChild(fl);
     const inn = document.createElement("div"); inn.className = "in"; inn.style.setProperty("--d", -Math.random() * 1.6 + "s"); fl.appendChild(inn);

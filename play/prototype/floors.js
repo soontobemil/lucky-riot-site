@@ -147,7 +147,7 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
   function home(){
     const {mode, floor} = SAVE.sel(), m = F.modes.find(x => x.id === mode), fl = FLS(mode)[floor - 1], got = SAVE.fl(mode, floor).s;
     const plaque = document.querySelector(".dock .mode");
-    if (plaque){ plaque.querySelector(".emb img").src = EMB(mode); const v = plaque.querySelector(".v"); v.textContent = (NAME[mode] || m.id).toUpperCase(); v.className = "v sh" + UI.kf(v.textContent);
+    if (plaque){ if(!document.body.classList.contains("lr-debut")) plaque.querySelector(".emb img").src = EMB(mode); const v = plaque.querySelector(".v"); v.textContent = (NAME[mode] || m.id).toUpperCase(); v.className = "v sh" + UI.kf(v.textContent);
       const f = plaque.querySelector(".f"); f.textContent = `${TAG(mode, floor)} · ${FN(fl)}`; f.className = "f fit" + UI.kf(f.textContent);   // 길면 ui.js 가 글자를 줄여 한 줄에 맞춘다
       plaque.querySelector(".ms").innerHTML = got.map(x => STAR(x)).join("");
       let db = plaque.querySelector(".fl-db"); if (!db){ db = document.createElement("span"); db.className = "badge fl-db"; db.textContent = "!"; plaque.appendChild(db); }
@@ -158,7 +158,7 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
     if (sub && last){
       const place=last.daily?L("일일","Daily"):last.endless?L("무한","Endless"):TAG(last.mode,last.floor);
       sub.textContent=L(`${place} · ${last.wave}파도 · 티켓 소모 없음`,`${place} · Wave ${last.wave} · No ticket`);
-    }else if (sub) sub.textContent = SAVE.tutOn() || SAVE.firstPending() ? L("첫 판은 티켓 없이 · 적 체력 감소", "First run · No ticket · Lower enemy HP") : `${TAG(mode, floor)} · ${FN(fl)}`;
+    }else if (sub) sub.textContent = SAVE.tutOn() || SAVE.firstPending() ? L("첫판은 무료예요", "Your first run is free") : `${TAG(mode, floor)} · ${FN(fl)}`;
     const sn = document.getElementById("starN"); if (sn){ sn.textContent = total(); const of = sn.nextElementSibling; if (of) of.textContent = "/" + SAVE.STARS_MAX; }
   }
   el.addEventListener("click", e => {

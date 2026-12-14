@@ -371,7 +371,7 @@ ${SHK.map(([a, d], i) => `@keyframes lbx-s${i}{0%,100%{transform:none}25%{transf
   // ----- 연출 막 -----
   const gx = document.createElement("div"); gx.className = "gx";
   gx.innerHTML = `<div class="stg"><div class="ctr"><div class="rw"><canvas class="lbx-sb"></canvas></div><div class="flr"></div><div class="floor"></div><div class="lbx-gl"></div><div class="beam"></div>
-      <div class="pod"></div><div class="bx"><img class="cl" src="${BOXIMG}" alt=""><img class="op" src="${BOXOPEN}" alt=""></div><div class="ring"></div></div>
+      <div class="pod"></div><div class="bx"><img class="cl" alt=""><img class="op" alt=""></div><div class="ring"></div></div>
       <div class="spot"></div><div class="hud"><b class="lvw"></b><div class="mtr"><div class="bl">${BL(10)}</div>${TEASE.map((c, r) => `<span class="lc${c === "rb" ? " lg" : ""}" style="--c:${RC[r]};--lg:${c === "rb" ? "#f6d27c" : c}"><i></i>${UI.tag(RN(r), RC[r])}</span>`).join("")}</div><span class="tap"></span></div></div>
     <div class="crt l"></div><div class="crt r"></div><div class="val"></div><div class="shade"></div>
     <div class="res"><div class="sum"></div><div class="grid"></div>${UI.btn({t: L("확인", "OK"), size: "l"})}<div class="tocrew" data-crew="1"></div></div>
@@ -431,6 +431,7 @@ ${SHK.map(([a, d], i) => `@keyframes lbx-s${i}{0%,100%{transform:none}25%{transf
     halt(); const best = Math.max(...out.map(o => o.r)); UI.log(`BOX run n=${out.length} best=${best}`);
     G = {out, back, best, k: 0, ph: "tease", q: [], man: out.length > 1};   // man: 10장은 늘 한 장씩 눌러 뒤집는다 (건너뛰기 = 바로 결과)
     $(".lbx-ph").classList.remove("on"); all.classList.remove("on");
+    if(!bimg.hasAttribute("src")){ bimg.src=BOXIMG; bx.querySelector(".op").src=BOXOPEN; }
     gx.className = "gx on"; at(260, () => el.classList.add("gxon"));   // 다 덮이면 밑 화면은 숨겨 일 줄이기
     res.classList.remove("on"); spl.classList.remove("on"); spl.onclick = null; sum.classList.remove("on"); ok.classList.remove("on"); $(".tocrew").classList.remove("on"); grid.innerHTML = "";
     skip.style.display = ""; const sk = L("건너뛰기 »", "SKIP »"); skip.className = "skip" + kf(sk); skip.textContent = sk;

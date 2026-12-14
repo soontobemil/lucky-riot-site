@@ -8,7 +8,7 @@
 #pull.lv-ready .lv-hint::before{transform:scaleX(1);transition:transform .42s linear}
 #pull.lv-holding .plate{border-color:#193823;box-shadow:0 7px 0 var(--ink),inset 0 0 0 4px #90f6ab;background:linear-gradient(90deg,#1a5039,#389361 46%,#114330);filter:none}
 #pull.lv-holding .lv-hint{color:#16311e;background:#adffbf}
-#pull.lv-holding .lv-hint svg,#pull.lv-holding .lv-hint span,#pull:not(.lv-holding) .lv-hint b,#pull.sure:not(.lv-holding) .lv-hint,#game:has(#tut.on) #pull .lv-hint{display:none}
+#pull.lv-holding .lv-hint svg,#pull.lv-holding .lv-hint span,#pull:not(.lv-holding) .lv-hint b,#pull.sure:not(.lv-holding) .lv-hint,#game.tt-practice #pull .lv-hint{display:none}
 #pull.lv-holding .lv-hint b{font-weight:400}
 #pull.lv-holding.sure .plate{gap:3px}
 #pull.lv-holding.sure .plate .pl{margin-top:0}
