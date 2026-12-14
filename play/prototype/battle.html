@@ -30,7 +30,7 @@
 <script src="evolution.js"></script>
 <script src="combos.js"></script>
 <link href="mob.css" rel="stylesheet"><script src="mob.js"></script>
-<script src="mobfoley.js"></script><script src="bossprops.js"></script><script src="bossmotion.js"></script>
+<script src="mobfoley.js"></script><script src="bossfoley.js"></script><script src="bossprops.js"></script><script src="bossmotion.js"></script>
 <script src="bosscast.js"></script>
 <script src="caststage.js"></script>
 <script src="preload.js"></script>
@@ -1144,7 +1144,10 @@ let AC = null, master = null, combat = null;
 function audio(){ if (!AC){ AC = new (window.AudioContext || window.webkitAudioContext)({latencyHint:"interactive"}); master = AC.createGain(); master.gain.value = SAVE.pref("sfx") === 0 ? 0 : 1.1;   // 효과음 크기 (예전 .5 → 1.1, 약 2배)
     const lim = AC.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = .003; lim.release.value = .2;   // 소리가 겹쳐도 찢어지지 않게 누름
     combat = AC.createGain(); combat.gain.value = .78; combat.connect(master);
-    if(master.gain.value && !FX.lite) MobFoley.warm(AC);
+    if(master.gain.value && !FX.lite){
+      MobFoley.warm(AC);
+      for(const id of [MID_BOSS,FLOOR.boss])window.BossFoley?.warm(AC,id);
+    }
     master.connect(lim); lim.connect(AC.destination); } if (AC.state === "suspended" && !document.hidden) AC.resume().catch(() => {}); window.SFXP?.init(AC, master); }   // 설정: 효과음 끔. 녹음 효과음(sfxplay.js)도 이때 푼다
 function tone(f, d, type = "square", v = .2, slide = 0, delay = 0){ if (!AC) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d);
@@ -1754,6 +1757,13 @@ let killHooks = [];
 let SRC = "";
 const credit = (src, a, en) => Tactics.credit(src, Math.min(a, Math.max(0,en.hp)), en);
 const dot = (en, a, src) => { a*=Venue.bonus(en); credit(src, a, en); en.hp -= a; };
+function bossSound(en,kind){
+  if(!AC || !master.gain.value || FX.lite)return;
+  const death=kind==="death";
+  if(!window.BossFoley?.play(AC,death ? master : combat,en.bid,kind)){
+    if(death) SFX.boom(); else SFX.hit();
+  }
+}
 function mobSound(en,kind){
   if(!AC || !master.gain.value || FX.lite)return;
   if(!MobFoley.play(AC,combat,en.mobId,kind,dense)){
@@ -1768,7 +1778,7 @@ function damage(en, dmg, kind = "", src = SRC){
   credit(src, dmg, en); en.hp -= dmg; hpBar(en);
   if (impact && en.hp>0){
     const strong=kind==="huge" || kind==="crit";
-    if(en.boss){ SFX.hit(); BossMotion.hit(en,strong); }
+    if(en.boss){ bossSound(en,"hit"); BossMotion.hit(en,strong); }
     else { mobSound(en,"hit"); Mob.recoil(en,strong,dense); }
     if (kind==="huge" && FX.juice && !FX.reduced){ FX.shake(game,9,260); hitstop(90); }
   }
@@ -1793,7 +1803,7 @@ function hpBar(en){
   if (p < 1) en.el.classList.add("dmg"); }
 function kill(en){
   if (en.dead) return; const p = epos(en); en.dead = true; run.kills = (run.kills || 0) + 1;
-  if(en.boss) SFX.chip_fall(); else mobSound(en,"death");
+  if(en.boss) bossSound(en,"death"); else mobSound(en,"death");
   addTokens(has("loot") ? Math.round(en.reward * 1.5) : en.reward,p,true);
   const duration=en.boss ? BossMotion.exit(en) : Mob.exit(en);
   if (FX.juice && !FX.reduced && !FX.lite){
@@ -1812,10 +1822,9 @@ function kill(en){
   if (en.boss) CastStage.forget(en);
   if (en.boss && en.tele) clearTarget(en);          // 경고 중에 쓰러지면 묶일 자리 표시도 지운다
   if (en.boss && en.split && !en.half) return splitBoss(en, p);                        // 악마 모드: 둘로 갈라진다
-  if (en.boss){ const other = live().find(e => e.boss); if (other){ boss = other; FX.ring(p.x,p.y,74,BOSS_COLOR[en.bid]); SFX.boom(); return; }   // 반쪽이 아직 남음
-    run.bosses++; boss = null; ebarMode(null); FX.ring(p.x,p.y,124,BOSS_COLOR[en.bid]); SFX.boom(); buzz(200); UI.hap("heavy");
+  if (en.boss){ const other = live().find(e => e.boss); if (other){ boss = other; FX.ring(p.x,p.y,74,BOSS_COLOR[en.bid]); return; }   // 반쪽이 아직 남음
+    run.bosses++; boss = null; ebarMode(null); FX.ring(p.x,p.y,124,BOSS_COLOR[en.bid]); buzz(200); UI.hap("heavy");
     const fin = WAVES[waveI].wave === WAVES.length; slowmo(fin ? 900 : 550, .3); if(!FX.reduced){ screenFlash("#fff", fin ? .28 : .18); punch(fin ? 1.04 : 1.02, 250); }   // 손맛: 느린 화면 + 번쩍 + 판이 통
-    [0, 1, 2].forEach(k => setTimeout(() => window.SFXP?.play("chips", .5, {rate: 1 + k * .1}), 250 + k * 170));
     if (fin){ finale = true; const rest = live();   // 마지막 보스: 남은 적이 하나씩 터지며 판이 비고, 그다음 승리 화면
       rest.forEach((e, k) => setTimeout(() => { if (e.dead) return; e.dead = true; mobSound(e,"death");
         setTimeout(()=>e.el.remove(),Mob.exit(e)); }, 500 + Math.min(k, 25) * 55));
@@ -2340,7 +2349,7 @@ function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#
     FX.label(p.x, labelY, L(`토큰 -${n}`, `-${n} tokens`), "warn"); }
 }
 // 악마 모드: 보스가 쓰러지면 체력 pct 짜리 반쪽 둘로 갈라진다. 둘 다 잡아야 끝 (보스 시간은 그대로 흐름)
-function splitBoss(en, p){ const pct = TWIST?.pct || .35; FX.ring(p.x,p.y,104,BOSS_COLOR[en.bid]); SFX.boom(); FX.shake(game, 10, 300); UI.hap("heavy"); banner(L("분열!", "SPLIT!"), L("보스가 둘로 갈라졌어요", "The boss split in two"));
+function splitBoss(en, p){ const pct = TWIST?.pct || .35; FX.ring(p.x,p.y,104,BOSS_COLOR[en.bid]); FX.shake(game, 10, 300); UI.hap("heavy"); banner(L("분열!", "SPLIT!"), L("보스가 둘로 갈라졌어요", "The boss split in two"));
   const halves = [-40, 40].map(o => { const h = makeEnemy("chip_red", {boss: true, hp: Math.round(en.max * pct), scale: 1.55, speed: .55, reward: 30, art: en.art, tint: en.tint, s: Math.max(0, en.s + o)});
     h.half = true; h.art = en.art; h.tint = en.tint; h.bid = en.bid; BossMotion.prepare(h); h.mech = en.mech; h.mT = (en.mech?.every || 6) * .8; h.split = true; h.rage = !!en.rage; if (h.rage){ const a = document.createElement("span"); a.className = "rg"; h.el.appendChild(a); } return h; });
   boss = halves[0]; }
