@@ -46,7 +46,8 @@
   if (WEB) addEventListener("storage", event=>{
     if(event.key!==KEY || storage!=="saved" || event.newValue===null) return;
     const next=parse(event.newValue);
-    if(next && (next.battle?.rev!==d.battle?.rev || next.runs!==d.runs || next.fbox!==d.fbox)){
+    if(next && (next.battle?.rev!==d.battle?.rev || next.runs!==d.runs || next.fbox!==d.fbox ||
+        (next.wk?.totalBoss||0)!==(d.wk?.totalBoss||0) || (next.wk?.bossPaid?.length||0)!==(d.wk?.bossPaid?.length||0))){
       stale=true;
       location.reload();
     }
@@ -368,7 +369,42 @@
     return Math.floor((Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) - Date.UTC(2026,10,30)) / (7 * 864e5));
   };
   const weekLeft = w => Math.max(0,new Date(2026,10,30 + 7*(w+1)).getTime() - NOW());   // 2026-11-30 은 월요일
-  const rollWk = () => { const w = weekIndex(); if (!d.wk || w > d.wk.w) d.wk = {w, pts: 0, wins: 0, runs: 0, top: 0, fast: 0, got: [], last: d.wk && d.wk.w === w - 1 ? d.wk.pts : 0}; };
+  // 보스 흥행전은 기존 주간 점수와 달리, 개인 누적 피해만 쓴다. 월요일에는 미수령분을 자동 정산한다.
+  const bounty=[[50000,75],[500000,150],[2000000,300]];
+  const rollWk = () => {
+    const w=weekIndex(), old=d.wk;
+    if(old && w<=old.w)return;
+    const bank=bounty.reduce((n,[goal,chips],i)=>n+((old?.totalBoss||0)>=goal && !old?.bossPaid?.includes(i)?chips:0),0);
+    d.wk={w,pts:0,wins:0,runs:0,top:0,fast:0,got:[],last:old?.w===w-1?old.pts:0,bank};
+    if(bank && !TEST){d.chips+=bank;write();}
+  };
+  SAVE.showdown=()=>{
+    rollWk();
+    const k=d.wk, total=k.totalBoss||0;
+    const goals=bounty.map(([n,chips],i)=>({i,n,chips,done:total>=n,got:!!k.bossPaid?.includes(i)}));
+    return {week:k.w,ends:weekLeft(k.w),floor:1+((k.w%6)+6)%6,total,goals,
+      best:k.bossBest||0,tries:k.bossTries||0,bank:k.bank||0,open:d.runs>0};
+  };
+  SAVE.scoreBoss=(value,week=null)=>{
+    if(TEST || !Number.isFinite(value) || value<0)return null;
+    const x=SAVE.showdown(), timed=week!=null, scored=Math.floor(value);
+    if(!x.open || (timed && week!==x.week))return null;
+    if(!Number.isSafeInteger(x.total+scored))return null;
+    d.wk.totalBoss=x.total+scored;
+    if(timed){
+      d.wk.bossBest=Math.max(x.best,scored);
+      d.wk.bossTries=x.tries+1;
+    }
+    write();
+    return {scored,prev:x.total,record:timed && scored>x.best,after:SAVE.showdown()};
+  };
+  SAVE.takeBoss=(week,i)=>{
+    if(TEST || !Number.isInteger(i))return 0;
+    const x=SAVE.showdown(), g=x.goals[i];
+    if(x.week!==week || !g?.done || g.got)return 0;
+    (d.wk.bossPaid??=[]).push(i);
+    d.chips+=g.chips;write();return g.chips;
+  };
   SAVE.WEEK = {goals: [[300, 100], [1000, 250], [2500, 600]]};          // [주간 점수, 칩]
   SAVE.week = () => { rollWk(); const k = d.wk; return {...k, ends: weekLeft(k.w), goals: SAVE.WEEK.goals.map(([n, chips], i) => ({i, n, chips, done: k.pts >= n, got: k.got.includes(i)}))}; };
   // 판이 끝날 때 (battle.html pay). st = 단계 번호 1~24 (쉬움 1층 = 1 … 악마 B6 = 24). 돌려주는 것: 이번 판 주간 점수

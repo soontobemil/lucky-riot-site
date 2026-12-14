@@ -30,6 +30,7 @@
     }
     curtain?.open();
     if(!debut){
+      if(new URLSearchParams(location.search).has("showdown"))window.Playbill?.open();
       SND.music("lr_marquee",.28);
       setTimeout(()=>PRE.load(PRE.home(DATA),null,2),1200);
     }

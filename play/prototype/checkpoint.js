@@ -1,12 +1,12 @@
 // 파도 경계에서 전투에 필요한 값만 보존한다. DOM, 투사체, 효과 큐는 새로 만든다.
 const WaveSave = (() => {
   const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o[k]!=null).map(k=>[k,o[k]]));
-  const stats="debutUsed training lesson hits awakened firstAwake lamps legendRank minis bosses fresh charms offered planSeen time maxN dmg bossDmg breaks counters dodges spSeen kills merges ults duo trio lost2 lost3 ultHint".split(" ");
+  const stats="debutUsed training lesson hits awakened firstAwake lamps legendRank minis bosses fresh charms offered planSeen time maxN dmg totalBoss bossDmg breaks counters dodges spSeen kills merges ults duo trio lost2 lost3 ultHint".split(" ");
   const group="id r aim pinned ct stunUntil crownUntil fanUntil".split(" ");
   const unit="cd sk n ramp".split(" ");
   const foe="type ph s gate dir wave max hp sp reward small scale shield shieldMax vault hT s0 lap frozen stun vuln sour markT".split(" ");
   const copy=o=>JSON.parse(JSON.stringify(o));
-  const eligible=()=>!DEVQ && !AUTO && !REHEARSAL && !run.paid && !finale && !window.TUT?.on;
+  const eligible=()=>!SHOW && !DEVQ && !AUTO && !REHEARSAL && !run.paid && !finale && !window.TUT?.on;
   function store(){
     if(!eligible() || spinning || run.merging || run.waitCharm || $("jp").classList.contains("on") || $("charm").classList.contains("on")) return;
     if(WAVES[waveI].kind==="boss" && (!boss || boss.half)) return;
@@ -26,7 +26,7 @@ const WaveSave = (() => {
     store();
   }
   function match(){
-    if(DEVQ || REHEARSAL) return null;
+    if(SHOW || DEVQ || REHEARSAL) return null;
     const b=SAVE.battle();
     if(!b || b.mode!==MODE.id || b.floor!==FLOOR_N || !!b.daily!==!!DCH || b.endless!==ENDLESS) return null;
     if(DCH && (!DayPlay.valid(b.deal) || (DR.common && b.bet!==1) ||
@@ -46,6 +46,7 @@ const WaveSave = (() => {
   }
   function restore(b){
     Object.assign(run,pick(b.state,stats));
+    if(!Number.isFinite(run.totalBoss))run.totalBoss=Object.values(run.bossDmg||{}).reduce((a,b)=>a+b,0);
     const sets=b.state.ensembles;
     if(sets) run.ensembles={seen:new Set(sets.seen),active:new Set(),goldWave:sets.goldWave,hexAt:sets.hexAt};
     GT=b.GT; infoT=GT-1; tokens=b.tokens; pullN=b.pullN; luck=b.luck; LV=b.LV; bet=b.bet; cost=pullCost();

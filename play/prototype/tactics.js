@@ -69,7 +69,9 @@ const Tactics=(()=>{
     return true;
   }
   function credit(src,amount,en){
-    if (!src || !(amount>0))return;
+    if (!(amount>0) || run.paid)return;
+    if(en.boss)run.totalBoss=(run.totalBoss||0)+amount;
+    if(!src)return;
     run.dmg[src]=(run.dmg[src]||0)+amount;
     if (en.boss){
       const d=run.bossDmg??={};
