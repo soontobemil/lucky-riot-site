@@ -3,7 +3,7 @@
 // - 목록(#crew): 등급별 수집 카드. 누르면 영웅 화면(#crewhero)
 // - 영웅 화면: 큰 그림 무대(햇살·전구) + 능력치 + 스킬 미리보기(작은 경기장에서 공격 되풀이) + 레벨업 (아래 고정)
 // - 영웅 몸짓은 전투와 같은 컷아웃 리그(rig.js)를 쓴다. 못 불러오면 통짜 그림.
-// - 미리보기 공격 모양·색·박자는 battle.html 의 ATK 를 따라 했다 (코드는 따로).
+// - 크루의 연습 상대와 자동 시연은 여기서 관리하며, 수동 재생은 전투와 같은 도안과 소리를 쓴다.
 (() => {
   const SYM = DATA.symbols.symbols, RAR = DATA.rarities.rarities, RIDX = Object.fromEntries(RAR.map((r, i) => [r.id, i]));
   const CLS = {melee: ["근접", "Melee", "#b03d2c"], archer: ["궁수", "Archer", "#4b7a52"], mage: ["마법사", "Mage", "#6b3f8f"]};
@@ -215,6 +215,13 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
 #crewhero .sk .skd{margin-top:6px;font-size:22px;line-height:1.35;color:#e6dcc0}
 
 /* 스킬 미리보기 경기장: 위는 벽(전구), 아래는 초록 펠트 */
+#crewhero .cw-demo{display:flex;gap:10px;margin:13px 0 5px}
+#crewhero .cw-demo button{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:12px;min-height:78px;border:4px solid #1d1712;border-radius:19px;font:27px 'Lilita One',Jua,sans-serif;background:linear-gradient(#fff5d1,#e8bd7a);color:#381e14;box-shadow:inset 0 -5px #ab7340,0 4px #241c15;touch-action:manipulation;cursor:pointer}
+#crewhero .cw-demo button.ko,#crewhero .cw-play.ko{font-family:Jua,sans-serif}
+#crewhero .cw-demo button::before{content:"";border:11px solid transparent;border-right:0;border-left:17px solid currentColor;pointer-events:none}
+#crewhero .cw-demo button[data-demo=ultimate]{background:linear-gradient(#ffe980,#f89932)}
+#crewhero .cw-demo button:active,#crewhero .cw-demo .playing{background:#62dbb8;box-shadow:inset 0 5px #409f83;transform:translateY(3px)}
+#crewhero .cw-play{position:absolute;left:10px;top:31px;max-width:96%;font:24px 'Lilita One',Jua,sans-serif;color:#fff0b7;border:3px solid #c9984f;padding:5px 13px;background:#2d191b;border-radius:16px;pointer-events:none;white-space:nowrap}
 #crewhero .ar{position:relative;height:300px;margin-top:14px;border-radius:18px;border:5px solid #1d1712;overflow:hidden;
   background:repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 3px,transparent 3px 40px) 0 0/100% 118px no-repeat,linear-gradient(#3a1414 0,#5c2420 112px,#1d1712 112px,#1d1712 120px,#5f9466 120px,#4b7a52 190px,#3d6745 100%)}
 #crewhero .ar::before{content:"";position:absolute;left:12px;right:12px;top:6px;height:14px;--g2:12px;background:${bulbs(14, 24)};animation:cw-chase .8s steps(1) infinite}
@@ -454,7 +461,8 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
       <div class="u-card sk"><div class="skh"><span class="skn${UI.kf(skn)}">${skn}</span>${UI.tag(L("스킬", "SKILL"), CLS[s.class][2])}</div>
         <div class="skd">${L(a.desc, a.desc_en)}</div>
         <div class="cw-awake${UI.kf(Awakening.trait(s.id))}"><b>${L(`각성 · 공격 ${Awakening.goal}회`,`Awaken · ${Awakening.goal} attacks`)}</b>${Awakening.trait(s.id)}</div>
-        <div class="ar"><div class="ai"></div></div></div>${synergy(s)}`;
+        <div class="ar"><div class="ai"></div></div>
+        <div class="cw-demo" data-hero="${s.id}">${demoButtons(s)}</div></div>${synergy(s)}`;
     if(own) GrowthAura.paint(hb.querySelector(".stg"),s.id);
     const replay = own && window.Victory && window.RIG && Victory.ids.includes(s.id);
     big = replay ? Victory.make(s.id,280) : makeHero(s,300);
@@ -564,6 +572,8 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   hb.addEventListener("click", e => {
     if (swiped){ swiped = false; return; }
     if (e.target.closest("[data-team]")) return teamTap();
+    const demo = e.target.closest("[data-demo]");
+    if (demo && A){ stopArena(); startArena(ORDER[cur],demo.dataset.demo); return; }
     const n = e.target.closest("[data-nav]"); if (n) return go(+n.dataset.nav);
     const g = e.target.closest("[data-go]"); if (g){ const i = ORDER.findIndex(x => x.id === g.dataset.go); if (i >= 0 && i !== cur){ cur = i; window.SND?.tone(620, .05, "triangle", .1); renderHero(1); hb.scrollTop = 0; VO(ORDER[cur].id, .6); } return; }
     if (e.target.closest(".big") && big){ const s = ORDER[cur], stg = hb.querySelector(".stg"), t = big.play("attack") || 120; VO(s.id);
@@ -576,10 +586,43 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   const ENI = ["card", "dice", "drone", "bot"], EP = [[328, 236], [414, 222], [498, 240], [576, 226]], HX = 92, HY = 240;
   let gen = 0, A = null; const TM = new Set();
   const later = (fn, ms) => { const g = gen, id = setTimeout(() => { TM.delete(id); if (g === gen) fn(); }, ms); TM.add(id); };
-  function stopArena(){ gen++; TM.forEach(clearTimeout); TM.clear(); if (A){ A.ai.innerHTML = ""; A = null; } }
-  function startArena(s){
+  function stopArena(){ gen++; TM.forEach(clearTimeout); TM.clear(); if (A){ FX.use(null); A.ai.innerHTML = ""; A = null; } }
+  function demoButtons(s){
+    const keys=[["attack",L("기본 공격","Attack")],["skill",L("스킬","Skill")]];
+    if (s.legendary) keys.push(["ultimate",L("궁극기","Ultimate")]);
+    return keys.map(([key,label])=>`<button type="button" class="${UI.kf(label).trim()}" data-demo="${key}">${label}</button>`).join("");
+  }
+  function demoPlay(a,kind){
+    const {s,fx,hero,E}=a, basic=kind==="attack", ult=kind==="ultimate", direct=AttackArt.direct(s.id);
+    const name=ult ? NM(s.legendary) : !basic && s.epic ? NM(s.epic) : hb.querySelector(".skn").textContent;
+    const label=document.createElement("span");
+    label.className="cw-play"+UI.kf(name); label.textContent=name; fx.appendChild(label);
+    const x=basic ? E[0].x : E[1].x, y=basic ? 180 : 146;
+    const release=()=>{
+      window.SND?.timbre(s.id,kind);
+      if (FX.reduced){
+        const still=document.createElement("canvas"); still.width=still.height=260;
+        still.style.cssText=`position:absolute;left:${x-130}px;top:${y-130}px;pointer-events:none`;
+        const c=still.getContext("2d"); if (!c) return;
+        c.translate(130,130); c.scale(basic?2:1.15,basic?2:1.15);
+        if(basic) AttackArt.draw(c,s.id,.35); else SkillArt.draw(c,s.id,.45,ult);
+        fx.appendChild(still); later(()=>still.remove(),1150);
+      } else if (!basic) FX.spell(s.id,x,y,ult,1.2);
+      else {
+        const from=src(a), to={x,y};
+        if (direct) FX.strike(s.id,from,to,1.55);
+        else FX.bullet(from,to,s.color,310,null,{hero:s.id,arc:s.attack.kind==="lob"},1.65);
+        later(()=>hit(a,E[0],D(a)),direct?55:310);
+      }
+    };
+    const delay=FX.reduced ? 0 : hero.play(basic?"attack":"cast") || 120;
+    later(release,delay);
+    hb.querySelectorAll("[data-demo]").forEach(b=>b.classList.toggle("playing",b.dataset.demo===kind));
+    later(()=>{ label.remove(); hb.querySelector(".cw-demo .playing")?.classList.remove("playing"); },delay+1300);
+  }
+  function startArena(s,kind){
     const ai = hb.querySelector(".ai"); if (!ai) return;
-    const r = GR(s); ai.innerHTML = `<div class="fxl"></div>`; const fx = ai.firstChild;
+    const r = GR(s); ai.innerHTML = `<div class="fxl"></div>`; const fx = ai.firstChild; FX.use(fx);
     const E = EP.map(([x, y], i) => { const el = document.createElement("div"); el.className = "en"; el.style.cssText = `left:${x}px;top:${y}px;z-index:${y}`;
       el.innerHTML = `<i class="esh"></i><div class="ei"><img src="../mockups/rubberhose/cut/en_${ENI[i]}_1.png" alt="" style="animation-delay:${(-i * .37).toFixed(2)}s"></div>`; ai.insertBefore(el, fx);
       return {x, y, el, ei: el.querySelector(".ei"), img: el.querySelector("img"), cu: 0}; });
@@ -589,7 +632,8 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
     A = {ai, fx, s, r, hero, hw, E, n: 0, bs: 1 + r * .22};
     const per = Math.max(950, Math.min(2600, 1250 / s.attack.rate)), a = A;
     const loop = () => { a.n++; const x = (ID[s.id] || KIND[s.attack.kind] || KIND.leaf)(a); later(loop, per + (+x || 0)); };   // ID 기술은 끝까지 보이게 쉬는 시간(ms)을 돌려줄 수 있음
-    later(loop, 450);
+    if (kind) demoPlay(a,kind);
+    if (!FX.reduced) later(loop, kind ? 1850 : 450);
   }
   // 효과 부품
   const mk = (cls, x, y, st = "", host = A.fx) => { const d = document.createElement("div"); d.className = "cx " + cls; d.style.cssText = (x != null ? `left:${x}px;top:${y}px;` : "") + st; host.appendChild(d); return d; };
@@ -618,6 +662,11 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   }
   // 날아가는 것: 경로를 키프레임으로 (arc = 위로 휘는 높이, spin = 도는 각도)
   function shot(a, b, cls, ms, onHit, o = {}){
+    if (onHit && !o.quiet && !o.noMz && !o.fade && !o.html){
+      FX.bullet(a,b,o.c || A.s.color,ms,null,{hero:A.s.id,arc:!!o.arc},Math.min(1.55,o.sc||1));
+      later(()=>onHit(b),ms);
+      return;
+    }
     const d = mk("cx-p " + cls, null, null, o.c ? `--c:${o.c};--t:${o.c}88` : ""); if (o.html) d.innerHTML = o.html;
     const N = o.arc ? 10 : 1, k = [], dx = b.x - a.x, dy = b.y - a.y, sc = o.sc || 1;
     for (let i = 0; i <= N; i++){ const t = i / N, x = a.x + dx * t, y = a.y + dy * t - Math.sin(t * Math.PI) * (o.arc || 0);

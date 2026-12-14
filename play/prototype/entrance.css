@@ -1,0 +1,85 @@
+/* 보스마다 다른 장면을 0.35초의 악센트에 맞춰 펼친다. 연출 중에도 판의 터치는 살아 있다. */
+.fx-warn.et-scene,.et-scene *{box-sizing:border-box;pointer-events:none}
+.fx-warn.et-scene{background:none;animation:et-show 1.55s both}
+.fx-warn.et-scene .fx-bill{left:0;right:0;margin-top:-260px;height:520px;border:none;padding:0 31px 0 12px;gap:10px;background:none;box-shadow:none;border-radius:0;isolation:isolate}
+.fx-warn.et-scene .fx-bill::before,.fx-warn.et-scene .fx-bill::after,.fx-warn.et-scene .fx-portrait::before{display:none}
+.et-scene .et-stage{position:absolute;inset:0;z-index:-1}
+.et-scene.et-right .fx-bill{flex-direction:row-reverse;padding:0 12px 0 31px}
+.et-right .et-stage{transform:scaleX(-1)}
+.et-stage::before{content:"";position:absolute;inset:-55px 0;background:linear-gradient(transparent,#100e16ab 13% 87%,transparent)}
+.et-stage::after{content:"";position:absolute;inset:60px 0;border-block:9px solid #21131c;box-shadow:0 4px var(--et-accent),0 -4px var(--et-accent),0 12px #1a0e19,0 -12px #1a0e19;background:radial-gradient(ellipse at 22% 48%,#fff6b7 4%,var(--et-lit) 31%,transparent 59%),linear-gradient(154deg,var(--et-lit),var(--et-dark) 67%);animation:et-open .33s both}
+.et-stage svg{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.et-scene .et-stage svg g{transform-origin:0 0}
+.fx-warn.et-scene .fx-portrait{width:308px;height:308px;animation:et-drop .52s both}
+.fx-warn.et-scene .fx-portrait img{width:100%;height:100%;max-width:none}
+.fx-warn.et-scene .fx-type{position:relative;gap:13px;animation:et-write .25s .08s backwards}
+.fx-warn.et-scene .fx-type em{font-style:normal;font-size:24px;letter-spacing:1px;border-radius:8px;padding:6px 18px;background:var(--et-accent);color:#23101b;border-color:#211317;box-shadow:0 4px #211317}
+.fx-warn.et-scene .fx-type b{color:#fff9e0;font-size:52px;line-height:1.06;-webkit-text-stroke:8px #210f15;text-shadow:0 6px #210f15}
+.fx-warn.et-scene:is([data-boss="b07"],[data-boss="wheel"]) .fx-type b{font-size:45px}
+.fx-warn.et-scene:is([data-boss="wheel"],[data-boss="vault"]) .fx-type{left:15px}
+.fx-warn.et-scene .fx-type small{font-size:26px;line-height:1.15;color:#ffefd1;border:0;padding-top:10px;text-shadow:0 3px #160b14;word-break:keep-all;-webkit-text-stroke:4px #281322;paint-order:stroke}
+.et-scene .fx-type small::before{content:"";display:block;width:92%;height:4px;margin:0 auto 14px;background:linear-gradient(90deg,transparent,var(--et-accent) 20% 80%,transparent)}
+@keyframes et-show{0%,100%{opacity:0}8%,87%{opacity:1}}
+@keyframes et-open{from{transform:scaleY(.04)}}
+@keyframes et-write{from{opacity:0;transform:translateY(26px)}}
+@keyframes et-drop{0%{transform:translateY(-490px)}50%{transform:translateY(-124px)}67%{transform:translateY(18px)}82%{transform:translateY(-13px)}}
+.et-scene[data-boss="dealer"] .fx-portrait{animation:et-slide .54s both}
+.et-scene[data-boss="wheel"] .fx-portrait{left:-15px;animation:et-roll .55s both}
+.et-scene[data-boss="twins"] .fx-portrait{animation:et-leap .64s both}
+.et-scene[data-boss="vault"] .fx-portrait{left:-11px;animation:et-reveal .5s both}
+.et-scene[data-boss="house"] .fx-portrait{animation:et-rise .56s both}
+@keyframes et-slide{0%{transform:translateX(380px) rotate(15deg)}65%{transform:translateX(-16px) rotate(-3deg)}}
+@keyframes et-roll{0%{transform:translateX(-338px) rotate(-56deg)}64%{transform:translateX(18px) rotate(7deg)}}
+@keyframes et-leap{0%{transform:translate(285px,138px)}28%{transform:translate(127px,-57px)}55%{transform:translate(-11px,14px)}73%{transform:translateY(-24px)}}
+@keyframes et-reveal{0%{transform:scale(.32);opacity:0}70%{transform:scale(1.08);opacity:1}}
+@keyframes et-rise{0%{transform:translateY(203px);opacity:0}63%{transform:translateY(-10px);opacity:1}}
+.et-glint{animation:et-glint .55s both}
+@keyframes et-glint{0%,100%{transform:scale(0)}40%{transform:scale(1.34)}}
+.et-stage svg .et-clamp{transform-origin:360px 260px;animation:et-clamp .35s both}
+.et-beacon{animation:et-flash .6s 3 alternate}
+.et-scanner{animation:et-spin 2s linear}
+.et-flare{animation:et-glint .5s .28s both}
+.et-goon{animation:et-goon .95s both}
+@keyframes et-clamp{from{transform:scaleY(1.6)}}
+@keyframes et-flash{50%{opacity:.12}}
+@keyframes et-spin{to{transform:rotate(91deg)}}
+@keyframes et-goon{0%,32%{transform:translateY(132px);opacity:0}56%{transform:translateY(-32px);opacity:1}78%{transform:translateY(0)}88%{transform:translateY(-10px)}}
+
+.et-fan{transform:rotate(var(--angle));animation:et-fan .46s both}
+.et-ice{animation:et-ice .48s both}
+.et-snow{animation:et-snow 1.25s both}
+@keyframes et-fan{from{transform:translateY(120px) scale(.2)}}
+@keyframes et-ice{0%,36%{transform:scaleY(0)}80%{transform:scaleY(1.12)}}
+@keyframes et-snow{from{transform:translateY(-62px);opacity:0}32%{opacity:1}to{transform:translateY(46px) rotate(140deg)}}
+
+.et-spin{animation:et-wheel 1.25s cubic-bezier(.18,.48,.36,1)}
+.et-orbit{animation:et-orbit 1.5s cubic-bezier(.25,.48,.37,1)}
+.et-race{animation:et-race .72s ease-out both}
+@keyframes et-wheel{from{transform:rotate(-320deg)}}
+@keyframes et-orbit{from{transform:rotate(490deg)}to{transform:rotate(-12deg)}}
+@keyframes et-race{from{transform:translateX(-480px)}}
+
+.et-bounce{animation:et-bounce .8s both}
+.et-restore{animation:et-restore 1.16s both}
+@keyframes et-bounce{0%{transform:translateY(-180px) rotate(-270deg);opacity:0}44%{transform:none;opacity:1}68%{transform:translateY(-27px) rotate(23deg)}86%{transform:none}94%{transform:translateY(-9px)}}
+@keyframes et-restore{0%,22%{opacity:0;transform:translateY(65px) scale(.5)}42%{opacity:1;transform:translateY(29px)}100%{opacity:0;transform:translateY(-61px)}}
+
+.et-piston{animation:et-piston .35s both}
+.et-gear{animation:et-gear .68s both}
+.et-lock{animation:et-lock .38s both}
+.et-shield{animation:et-shield .6s both}
+@keyframes et-piston{from{transform:translateX(-320px)}}
+@keyframes et-gear{from{transform:rotate(-100deg)}51%{transform:rotate(7deg)}}
+@keyframes et-lock{from{transform:translateY(-97px)}}
+@keyframes et-shield{0%,35%{transform:scale(0)}64%{transform:scale(1.2)}}
+
+.et-lights{animation:et-sweep 1.3s both}
+.et-crown{animation:et-crown .62s both}
+.et-tax{animation:et-tax .94s both}
+@keyframes et-sweep{from{transform:rotate(-25deg)}to{transform:rotate(12deg)}}
+@keyframes et-crown{0%{transform:translateY(-154px)}56%{transform:translateY(8px)}77%{transform:translateY(-12px)}}
+@keyframes et-tax{0%{opacity:0;transform:translate(20px,-54px)}35%{transform:translate(0,23px) rotate(103deg);opacity:1}56%{transform:translate(-25px,-3px)}90%{opacity:1}100%{transform:translate(-280px,-40px);opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+  .fx-warn.et-scene,.fx-warn.et-scene *,.fx-warn.et-scene *::after{animation:none!important}
+}

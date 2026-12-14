@@ -9,7 +9,7 @@
 .fx-sig svg{position:absolute;left:-130px;top:-130px;width:260px;height:260px;overflow:visible;animation:fx-seal 990ms ease-out both}
 .fx-sig .fx-sat{transform-origin:0 0;animation:fx-orbit 950ms cubic-bezier(.15,.7,.36,.97) both}
 @keyframes fx-orbit{to{transform:rotate(var(--turn))}}
-@keyframes fx-seal{0%{transform:scale(.55);opacity:0}19%{transform:scale(1.05);opacity:1}55%{opacity:.92}100%{opacity:0;transform:scale(1.22)}}
+@keyframes fx-seal{0%{transform:scale(.55);opacity:0}19%{transform:scale(1.05);opacity:.38}55%{opacity:.28}100%{opacity:0;transform:scale(1.22)}}
 .fx-sig aside{position:absolute;display:flex;align-items:center;gap:9px;background:linear-gradient(105deg,var(--shade),#271712 90%);height:70px;border:5px solid #23150e;box-shadow:0 0 0 3px var(--lit),0 6px 0 #23150e,inset 0 0 0 2px #fffcdf5e;border-radius:36px;padding:0 19px 0 8px;color:#fff5d4;text-shadow:0 3px #20120f;font:31px/1.1 'Lilita One',Jua,sans-serif;white-space:nowrap;animation:fx-credit 1.2s both}
 .fx-sig img{height:83px;width:76px;object-fit:contain}
 .fx-sig aside i{font:24px 'Lilita One',Jua;color:var(--lit)}
@@ -248,7 +248,43 @@
     if (L.nm.length) drawNums(L, dt, true); }
 
   // ===================== 캔버스 효과 (첫 인자 L 은 아래에서 자동으로 채운다) =====================
+  // 그림만 추가하고 기존 탄의 end와 피해 콜백은 그대로 둔다. 겹칠 때는 작은 여운부터 줄인다.
+  function heroArt(c,id,t,hit,x,y,angle,size){
+    c.save(); c.translate(x,y); c.rotate(angle); c.scale(size,size);
+    AttackArt.draw(c,id,t,hit); c.restore();
+  }
+  function contact(L,id,x,y,angle,size,delay=0){
+    if (!FX.juice || reduced.matches || !window.AttackArt) return;
+    if (PMAX<=220 && L.fx.length>(PMAX<=110 ? 34 : 62)) return;
+    E(L,195,2,(c,t)=>heroArt(c,id,t,true,x,y,angle,size),delay);
+  }
   const C = {
+    strike(L,id,from,to,scale=1){
+      if (!window.AttackArt) return;
+      const x=to.x, y=to.aimY ?? to.y, angle=Math.atan2(y-from.y,x-from.x);
+      const size=scale*(PMAX<=110 ? .85 : 1.16);
+      E(L,162,1,(c,t)=>{
+        const d=42*(1-t)*(1-t);
+        c.globalAlpha=Math.min(1,(1-t)*3);
+        heroArt(c,id,t,false,x-d*Math.cos(angle),y-d*Math.sin(angle),angle,size);
+      });
+      contact(L,id,x,y,angle,scale,54);
+    },
+    spell(L,id,x,y,ult=false,scale=1){
+      if (!window.SkillArt) return false;
+      const clock=performance.now(), small=PMAX<=220;
+      const stamps=L.stamps ||= new Map(), key=ult?id+"!":id;
+      if (clock-(stamps.get(key) ?? -2000)<(small?710:380)) return false;
+      if (!ult && clock-(L.lastSpell ?? -2000)<(PMAX<=110?260:small?130:65)) return false;
+      stamps.set(key,clock); L.lastSpell=clock;
+      const size=scale*(ult?1.08:small ? .77 : .94);
+      if (L.el.id==="game"){ x=clamp(x,80,640); y=clamp(y,194,648); }
+      E(L,ult?1050:720,1,(c,t)=>{
+        c.save(); c.translate(x,y); c.scale(size,size);
+        SkillArt.draw(c,id,t,ult); c.restore();
+      });
+      return true;
+    },
     // 폭발: 흰 임팩트 한 장 → 주황·노랑·흰 삐죽 별이 튀어나왔다 → 줄어들며 뭉게 연기가 말려 나간다 + 불똥 + 잉크 속도선
     boom(L, x, y, r = 60){ const sd = rnd(0, 99), rot = rnd(0, TAU), n = r > 75 ? 11 : 9, np = clamp(r / 9 | 0, 4, 11), ns = clamp(r / 8 | 0, 4, 12);
       E(L, 240, 0, (c, k) => glow(L, x, y, r * 3.6 * (.6 + k * .4), ORG, .55 * (1 - k)));
@@ -318,9 +354,15 @@
       for (let i = 0; i < 4; i++) spark(L, bx, by, rnd(0, TAU), rnd(200, 380), 220, 3.5, i % 2 ? color : WHITE); },
     // 총알: to 는 과녁의 지금 자리를 돌려주는 함수(또는 점). ms 뒤에 닿아 onHit(자리). big = 포물선으로 나는 포탄 (연기 꼬리)
     // big: true = 포물선으로 던지는 폭탄, 글자 = 탄 모양 (SHOTS: arrow·coin·star·leaf·orb·flame·bubble·pellet·note). 영웅마다 기본 공격이 달라 보이게
-    bullet(L, from, to, color, ms = 160, onHit, big, sc = 1){ color = color || GOLD; const shape = typeof big === "string" ? SHOTS[big] : null; big = big === true; const tgt = typeof to === "function" ? to : () => to, hi = mix(color, "#ffffff", .62), fx = from.x, fy = from.y; let q = tgt(), lp = 0;
+    bullet(L, from, to, color, ms = 160, onHit, big, sc = 1){ color = color || GOLD; const hero=big?.hero, shape=typeof big==="string" ? SHOTS[big] : null;
+      big = big === true || !!big?.arc; const tgt = typeof to === "function" ? to : () => to, hi = mix(color, "#ffffff", .62), fx = from.x, fy = from.y; let q = tgt(), lp = 0;
       C.muzzle(L, fx, fy, ch(hex(color), 1) + ch(hex(color), 3) + ch(hex(color), 5) < 200 ? GOLD : color, sc);
       E(L, ms, big ? 2 : 1, (c, k, t) => { q = tgt() || q; const ty = q.aimY ?? q.y, x = fx + (q.x - fx) * k, y = fy + (ty - fy) * k - (big ? Math.sin(k * PI) * 40 : 0);
+        if (hero && window.AttackArt){
+          const angle=Math.atan2(ty-fy-(big?Math.cos(k*PI)*40*PI:0),q.x-fx);
+          const size=clamp(.53+sc*.49,.8,1.68)*(PMAX<=110 ? .85 : 1);
+          heroArt(c,hero,k,false,x,y,angle,size); return;
+        }
         if (big){ const r = 15 * sc; c.beginPath(); c.arc(x, y, r, 0, TAU); inkFill(c, color, 3); c.beginPath(); c.arc(x, y, r * .72, 3.4, 5); c.lineWidth = r * .22; c.strokeStyle = GOLD; c.stroke(); c.beginPath(); c.arc(x - r * .3, y - r * .34, r * .16, 0, TAU); c.fillStyle = WHITE; c.fill();
           if (t - lp > 42){ lp = t; puff(L, x, y, rnd(-15, 15), rnd(-25, 5), 320, rnd(18, 27) * sc, GREY[1]); } return; }
         const n = Math.min(Math.hypot(x - fx, y - fy) + 4, 46); TR(L, x, y, shape && shape.up ? 0 : Math.atan2(ty - fy, q.x - fx), sc);
@@ -328,7 +370,11 @@
         c.beginPath(); c.moveTo(-n, 0); c.quadraticCurveTo(-n * .3, -8, 2, -6.5); c.arc(2, 0, 6.5, -PI / 2, PI / 2); c.quadraticCurveTo(-n * .3, 8, -n, 0); c.closePath(); inkFill(c, color, 3);
         c.beginPath(); c.moveTo(-n * .55, 0); c.quadraticCurveTo(-n * .15, -3.4, 3, -3); c.arc(3, 0, 3, -PI / 2, PI / 2); c.quadraticCurveTo(-n * .15, 3.4, -n * .55, 0); c.closePath(); c.fillStyle = hi; c.fill();
         c.beginPath(); c.moveTo(-n * 1.15, -11); c.lineTo(-n * .5, -11); c.moveTo(-n * 1.3, 10); c.lineTo(-n * .7, 10); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke(); T0(L); }
-      ).end = () => { q = tgt() || q; C.hitspark(L, q.x, q.aimY ?? q.y, sc); onHit && onHit(q); }; },
+      ).end = () => { q = tgt() || q;
+        const id=hero, y=q.aimY ?? q.y;
+        if (id && window.AttackArt) contact(L,id,q.x,y,Math.atan2(y-fy,q.x-fx),Math.min(1.45,sc));
+        else C.hitspark(L,q.x,y,sc);
+        onHit && onHit(q); }; },
     // 쓰러질 때 연기: 뭉게 몇 덩이가 퍼지며 말려 작아진다
     poof(L, x, y, n = 4, size = 1){ for (let i = 0; i < n; i++){ const a = i / n * TAU + rnd(0, 1), v = rnd(30, 50) * size * 5.2; puff(L, x, y, Math.cos(a) * v, Math.sin(a) * v * .7, rnd(460, 560), rnd(30, 50) * size, i % 3 === 2 ? SMK[1] : CREAM, i * 12); }
       for (let i = 0; i < 3; i++) inkline(L, x, y, rnd(0, TAU), rnd(200, 300) * size, 180, 3); },
@@ -462,12 +508,17 @@
         c.beginPath(); c.ellipse(0, 0, 10, 8, 0, 0, TAU); inkFill(c, "#e8c23a", 2.6); c.beginPath(); c.rect(-2.5, -15, 5, 9); inkFill(c, "#8a6a2a", 1.8); T0(L); }); },
     // 말굽 부메랑: 빙글빙글 도는 금 말굽이 날아가 맞는다 (뒤로 반짝이)
     shoe(L, from, to, ms = 170, onHit, sc = 1){ const tgt = typeof to === "function" ? to : () => to, fx = from.x, fy = from.y; let q = tgt(), lp = 0;
-      E(L, ms, 1, (c, k, t) => { q = tgt() || q; const x = fx + (q.x - fx) * k, y = fy + (q.y - fy) * k - Math.sin(k * PI) * 26; TR(L, x, y, t * .045, sc);
+      E(L, ms, 1, (c, k, t) => { q = tgt() || q; const x = fx + (q.x - fx) * k, y = fy + (q.y - fy) * k - Math.sin(k * PI) * 26; if(window.AttackArt){ heroArt(c,"horseshoe",k,false,x,y,Math.atan2(q.y-fy,q.x-fx),Math.min(1.32,sc)); return; }
+        TR(L, x, y, t * .045, sc);
         c.beginPath(); c.arc(0, 0, 12, PI * .82, PI * .18); c.lineWidth = 12; c.strokeStyle = INK; c.lineCap = "butt"; c.stroke(); c.lineWidth = 6.5; c.strokeStyle = "#e0b84a"; c.stroke();
         c.beginPath(); c.arc(0, 0, 12, PI * 1.15, PI * 1.5); c.lineWidth = 2.4; c.strokeStyle = "#fff3c4"; c.stroke(); c.lineCap = "round";
         c.fillStyle = INK; for (const a of [PI * .95, PI * 1.3, PI * 1.7, PI * 2.05]){ c.beginPath(); c.arc(Math.cos(a) * 12, Math.sin(a) * 12, 1.6, 0, TAU); c.fill(); } T0(L);
         if (t - lp > 50){ lp = t; star(L, x, y, rnd(-30, 30), rnd(-30, 30), 320, rnd(10, 15), GOLD); } }
-      ).end = () => { q = tgt() || q; C.hitspark(L, q.x, q.aimY ?? q.y, sc); onHit && onHit(q); }; },
+      ).end = () => { q = tgt() || q;
+        const id="horseshoe", y=q.aimY ?? q.y;
+        if (id && window.AttackArt) contact(L,id,q.x,y,Math.atan2(y-fy,q.x-fx),Math.min(1.45,sc));
+        else C.hitspark(L,q.x,y,sc);
+        onHit && onHit(q); }; },
     // 파인애플 가시 폭풍: 가시 고리가 돌며 퍼진다. n = 맞은 적 수 (많을수록 가시가 많고 굵다)
     spikes(L, x, y, r = 130, n = 1){ const m = clamp(8 + n * 2, 8, 20), rot = rnd(0, TAU), w = clamp(9 + n * 1.2, 9, 16);
       E(L, 440, 0, (c, k) => { const q = r * (.25 + .8 * eo(k)), a0 = rot + k * 3.2, s = 1 - seg(k, .6, 1) ** 2; if (s < .05) return; TR(L, x, y, 0, 1, .55);
@@ -479,11 +530,12 @@
     // 팝콘 알: from 에서 to 로 통 떨어져 wait ms 동안 바르르 떨다가 뻥! (onPop)
     kernel(L, from, to, wait = 700, onPop){ const fl = 240, d = fl + wait, fx = from.x, fy = from.y, rot = rnd(0, TAU);
       E(L, d, 1, (c, k, t) => { const f = Math.min(1, t / fl), x = fx + (to.x - fx) * f, y = fy + (to.y - fy) * f - Math.sin(f * PI) * 70, sh = t > fl ? seg(t, fl, d) : 0, j = sh * sh * 5;
+        if(window.AttackArt && t<fl){ heroArt(c,"popcorn",f,false,x,y,Math.atan2(to.y-fy,to.x-fx),.91); return; }
         TR(L, x + (hash(t / 30 | 0) - .5) * j, y, rot + (f < 1 ? t * .02 : Math.sin(t / 30) * sh * .5), 1 + sh * .35);
         c.beginPath(); c.moveTo(0, -11); c.quadraticCurveTo(10, -9, 9, 2); c.quadraticCurveTo(7, 11, 0, 11); c.quadraticCurveTo(-7, 11, -9, 2); c.quadraticCurveTo(-10, -9, 0, -11); c.closePath(); inkFill(c, mix("#f2b632", "#ff6a2a", sh * .6), 2.6);
         c.beginPath(); c.ellipse(0, -6, 5, 4, 0, 0, TAU); c.fillStyle = "#fff6d8"; c.fill(); T0(L);
         if (t > fl && t < fl + 60){ c.beginPath(); c.ellipse(to.x, to.y + 10, 14, 4, 0, 0, TAU); c.fillStyle = "rgba(29,23,18,.3)"; c.fill(); } }
-      ).end = () => { C.poof(L, to.x, to.y - 6, 4, .8); for (let i = 0; i < 4; i++){ const a = -PI / 2 + rnd(-1.3, 1.3); P(L, 1, to.x, to.y - 6, Math.cos(a) * rnd(160, 320), Math.sin(a) * rnd(260, 420), rnd(560, 720), rnd(22, 30), {i: sCorn(), g: 1400, vr: rnd(-8, 8), r: rnd(0, TAU), fl: to.y + rnd(10, 24), sh: .8}); }
+      ).end = () => { contact(L,"popcorn",to.x,to.y,0,1); C.poof(L, to.x, to.y - 6, 4, .8); for (let i = 0; i < 4; i++){ const a = -PI / 2 + rnd(-1.3, 1.3); P(L, 1, to.x, to.y - 6, Math.cos(a) * rnd(160, 320), Math.sin(a) * rnd(260, 420), rnd(560, 720), rnd(22, 30), {i: sCorn(), g: 1400, vr: rnd(-8, 8), r: rnd(0, TAU), fl: to.y + rnd(10, 24), sh: .8}); }
         onPop && onPop(to); }; },
     // 비눗방울: 움직이는 적(pos 함수)을 감싸 ms 동안 떠 있다가 톡 터진다 (onPop)
     bubble(L, pos, ms = 1500, onPop, r = 34){ const sd = rnd(0, 99); let q = pos() || {x: 0, y: 0};
@@ -645,12 +697,13 @@
     bigwin(x, y, word, sub = "", kind = ""){ if (!FX.juice || FX.lite) return; box.querySelectorAll(".fx-win").forEach(e => e.remove());
       const d = mk("fx-win " + kind, x, y); d.innerHTML = `<div class="ry"></div><div class="pl"><b class="${/[가-힣]/.test(word) ? "ko" : ""}">${word}</b>${sub ? `<small>${sub}</small>` : ""}</div>`; gone(d, 1220); },
     // 보스 포스터. 릴과 HUD를 가리지 않고 판 가운데서만 등장한다.
-    warn(img, name, move, title, y, color){
+    warn(img, name, move, title, y, color, id){
       if (!FX.juice || FX.lite) return;
       box.querySelectorAll(".fx-warn").forEach(e => e.remove());
       const d = mk("fx-warn", null, null, {"--bill": color});
       d.innerHTML = `<div class="fx-bill" style="top:${y}px"><div class="fx-portrait"><img src="${img}" alt=""></div>
         <div class="fx-type"><em>${title}</em><b class="${/[가-힣]/.test(name) ? "ko" : ""}">${name}</b><small>${move}</small></div></div>`;
+      window.Entrance?.paint(d, id);
       gone(d, 1550);
     },
 
@@ -662,7 +715,7 @@
   };
   // 캔버스 효과를 FX 에 건다. 손맛 전용은 juice 가 꺼지면 건너뛰고, 캔버스를 못 쓰거나 칸에 크기가 없으면 그림 없이 넘어간다 (총알·운석의 onHit 은 제때 부른다).
   // burst(x, y, color, n, z) · fountain(x, y, n, z) 의 z: 창(모달) 위에 띄울 때의 z-index
-  const JUICE = {pillar: 1, fountain: 1, burst: 1, poof: 1, slash: 1, charge: 1, zap: 1, flame: 1, magic: 1, speedlines: 1, debris: 1, smoke: 1, coinburst: 1}, ZARG = {burst: 4, fountain: 3};
+  const JUICE = {strike: 1, spell: 1, pillar: 1, fountain: 1, burst: 1, poof: 1, slash: 1, charge: 1, zap: 1, flame: 1, magic: 1, speedlines: 1, debris: 1, smoke: 1, coinburst: 1}, ZARG = {burst: 4, fountain: 3};
   // 그림 없이도 제때 불러야 하는 것 (게임 규칙이 걸린 끝): 총알·운석·말굽·팝콘 알·방울·골드바·시한폭탄·유령·큰 7
   const at = (to, ms, fn) => fn && setTimeout(() => fn(typeof to === "function" ? to() : to), ms);
   const BARE = {bullet(from, to, color, ms = 160, onHit){ at(to, ms, onHit); }, meteor(x, y, onHit){ onHit && setTimeout(onHit, 420); }, shoe(from, to, ms = 170, onHit){ at(to, ms, onHit); }, kernel(from, to, wait = 700, onPop){ at(to, 240 + wait, onPop); },

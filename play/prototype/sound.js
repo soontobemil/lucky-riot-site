@@ -49,5 +49,6 @@ window.SND = (() => {
   document.addEventListener("visibilitychange", () => { if (document.hidden) bgm.pause(); else if (want && on()) music(want, vol); });
   // 설정에서 음악을 켜고 끌 때
   function setMusic(on){ try { localStorage.setItem("rr_music", on ? "on" : "off"); } catch (e) {} if (on){ if (want) music(want, vol); } else { bgm.pause(); } }
-  return {ctx, tone: (...a) => tone(...a), noise: (...a) => noise(...a), arp, play: (k, v, o) => P(k, v, o), music, stop, setMusic, on, get bgm(){ return bgm; }};
+  const timbre = (id,kind) => sfxOn() && ctx() && window.Timbres?.play(AC,master,id,kind,1.5);
+  return {ctx, timbre, tone: (...a) => tone(...a), noise: (...a) => noise(...a), arp, play: (k, v, o) => P(k, v, o), music, stop, setMusic, on, get bgm(){ return bgm; }};
 })();
