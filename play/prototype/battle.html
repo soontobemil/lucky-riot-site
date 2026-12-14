@@ -723,7 +723,10 @@ html:not([lang=en]) #pause .pconf .btn.ko .sh{font-family:Jua,sans-serif;font-si
 #overlay .ecard{display:none}
 #overlay.end .ecard{display:flex}
 #overlay.end h1,#overlay.end > p{display:none}
-.ecard{position:relative;width:624px;flex-direction:column;align-items:center;gap:14px;border-radius:32px;background:var(--cream);color:var(--ink);border:6px solid var(--ink);box-shadow:inset 0 0 0 4px #e0a83c,inset 0 0 0 8px var(--cream),0 12px 0 var(--ink);padding:0 24px 24px;margin-top:56px;animation:popin .4s cubic-bezier(.3,1.5,.5,1)}
+.ecard{position:relative;width:624px;flex-direction:column;align-items:center;gap:14px;border-radius:32px;background:var(--cream);color:var(--ink);border:6px solid var(--ink);box-shadow:inset 0 0 0 4px #e0a83c,inset 0 0 0 8px var(--cream),0 12px 0 var(--ink);padding:0 24px 24px;margin-top:56px}
+/* 첫 터치부터 결과 버튼 자리는 고정하고 간판만 확대한다. */
+@media(prefers-reduced-motion:no-preference){.ecard{animation:rr-card-in .18s ease-out}}
+@keyframes rr-card-in{from{opacity:.72}to{opacity:1}}
 .ecard .sign{margin:-54px 0 4px}
 .ecard .sign .sh{font-size:74px}
 #overlay.lose .ecard .sign .sh{color:#ff8a6a}
