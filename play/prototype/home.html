@@ -398,7 +398,10 @@ function fit(){
     w.style.height = H + "px"; w.style.setProperty("--gt", gt); w.style.setProperty("--gb", H - 1280 - gt);
     w.style.setProperty("--sa", st); w.style.setProperty("--sb", sb);
     w.style.setProperty("--e1", E * .3); w.style.setProperty("--e2", E * .72); w.style.setProperty("--e3", E);
-  } else w.style.height = "";
+  } else {
+    w.style.height = "";
+    for (const k of ["--gt", "--gb", "--sa", "--sb", "--e1", "--e2", "--e3"]) w.style.removeProperty(k);
+  }
   w.style.transform = `translate(-50%,-50%) scale(${sc})`; w.style.visibility = "visible";
 }
 fit(); addEventListener("resize", fit);

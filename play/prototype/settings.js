@@ -94,12 +94,13 @@
       <div class="u-sec">${L("프로필 영웅", "Profile hero")}</div>
       <div class="u-card avs">${SYM.map(s => { const own = SAVE.owns(s.id); return `<span class="${s.id === av ? "on" : ""}${own ? "" : " lock"}" ${own ? `data-av="${s.id}"` : ""}><img src="${ART(s.id)}" alt=""></span>`; }).join("")}</div>
       <div class="u-sec">${L("기록 백업", "Save backup")}</div>
+      ${saveNote() ? `<div class="u-card set"><div><span class="k">${saveNote()}</span></div></div>` : ""}
       <div class="u-card set">
         <div><span class="ic">${IC.bak}</span><span class="k">${L("기록 코드 복사", "Copy save code")}<small>${L("메모에 붙여 두면 폰을 바꿔도 이어서", "Keep it in Notes to move to a new phone")}</small></span>${UI.btn({t: L("복사", "Copy"), color: "gold", size: "s", data: 'data-bk="copy"'})}</div>
         <div><span class="ic">${IC.load}</span><span class="k">${L("기록 코드 넣기", "Load save code")}<small>${L("지금 기록을 코드의 기록으로 바꿔요", "Replaces the save on this phone")}</small></span>${UI.btn({t: L("넣기", "Load"), color: "red", size: "s", data: 'data-bk="load"'})}</div>
       </div>
       <div class="u-sec">${L("개인정보", "Privacy")}</div>
-      <div class="u-card set"><div><span class="k">${L("이 게임은 개인정보를 모으지 않아요", "This game collects no personal data")}<small>${L("기록은 이 폰과 내 iCloud 에만 남아요. 광고·추적·계정이 없어요", "Progress stays on this phone and in your own iCloud. No ads, tracking or accounts")}</small></span></div></div>
+      <div class="u-card set"><div><span class="k">${L("이 게임은 개인정보를 모으지 않아요", "This game collects no personal data")}<small>${window.__WEB ? L("기록은 서버에 보내지 않아요. 다른 기기에서 이어 하려면 기록 코드를 복사하세요.", "Saves stay in your browser. Copy your save code to switch devices.") : window.__ANDROID ? L("기록은 이 기기에 저장돼요.", "Progress is saved on this device.") : L("기록은 이 폰과 내 iCloud 에만 남아요. 광고·추적·계정이 없어요", "Progress stays on this phone and in your own iCloud. No ads, tracking or accounts")}</small></span></div></div>
       <div class="cred">Music: Kevin MacLeod (incompetech.com) · CC BY 4.0<br>Sounds: Kenney (kenney.nl) · CC0<br>${L("럭키 라이엇", "Lucky Riot")} · v${window.__VER || "1.0"}</div>`;
     const inp = S.body.querySelector("#pfName");
     const save = () => { const v = inp.value.trim().slice(0, 10) || L("플레이어", "PLAYER"); if (v !== SAVE.pref("name")){ SAVE.pref("name", v); home(); } };
@@ -129,10 +130,17 @@
   S.onclose = () => home();
 
   // ----- 기록 백업: 기록 코드 = 기록 JSON(localStorage lr_save_v1)을 base64 로. 앱에서는 클립보드가 막힐 수 있어 코드를 글상자에도 보여 준다 -----
-  const KEY = "lr_save_v1";
+  const saveNote = () => SAVE.storage === "off"
+    ? L("저장 차단됨 · 브라우저에서 사이트 데이터를 허용하세요", "Saving blocked. Allow site data in your browser.")
+    : SAVE.storage === "session"
+      ? L("이 탭에만 저장돼요 · 닫기 전에 기록 코드를 복사하세요", "Saved in this tab only. Copy your save code before closing.")
+      : "";
+  addEventListener("DOMContentLoaded", () => {
+    const line = document.querySelector(".lr-debut .lr-poster > span");
+    if (line && saveNote()) line.textContent = SAVE.storage === "off" ? L("저장하려면 사이트 데이터를 허용하세요", "Allow site data to save progress") : L("이 탭을 닫으면 기록이 사라져요", "Progress lasts only in this tab");
+  });
+  const current = () => SAVE.backup();
   const parse = s => { try { const o = typeof s === "string" ? JSON.parse(s) : s; return o && typeof o === "object" && o.v === 1 ? o : null; } catch (e) { return null; } };
-  const current = () => { let a = null; try { a = parse(localStorage.getItem(KEY)); } catch (e) {}   // save.js 처럼 브라우저 사본과 앱 사본 중 더 최근 것
-    return [a, parse(window.__LR_NATIVE_SAVE)].filter(Boolean).sort((x, y) => (y.t || 0) - (x.t || 0))[0] || null; };
   const enc = s => { const b = new TextEncoder().encode(s); let x = ""; for (let i = 0; i < b.length; i += 8192) x += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(x); };
   const dec = c => { try { const x = atob(c.replace(/\s+/g, "")); return parse(new TextDecoder().decode(Uint8Array.from(x, ch => ch.charCodeAt(0)))); } catch (e) { return null; } };
   const lvOf = xp => { let x = +xp || 0, lv = 1; while (x >= 100 + 50 * lv){ x -= 100 + 50 * lv; lv++; } return lv; };   // save.js 의 SAVE.xp 와 같은 셈
@@ -175,9 +183,7 @@
   }
   function apply(){
     if (!pend) return;
-    pend.t = Date.now(); const s = JSON.stringify(pend);   // 새 시각을 찍어야 앱·iCloud 의 예전 사본보다 이 기록이 앞선다
-    try { localStorage.setItem(KEY, s); } catch (e) {}
-    try { window.webkit?.messageHandlers?.save?.postMessage(s); } catch (e) {}
+    if (!SAVE.restore(pend)){ UI.hap("error"); UI.toast(L("저장 실패 · 브라우저 저장 공간을 확인하세요", "Save failed. Check browser storage.")); return; }
     UI.hap("success");
     location.replace(location.pathname + "?from=battle&prof=1");   // 새 기록으로 다시 연다 (로딩 화면은 건너뜀)
   }

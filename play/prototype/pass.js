@@ -74,6 +74,10 @@
 #pass .tr.grand .rw.g.ps-ko::before{font-family:Jua,sans-serif;letter-spacing:0}
 #pass .ps-bar{position:sticky;bottom:12px;z-index:6;display:flex;align-items:center;gap:14px;margin-top:24px;padding:14px 16px 14px 22px;border-radius:26px;border:4px solid #1d1712;background:radial-gradient(ellipse at 50% 0,#4a3424,#1d1712 75%);box-shadow:inset 0 0 0 3px #c9a23a,0 6px 0 #000,0 0 30px rgba(0,0,0,.6)}
 #pass .ps-bar>span{flex:1;min-width:0;font-family:Jua,sans-serif;font-size:20px;color:#f6d27c;line-height:1.25;word-break:keep-all}
+#pass .ps-left{display:flex;flex-direction:column;align-items:center;gap:6px;color:#f6d27c;font:23px Jua,sans-serif}
+#pass .ps-left b{font-size:34px;font-weight:400;color:#fff5de}
+#pass .tr.here .ps-left{background:#26180f;border:3px solid #c9a23a;border-radius:20px;padding:12px 4px}
+#pass .ps-left[data-k]{cursor:pointer;color:#fff;background:#386445;padding:20px 0;border:4px solid #1d1712;border-radius:18px;box-shadow:inset 0 0 0 3px #c9a23a,0 5px #1d1712;font-size:30px}
 #pass .ps-bar .u-btn{flex:none;min-width:220px}
 `;
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
@@ -81,21 +85,28 @@
   const left = ms => { const h = Math.max(0, ms / 36e5 | 0), d = h / 24 | 0; return d ? L(`${d}일 ${h % 24}시간`, `${d}d ${h % 24}h`) : L(`${h}시간`, `${h}h`); };
   const worth = () => { let c = 0; for (let k = 1; k <= P.tiers; k++){ const r = P.goldR(k); c += r.chips || r.box * SAVE.BOX.cost[1]; } return c; };
 
-  function tile(k, g, i){
+  function tile(k, g, i, showBadge = true){
     const r = g ? P.goldR(k) : P.free(k), got = i.got(k, g), can = i.can(k, g), gl = g && !i.gold, lock = k > i.tier;
     const cls = `rw${g ? " g" : ""}${got ? " got" : can ? " can" : ""}${gl ? " gl" : ""}${lock && !got ? " lock" : ""}`;
     const inner = r.box ? `<img src="${BOXIMG}" alt=""><b>×${r.box}</b>` : `<svg class="ic"><use href="#i-chips"/></svg><b>${fmt(r.chips)}</b>`;
     const gr = g && k === P.tiers ? ` data-gr="${L("대상", "GRAND")}"` : "";
-    return `<div class="${cls}${gr && UI.lang() !== "en" ? " ps-ko" : ""}"${gr} ${can ? `data-k="${k}" data-g="${g ? 1 : 0}"` : ""}>${inner}${can ? `<span class="cb"><span class="${UI.kf(L("받기", "CLAIM")).trim()}">${L("받기!", "CLAIM!")}</span></span>` : ""}</div>`;
+    return `<div class="${cls}${gr && UI.lang() !== "en" ? " ps-ko" : ""}"${gr} ${can ? `data-k="${k}" data-g="${g ? 1 : 0}"` : ""}>${inner}${can && showBadge ? `<span class="cb"><span class="${UI.kf(L("받기", "CLAIM")).trim()}">${L("받기!", "CLAIM!")}</span></span>` : ""}</div>`;
   }
   const goldSum = () => { let box = 0, chips = 0, free = 0; for (let k = 1; k <= P.tiers; k++){ const r = P.goldR(k), f = P.free(k); box += r.box || 0; chips += r.chips || 0; free += f.chips || f.box * SAVE.BOX.cost[1]; } return {box, chips, x: Math.round(worth() / free)}; };
   const buyBtn = (size = "m") => { const has = window.STORE?.has(), pr = window.STORE?.label("goldpass") || L("앱에서", "In app");
     return UI.btn({t: L("골드 패스 열기", "Get Gold Pass"), sub: pr, color: "gold", size, off: !has || !window.STORE?.price("goldpass"), data: 'data-gold="1"'}); };
+  // 웹에서는 구매할 수 없는 골드 줄 대신 다음 보상까지 남은 경험치를 보여 준다.
+  function progress(k, i){
+    if (i.got(k, false)) return `<span class="ps-left">${L("받았어요", "Claimed")}</span>`;
+    if (i.can(k, false)) return `<button type="button" class="ps-left" data-k="${k}" data-g="0">${L("받기", "Claim")}</button>`;
+    return `<div class="ps-left"><b>${fmt(k * P.per - i.pts)} XP</b>${L("더 모으면 열려요", "to unlock")}</div>`;
+  }
   function draw(){
     const i = SAVE.pass(), max = i.tier >= P.tiers, gs = goldSum(), sNm = L(`시즌 ${i.s}`, `Season ${i.s}`), sOnly = L(`시즌 ${i.s} 한정`, `SEASON ${i.s} ONLY`);
+    const freeOnly = window.__WEB && !i.gold;
     SC.head(L("라이엇 패스", "Riot Pass"), UI.cur({n: SAVE.chips}));
-    let rows = ""; for (let k = 1; k <= P.tiers; k++) rows += `<div class="tr${k <= i.tier ? " on" : ""}${k === Math.min(P.tiers, i.tier + 1) ? " here" : ""}${k % 5 ? "" : " ms"}${k === P.tiers ? " grand" : ""}" id="pt_${k}">${tile(k, false, i)}<span class="nd">${k}</span>${tile(k, true, i)}</div>`;
-    const gold = i.gold ? `<div class="ps-own"><svg width="64" height="64"><use href="#i-tag"/></svg><div><b class="${UI.kf(L("골드 패스", "Gold Pass")).trim()}">${L("골드 패스", "Gold Pass")}</b><div>${L("골드 줄이 열렸어요. 판마다 칩·경험치 2배, 단계마다 두 줄 다 받아요", "Gold track open. 2× chips and XP every run, and every tier pays both tracks")}</div></div></div>`
+    let rows = ""; for (let k = 1; k <= P.tiers; k++) rows += `<div class="tr${k <= i.tier ? " on" : ""}${k === Math.min(P.tiers, i.tier + 1) ? " here" : ""}${k % 5 ? "" : " ms"}${k === P.tiers ? " grand" : ""}" id="pt_${k}">${tile(k, false, i, !freeOnly)}<span class="nd">${k}</span>${freeOnly ? progress(k, i) : tile(k, true, i)}</div>`;
+    const gold = freeOnly ? "" : i.gold ? `<div class="ps-own"><svg width="64" height="64"><use href="#i-tag"/></svg><div><b class="${UI.kf(L("골드 패스", "Gold Pass")).trim()}">${L("골드 패스", "Gold Pass")}</b><div>${L("골드 줄이 열렸어요. 판마다 칩·경험치 2배, 단계마다 두 줄 다 받아요", "Gold track open. 2× chips and XP every run, and every tier pays both tracks")}</div></div></div>`
       : `<div class="ps-gold"><span class="ps-rb${UI.kf(sOnly)}">${sOnly}</span><h3 class="${UI.kf(L("골드 패스", "Gold Pass")).trim()}">${L("골드 패스", "Gold Pass")}</h3>
         <div class="ps-gv"><div><img src="${BOXIMG}" alt=""><b>×${gs.box}</b><span>${L("럭키박스", "Lucky Boxes")}</span></div>
           <div><svg><use href="#i-chips"/></svg><b>${fmt(gs.chips)}</b><span>${L("칩", "Chips")}</span></div>
@@ -106,10 +117,10 @@
         ${UI.bar({v: i.have, max: P.per, text: max ? L("최대", "MAX") : `${i.have} / ${P.per}`, h: 36})}
         <div class="note">${L("판 경험치 = 패스 점수 · 넘긴 파도 × 10, 이기면 +100", "Run XP fills the pass · waves × 10, +100 for a win")}</div></div><div class="lv"><small class="${UI.kf(L("단계", "TIER")).trim()}">${L("단계", "TIER")}</small><b>${i.tier}</b></div></div>
       ${gold}
-      ${i.open ? `<div class="all">${UI.btn({t: L(`모두 받기 · ${i.open}개`, `Claim all · ${i.open}`), size: "l", sheen: true, data: 'data-all="1"'})}</div>` : ""}
-      <div class="hd2">${`<span>${UI.tag(L("무료", "FREE"), "#5a4a3a", "lg")}</span><span></span><span>${UI.tag(L("골드", "GOLD"), "#c9902c", "lg")}</span>`}</div>
+      ${i.open > (freeOnly ? 1 : 0) ? `<div class="all">${UI.btn({t: L(`모두 받기 · ${i.open}개`, `Claim all · ${i.open}`), size: "l", sheen: true, data: 'data-all="1"'})}</div>` : ""}
+      <div class="hd2">${`<span>${UI.tag(L("무료", "FREE"), "#5a4a3a", "lg")}</span><span></span><span>${UI.tag(freeOnly ? L("진행도", "PROGRESS") : L("골드", "GOLD"), freeOnly ? "#376747" : "#c9902c", "lg")}</span>`}</div>
       ${rows}
-      ${i.gold ? "" : `<div class="ps-bar"><span>${L(`럭키박스 ${gs.box}개 · 칩 ${fmt(gs.chips)}개 · 판마다 2배`, `${gs.box} boxes · ${fmt(gs.chips)} chips · 2× every run`)}</span>${buyBtn()}</div>`}`;
+      ${i.gold || freeOnly ? "" : `<div class="ps-bar"><span>${L(`럭키박스 ${gs.box}개 · 칩 ${fmt(gs.chips)}개 · 판마다 2배`, `${gs.box} boxes · ${fmt(gs.chips)} chips · 2× every run`)}</span>${buyBtn()}</div>`}`;
   }
   // 받은 보상: 칩은 위로 튀는 숫자, 상자는 행운 상자 화면에서 카드를 뒤집고 다시 패스로
   function give(res, host){

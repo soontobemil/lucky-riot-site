@@ -1,5 +1,5 @@
 // 앱 안 결제 (현금): 칩 묶음 넷 + 이번 시즌 골드 패스. 값(₩/$)은 App Store 가 알려 주는 대로 보여 준다 (코드에 가격을 적지 않는다).
-// 아이폰 앱(App.swift Store, 'iap')에서만 살 수 있다. 브라우저에서는 단추가 "앱에서 살 수 있어요" 로 잠긴다.
+// 아이폰 앱(App.swift Store, 'iap')에서만 살 수 있다. 공개 웹판에서는 구매 단추를 숨긴다.
 // 흐름: 켜질 때 ready → 앱이 상품 값과 아직 못 준 거래를 보냄 → SAVE.iapGrant 로 기록에 넣고 ack → 앱이 거래를 끝낸다.
 // 화면: CHIPS 맨 위 "칩 사기" 칸(STORE.packs()), PASS 골드 패스 단추(STORE.buy("goldpass")). 새 클래스는 st- 로 시작한다.
 (() => {
@@ -28,6 +28,7 @@
   const label = id => !has() ? (window.__ANDROID ? L("준비 중", "Soon") : L("앱에서", "In app")) : busy === id ? "…" : price[P + id] || (loaded ? L("준비 중", "Soon") : "…");
   // CHIPS 화면 맨 위 칸
   function packs(){
+    if (window.__WEB) return "";
     return `<div class="u-sec">${L("칩 사기", "Buy chips")}</div><div class="st-grid">${PACKS.map(([id, t], k) => { const p = SAVE.IAP[id], off = !has() || !price[P + id];
       return `<div class="st-pk${k === 3 ? " xl" : ""}${off ? " off" : ""}" data-iap="${id}">${p.bonus ? `<span class="st-b">+${p.bonus}%</span>` : ""}
         <span class="st-ic">${'<svg><use href="#i-chips"/></svg>'.repeat(Math.min(3, k + 1))}</span><b class="st-n">${fmt(p.chips)}</b><span class="st-t">${t}</span><span class="st-p">${label(id)}</span></div>`; }).join("")}</div>

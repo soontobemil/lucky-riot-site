@@ -565,6 +565,8 @@ body.dev #debug{display:flex}   /* 시험용 버튼: 관리자 모드(admin.js)�
 .ecard .enext,.ecard .etip{display:block;text-align:center;font-family:Jua,sans-serif;font-size:19px;line-height:1.3;color:#4f4234}
 .ecard .mq-rewards{align-self:center;min-height:60px;padding:6px 26px;font:24px Jua,sans-serif;color:#fff6df;background:#24533e;border:4px solid var(--ink);border-radius:30px;box-shadow:0 3px var(--ink);cursor:pointer;pointer-events:auto}
 .ecard .enext em{font-style:normal;color:#8a5a14} .ecard .etip{color:var(--brick)}
+.modal .lr-feedback{min-height:74px;background:#251814;color:var(--cream);border-color:#e0a83c;font-size:25px}
+#overlay.end:has(.lr-feedback){gap:14px}
 #overlay:not(.end) .lr-feedback{display:none}
 #overlay.end #home{display:flex}#overlay.end .credit{display:none}   /* 결과 화면: 홈으로 가는 버튼, 음악 출처 줄은 시작 화면에만 */
 /* ===== 확률 창: 카지노 티켓 ===== */
@@ -1051,7 +1053,8 @@ const SYM = DATA.symbols.symbols, RAR = DATA.rarities.rarities, PULL = DATA.rari
 const ENE = Object.fromEntries(DATA.enemies.enemies.map(e => [e.id, e])), BOSS = Object.fromEntries(DATA.enemies.bosses.map(b => [b.id, b]));
 // ===== 층과 난이도: battle.html?mode=easy&floor=3 (없으면 홈에서 고른 것) =====
 const QS = new URLSearchParams(location.search), PICK = SAVE.sel();
-const DEVQ = window.__DEVBUILD !== false && (QS.has("dev") || /test|bot|view/.test(location.hash));   // 시험 주소(?dev, #bot …): 스토어·공개 웹판(__DEVBUILD = false)에서는 안 먹는다
+const TEST_HASH = window.__DEVBUILD !== false ? location.hash : "";
+const DEVQ = window.__DEVBUILD !== false && (QS.has("dev") || /test|bot|view/.test(TEST_HASH));   // 시험 주소(?dev, #bot …): 스토어·공개 웹판(__DEVBUILD = false)에서는 안 먹는다
 // 무한 모드(?endless=1): 고른 층에서 파도 20 뒤에도 계속 · 일일 도전(?daily=1): 오늘 규칙(save.js DCH)으로 쉬움 한 층. 둘 다 별·층 기록은 안 바뀐다
 const DCH = QS.has("daily") ? SAVE.dch() : null, ENDLESS = !DCH && QS.has("endless"), SPECIAL = !!DCH || ENDLESS, DR = DCH?.fx || {};
 // 주소로 받은 난이도·층이 아직 안 열린 곳이면 홈에서 고른 곳으로 (주소를 고쳐 뒤 층을 여는 것 막음. 자동 시험과 ?dev 는 그대로)
@@ -1061,11 +1064,11 @@ const DEVIL = MODE.id === "devil", FLOORS = DEVIL ? DATA.floors.devil.floors : D
 const FLOOR_N = DCH ? DCH.floor : Math.min(6, Math.max(1, +(QOK && QS.get("floor") || PICK.floor) || 1)), FLOOR = FLOORS[FLOOR_N - 1];
 const FTAG = n => DEVIL ? L("지하 " + n + "층", "B" + n) : L(n + "층", n + "F");                               // 층 표시: 1F … 6F / 악마 B1 … B6
 // 적 체력 배수: 난이도마다 층 6개의 값 (data/floors.json modes[].hp). 봇으로 잰 값에 맞춘 표라 고르게 늘지 않는 칸도 있다. 자동 시험은 ?fhp= 로 바꿔 볼 수 있다
-const FHP0 = (/bot|test/.test(location.hash) && +QS.get("fhp") || MODE.hp[FLOOR_N - 1]) * (DR.hp || 1);
+const FHP0 = (/bot|test/.test(TEST_HASH) && +QS.get("fhp") || MODE.hp[FLOOR_N - 1]) * (DR.hp || 1);
 let FHP = FHP0;                                                             // 처음 안내 판은 70% (시작 단추에서)
 const ESPD = (MODE.speed_mult || 1) * (DR.spd || 1), TWIST = DEVIL ? DATA.floors.devil.twist : null; if (DEVIL) document.body.classList.add("devil");   // 악마: 적 12% 빠름 + 보스가 쓰러지면 둘로 갈라짐
 const FCNT = (1 + .05 * (FLOOR_N - 1)) * MODE.count_mult;                  // 적 수 배수
-const EGROW = /bot|test/.test(location.hash) && +QS.get("eg") || 1.25;        // 무한 모드 체력 증가 (봇: 쉬움 1층에서 파도 30부터 밀리고 39에서 짐). 자동 시험은 ?eg= 로 바꿔 본다
+const EGROW = /bot|test/.test(TEST_HASH) && +QS.get("eg") || 1.25;        // 무한 모드 체력 증가 (봇: 쉬움 1층에서 파도 30부터 밀리고 39에서 짐). 자동 시험은 ?eg= 로 바꿔 본다
 const CNT = i => (1 + (FCNT - 1) * Math.min(1, i / 5)) * (DR.cnt || 1) * (ENDLESS ? 1 + .04 * Math.max(0, i - 19) : 1);                         // 파도 i 의 적 수 배수: 어려운 난이도의 늘어난 적은 처음 다섯 파도에 걸쳐 늘어난다 (2~3파도에 몰려 바로 지지 않게)
 const FREW = (1 + .1 * (FLOOR_N - 1)) * MODE.reward_mult;                 // 판 끝 칩 배수
 const BOSS_COLOR = {b07:"#ac3427", dealer:"#18664f", wheel:"#aa3020", twins:"#583377", vault:"#236580", house:"#99472c"};
@@ -1104,13 +1107,13 @@ const IMG = PRE.small, ART = id => IMG(byId[id].art);
 RIG.small = true;
 const ARTBIG = id => "../mockups/rubberhose/" + byId[id].art;   // 레전더리 컷인처럼 크게 보일 땐 원본
 // 시작 카드에 있는 동안 전투에 나올 그림·음악을 전부 받아서 풀어 둔다 (preload.js). 다 될 때까지 START 는 막대가 차오르며 기다린다
-const LESSON = QS.has("learn") && !SPECIAL && !location.hash && MODE.id === "easy" && FLOOR_N === 1;
+const LESSON = QS.has("learn") && !SPECIAL && !TEST_HASH && MODE.id === "easy" && FLOOR_N === 1;
 const REHEARSAL = LESSON && (QS.get("learn") === "practice" || !SAVE.tutOn());   // 설정에서 안내만 다시 볼 때는 티켓, 보상, 진행 기록이 없는 별도 연습
 if (LESSON){
   document.body.classList.add("lr-learn");
   document.getElementById("overlay").dataset.wait = L("첫 무대 준비 중", "Setting the stage");
 }
-let READY = /bot|test|view/.test(location.hash);
+let READY = /bot|test|view/.test(TEST_HASH);
 const BGMPICK = SAVE.pref("bgm") || "";
 let musicOn = (() => { try { return localStorage.getItem("rr_music") !== "off"; } catch (e) { return true; } })();
 const SCORE = DEVIL ? ["lr_velvet", "lr_velvet"] : FLOOR_N % 2 ? ["lr_clover","lr_velvet"] : ["lr_velvet","lr_clover"];
@@ -1591,7 +1594,7 @@ const TYEN = {atk: L("공격력", "ATTACK"), eco: L("토큰", "TOKENS"), luck: L
 const CHW = [5, 10, 15];                                                   // 부적을 주는 파도 (미니보스 5·15, 보스 10)
 const chVar = c => `--a:${TYC[c.ty][0]};--b:${TYC[c.ty][1]}`, chIco = c => `<svg><use href="#${c.ic}"/></svg>`, chOf = id => CHARMS.find(x => x.id === id) || FATES.find(x=>x.id===id);
 const has = id => !!run.charms?.includes(id);
-const AUTO = /bot|test/.test(location.hash);   // 자동 시험은 화면 없이 바로 아무거나 고른다
+const AUTO = /bot|test/.test(TEST_HASH);   // 자동 시험은 화면 없이 바로 아무거나 고른다
 // 받침의 부적 자리 3개: 얻은 부적(메달) + 아직 빈 자리(어느 파도에서 주는지)
 const CH_MAX = 5;   // 부적은 한 판에 5개까지 (무한 모드는 5파도마다 부적이 와서 받침 칸을 넘쳤다)
 function drawCharms(){ const got = run.charms || [], left = CHW.filter(w => !(run.offered || []).includes("w" + w)).slice(0, Math.max(0, 3 - got.length));
@@ -1850,7 +1853,7 @@ const decks = [new Audio(), new Audio()], sting = new Audio(); decks.forEach(d =
 if (BGMPICK){ BGM.battle = [MU(BGMPICK), MU(BGMPICK)]; BGM.intro = MU(BGMPICK); }
 const ONE = !!BGMPICK || DEVIL;
 let deck = 0; const cur = () => decks[deck], nxt = () => decks[1 - deck], bgm = {pause(){ decks.forEach(d => d.pause()); }};
-const NOMUSIC = /test|view|bot/.test(location.hash);   // 자동 시험에서는 끔
+const NOMUSIC = /test|view|bot/.test(TEST_HASH);   // 자동 시험에서는 끔
 let track = null, bi = 0, duck = false;
 // a.src 는 전체 주소(file:///…/music/x.m4a)라서 끝부분으로 비교한다. 예전엔 === 로 비교해 늘 달라 보여서, 멈춤·잭팟 뒤마다 곡이 처음부터 다시 받아지며 끊겼다
 const isSrc = (a, s) => !!s && !!a.src && a.src.endsWith(s);
@@ -2799,7 +2802,7 @@ function endScreen(won, why = ""){ running = false; overlayMode = "end"; ["pause
     ${mvpHTML()}${rewardHTML()}`;
   if(won) Tactics.encore();
   $("start").querySelector(".sh").textContent = NEXT ? L(`다음 ${FTAG(FLOOR_N + 1)}`, `NEXT ${FTAG(FLOOR_N + 1)}`) : L("다시", "AGAIN"); $("start").classList.toggle("tix", !NEXT); o.classList.add("on");
-  if (!o.querySelector(".lr-feedback")) o.insertAdjacentHTML("beforeend", UI.feedback());
+  battleFeedback(o, won ? L("승리", "Win") : L("도전 종료", "Run over"));
   rewardFX(); }
 function lose(why){ SFX.lose(); UI.hap("error"); music(null); pay(false); endScreen(false, why);
   setTimeout(() => { if (overlayMode === "end" && !track) music("intro"); }, 2600); }   // 진 화면에서도 잠시 뒤 홈 곡이 조용히 이어진다
@@ -2880,6 +2883,11 @@ $("pHow").innerHTML = howHTML(["pull", "merge", "move", "danger"]);
 if (DEVIL) $("dvFx").innerHTML = Array.from({length: 9}, (_, i) => `<i style="left:${4 + i * 11}%;--d:${5 + i * 7 % 4}s;--dl:${-i * 1.3}s;--dx:${(i % 2 ? 1 : -1) * (20 + i * 5)}px"></i>`).join("");   // 불티 9개
 document.querySelector("#top .pill .emb").src = `../mockups/rubberhose/cut/em_${MODE.id}_1.png`;
 // ===== 멈춤 창: 지금 판 (층·파도·적·별 시간·토큰·부적) + 짧은 규칙 + RESUME / HOME (확인 후 그만두기) =====
+function battleFeedback(host, state){
+  if (!host.querySelector(".lr-feedback")) host.insertAdjacentHTML("beforeend", UI.feedback());
+  const button = host.querySelector("[data-note]");
+  if (button) button.dataset.note = [FTAG(FLOOR_N), L("파도 ", "Wave ") + WAVES[waveI].wave, state].join(" · ");
+}
 function openPause(silent){ if (!running || $("pause").classList.contains("on")) return; if (!silent){ audio(); SFX.ui_press(); }
   running = false; closePop(); setDuck(true); const n = live().filter(e => !e.boss).length, left = STAR_T - run.time;
   $("pRun").innerHTML = `<img src="../mockups/rubberhose/cut/em_${MODE.id}_1.png" alt=""><div><b class="b-ko">${DCH ? L("일일 도전 · ", "Daily · ") : ENDLESS ? L("무한 · ", "Endless · ") : ""}${FTAG(FLOOR_N)} ${L(FLOOR.ko, FLOOR.name)}</b><small class="b-ko">${L(MODE.ko + " · 파도 ", MODE.id.toUpperCase() + " · WAVE ")}${WAVES[waveI].wave}${WTOT()}</small></div>`;
@@ -2894,6 +2902,7 @@ function openPause(silent){ if (!running || $("pause").classList.contains("on"))
   const ch = run.charms || [];
   $("pChar").innerHTML = ch.length ? ch.map(id => { const c = chOf(id); return `<span class="c" style="${chVar(c)}"><i>${chIco(c)}</i>${L(c.ko, c.en)} <b style="font-family:'Lilita One';font-weight:400">${c.big}</b></span>`; }).join("")
     : `<span class="pnone"><span class="ps">${[5, 10, 15].map(w => `<i class="b-ko">${L("파도" + w, "W" + w)}</i>`).join("")}</span><span class="pt">${L("부적 없음", "No charms yet")}<small>${L("파도 5를 넘기면 첫 부적!", "First one after wave 5!")}</small></span></span>`;
+  if (window.__WEB) battleFeedback($("pause"), L("멈춤", "Paused"));
   $("pConf").classList.remove("on"); $("pause").classList.add("on"); }
 function closePause(){ $("pause").classList.remove("on"); setDuck(false); running = canRun(); if (track && musicOn) cur().play().catch(() => {}); }
 $("help").onclick = () => openPause();
@@ -2932,7 +2941,7 @@ drawTok(true); drawCharms(); $("start").classList.toggle("tix", !SAVE.tutOn()); 
 music("intro");   // 시작 카드에서는 홈 곡을 이어서 (앱은 바로 나고, 브라우저는 첫 터치 뒤)
 
 // ===== 확률 시험: battle.html#oddstest (돌리기 함수를 그대로 N번 불러 세어 본다) =====
-if (location.hash === "#oddstest") (() => {
+if (TEST_HASH === "#oddstest") (() => {
   const N = 1e6, out = [], pc = x => (x * 100).toFixed(2) + "%";
   const run = (lv, note) => { LV = {atk:0, spd:0, luck:lv}; luck = 0; const k = {}, r = [0, 0, 0, 0, 0], sym = {};
     for (let i = 0; i < N; i++){ const x = rollPull(); k[x.kind] = (k[x.kind] || 0) + 1; if (x.kind === "match"){ r[x.r]++; sym[x.id] = (sym[x.id] || 0) + 1; } luck = 0; }
@@ -2944,11 +2953,11 @@ if (location.hash === "#oddstest") (() => {
   document.title = "ODDS " + out.join(" || ");
 })();
 
-if (location.hash === "#oddsview") setTimeout(() => { $("start").click(); LV.luck = 2; $("oddsBtn").click();
+if (TEST_HASH === "#oddsview") setTimeout(() => { $("start").click(); LV.luck = 2; $("oddsBtn").click();
   setTimeout(() => document.title = "SHEET " + [...document.querySelectorAll("#oddsSheet .pc")].map(x => x.textContent).join(" "), 1500); }, 300);   // 확률 창 보기 (LUCK Lv.2)
 // ===== 피해 시험: battle.html#dpstest — 캐릭터 하나(일반)를 자리에 두고 안 죽는 적에게 준 피해를 초당으로 잰다 =====
 // solo: 적 1마리 / crowd: 0.6초마다 1마리. 자리 두 곳(가장자리·가운데) 평균. 결과는 제목에.
-if (location.hash === "#dpstest") (async () => {
+if (TEST_HASH === "#dpstest") (async () => {
   window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); startLoop();
   $("start").click(); await W(200); const hold = setInterval(() => { waveT = 0; spawnLeft = 0; }, 50);
   const SEC = 10, out = [];
@@ -2966,7 +2975,7 @@ if (location.hash === "#dpstest") (async () => {
 
 // ===== 자동 플레이 봇: battle.html#bot (?noup = 강화 안 삼, ?juice = 효과 켠 채로: 앱 -perfbot 이 폰 성능을 잴 때) — 난이도 재기 =====
 // 토큰이 되면 바로 돌리고, 3명 모이면 바로 합치고, 잭팟은 에픽 이상 뽑기, 강화는 공격→속도→행운 순으로 남는 토큰으로.
-if (location.hash === "#bot") (async () => {
+if (TEST_HASH === "#bot") (async () => {
   window.__RAF0 = window.requestAnimationFrame;   // 폰 성능 기록은 진짜 화면 프레임으로 잰다
   if (!QS.has("ab")){ window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); startLoop(); }   // ?ab(폰 렉 시험)는 사람이 할 때처럼 진짜 화면 시계로 돈다
   const eco = new URLSearchParams(location.search).get("eco");   // ?eco=값,몇번마다+1,파도보너스 로 표를 바꿔 시험
@@ -2990,7 +2999,7 @@ if (location.hash === "#bot") (async () => {
 })();
 
 // ===== 연출 보기: battle.html?range#fxview (사거리 원) / ?merge#fxview (합치기 순간을 멈춰 봄) =====
-if (location.hash === "#fxview") (async () => {
+if (TEST_HASH === "#fxview") (async () => {
   window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); startLoop();
   $("start").click(); await W(300); tokens = 900; spawnLeft = 0;
   for (const id of ["bell", "bar", "seven", "diamond", "cherry", "cherry", "cherry"]){ force = {id, r: id === "cherry" ? 1 : 2}; await pull(); await W(650); }
@@ -3004,11 +3013,11 @@ if (location.hash === "#fxview") (async () => {
 })();
 
 // ===== 자리 거리: battle.html#geo — 자리마다 길까지 가장 가까운 거리(px). 근접 사거리를 정할 때 본다 =====
-if (location.hash === "#geo") setTimeout(() => { document.title = "GEO " + slotDist().map((m, i) => i + ":" + m).join(" "); }, 500);
+if (TEST_HASH === "#geo") setTimeout(() => { document.title = "GEO " + slotDist().map((m, i) => i + ":" + m).join(" "); }, 500);
 
 // ===== 폰 성능 기록: 개발자 설치본(__DEVBUILD)만, 5초마다 "PERF ..." 한 줄을 앱 기록(weblog.txt)에 남긴다. 브라우저는 ?perflog 면 콘솔에 =====
 // fps · 33ms 넘은 프레임 수 · 가장 긴 프레임 · 게임 계산(tick) 평균 ms · 효과 캔버스 ms · 적/영웅 수 · 상태 붙은 적 · 돌고 있는 애니메이션 수
-if (window.__DEVBUILD === true || QS.has("perflog")) (() => {
+if (window.__DEVBUILD === true || (window.__DEVBUILD !== false && QS.has("perflog"))) (() => {
   const send = m => { try { window.webkit?.messageHandlers?.log?.postMessage(m); } catch (e) {} if (QS.has("perflog")) console.log(m); };
   const o = window.tick; let js = 0, nt = 0; window.tick = t => { const a = performance.now(); o(t); js += performance.now() - a; nt++; };
   // 무엇이 쌓이는지: 초당 rAF·타이머 콜백 수와 쓴 시간 (rAF 고리가 새거나 타이머가 쌓이면 여기 숫자가 오른다)
@@ -3029,7 +3038,7 @@ if (window.__DEVBUILD === true || QS.has("perflog")) (() => {
 })();
 
 // ===== 폰 렉 나눠 재기: ?abcycle. 파도 4부터 6초마다 한 가지를 끄고 그동안의 프레임을 "AB 이름 ..." 으로 적는다. 끈 것만 빼고 같은 판이라, 끊김이 확 줄어드는 쪽이 범인 =====
-if (QS.has("abcycle")) (() => {
+if (window.__DEVBUILD !== false && QS.has("abcycle")) (() => {
   const send = m => { try { window.webkit?.messageHandlers?.log?.postMessage(m); } catch (e) {} console.log(m); };
   const G = "#game *,#game *::before,#game *::after";
   const C = [["base", ""], ["noanim", `${G}{animation:none!important}`], ["nofx", ".fx-cv,.fx{display:none!important}"], ["noenemy", ".enemy{display:none!important}"],
@@ -3045,7 +3054,7 @@ if (QS.has("abcycle")) (() => {
 })();
 
 // ===== 성능 시험: battle.html#perftest — 영웅 54명 + 안 죽는 적 45마리로 8초 동안 싸우게 하고, 그린 프레임 수·50ms 넘은 프레임 수를 제목에 적는다 (?nocrowd = 쉬는 동작 줄이기 끔) =====
-if (location.hash === "#perftest") (async () => {
+if (TEST_HASH === "#perftest") (async () => {
   const w = ms => new Promise(r => setTimeout(r, ms));
   await PRELOAD; await w(300); $("start").click(); await w(600); GOD = true;
   if (QS.has("nocrowd")) window.crowd = () => {};
@@ -3058,7 +3067,7 @@ if (location.hash === "#perftest") (async () => {
   clearInterval(iv); document.title = `PERF frames=${n} slow=${slow} heroes=${slots.reduce((a, s) => a + (s ? s.units.length : 0), 0)} enemies=${live().length}`;
 })();
 // ===== 새 영웅 시험: battle.html#herotest — 영웅을 아홉 명씩 세워 놓고 30초씩 싸우게 한다. 오류 수와 영웅마다 공격 횟수를 제목에 적는다 =====
-if (location.hash === "#herotest") (async () => {
+if (TEST_HASH === "#herotest") (async () => {
   window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); startLoop();
   const errs = []; addEventListener("error", e => errs.push(e.message + "@" + e.lineno)); $("start").click(); GOD = true; lose = () => {}; win = () => {};
   const ids = SYM.map(s => s.id).filter(id => !QS.get("only") || QS.get("only").split(",").includes(id)), out = [];
@@ -3069,7 +3078,7 @@ if (location.hash === "#herotest") (async () => {
 })();
 
 // ===== 자체 시험: battle.html#selftest =====
-if (location.hash === "#selftest") (async () => {
+if (TEST_HASH === "#selftest") (async () => {
   const out = []; window.requestAnimationFrame = cb => setTimeout(() => cb(performance.now()), 16); startLoop();
   try {
     $("start").click(); await W(300); tokens = 900;

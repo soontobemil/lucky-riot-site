@@ -47,13 +47,15 @@
 #tut .tt-tx small{display:block;font-size:25px;color:#f4e7d3;margin-top:4px}
 #tut .tt-ok{display:inline-flex;margin-top:10px;font-family:'Lilita One',sans-serif;font-size:24px;letter-spacing:1px;color:#fbf4e4;-webkit-text-stroke:4px #1d1712;paint-order:stroke;background:radial-gradient(ellipse at 50% 0,#4f8a58,#2b4a31 75%);border:4px solid #1d1712;border-radius:16px;box-shadow:inset 0 0 0 3px #c9a23a,0 5px 0 #1d1712;padding:8px 22px 6px;cursor:pointer}   /* 알겠어요: 금테 펠트 */
 #tut .tt-ok.ko{font-family:Jua,sans-serif;-webkit-text-stroke:3px #1d1712}
-#tut .tt-ok{min-height:82px;align-items:center;justify-content:center;min-width:220px;font-size:30px}
+#tut .tt-ok{width:100%;min-height:82px;align-items:center;justify-content:center;min-width:220px;font-size:30px}
 #tut .tt-ok:active{transform:translateY(4px);box-shadow:inset 0 0 0 3px #c9a23a,0 1px 0 #1d1712}
 `;
     const stl = document.createElement("style"); stl.textContent = css; document.head.appendChild(stl);
     const W = document.getElementById("wrap"), lay = document.createElement("div"); lay.id = "tut";
     lay.innerHTML = `<div class="tt-hole"></div>${'<div class="tt-blk"></div>'.repeat(4)}<div class="tt-glove"><div class="gi"><div class="gt">${GLOVE}</div></div></div><div class="tt-bub"></div>`;
     W.appendChild(lay);
+    // 말풍선을 누를 때 전투판의 바깥 탭 처리로 합치기 창과 건너뛰기 버튼이 이동하지 않게 한다.
+    lay.querySelector(".tt-bub").addEventListener("pointerdown", e => e.stopPropagation());
     const hole = lay.querySelector(".tt-hole"), blk = [...lay.querySelectorAll(".tt-blk")], glove = lay.querySelector(".tt-glove"), gi = glove.querySelector(".gi"), bub = lay.querySelector(".tt-bub");
     const HERO = "cherry", NSTEP = 3;   // 안내 동안 나오는 영웅: 체리 쌍둥이 (일반 · 처음부터 가진 영웅)
     let st = null, cfg = null, raf = 0, lastKey = "";
@@ -68,10 +70,11 @@
     const cherrySlot = () => slots.findIndex(s => s && s.id === HERO && s.r === 0);
     const fullSlot = () => slots.findIndex(s => s && s.id === HERO && s.r === 0 && s.units.length === 3);
     const modalOn = () => !!document.querySelector(".modal.on");
+    const mergeOpen = () => $("pop").classList.contains("on");
 
     function say(step, html, extra = ""){
       const dots = Array.from({length: NSTEP}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join(""), sk = L("건너뛰기", "Skip"), sn = L(`${step}/${NSTEP}단계`, `STEP ${step}/${NSTEP}`);
-      bub.innerHTML = `<div class="tt-hd">${step ? `<span class="tt-st${UI.kf(sn)}">${sn}</span>` : ""}<span class="tt-dots">${step ? dots : ""}</span>${step ? `<span class="tt-skip${UI.kf(sk)}">${sk}</span>` : ""}</div><div class="tt-tx">${html}</div>${extra}`;
+      bub.innerHTML = `<div class="tt-hd">${step ? `<span class="tt-st${UI.kf(sn)}">${sn}</span>` : ""}<span class="tt-dots">${step ? dots : ""}</span>${step && step < NSTEP ? `<span class="tt-skip${UI.kf(sk)}">${sk}</span>` : ""}</div><div class="tt-tx">${html}</div>${extra}`;
       bub.style.animation = "none"; void bub.offsetWidth; bub.style.animation = "";
       bub.querySelector(".tt-skip")?.addEventListener("pointerup", skip);
     }
@@ -85,6 +88,10 @@
       if (!r0) return;
       const r = {l: r0.l - pad, t: r0.t - pad, r: r0.r + pad, b: r0.b + pad};
       const key = [r.l, r.t, r.r, r.b].map(Math.round).join(","); if (key === lastKey) return; lastKey = key;
+      if (st === "merge"){
+        const prompt = mergeOpen() ? L("합치기를 눌러요", "Tap MERGE") : L("체리 세 명을 눌러요", "Tap the three Cherries");
+        bub.querySelector(".tt-tx b").textContent = prompt;
+      }
       Object.assign(hole.style, {left: r.l + "px", top: r.t + "px", width: r.r - r.l + "px", height: r.b - r.t + "px"});
       const B = [[0, 0, 720, r.t], [0, r.b, 720, H - r.b], [0, r.t, r.l, r.b - r.t], [r.r, r.t, 720 - r.r, r.b - r.t]];
       blk.forEach((b, i) => Object.assign(b.style, {left: B[i][0] + "px", top: B[i][1] + "px", width: Math.max(0, B[i][2]) + "px", height: Math.max(0, B[i][3]) + "px"}));
@@ -107,14 +114,15 @@
       if (!TUT.on) return;
       if (fullSlot() >= 0){
         st = "merge";
-        show({tgt: () => [$("pop").classList.contains("on") ? $("popMerge") : slotEls[fullSlot()]]});
-        say(2, L("<b>체리 셋을 합쳐요!</b><small>체리를 누른 뒤 합치기를 눌러요</small>", "<b>Merge your three Cherries!</b><small>Tap the Cherries, then tap MERGE.</small>"));
+        say(2, `<b></b><small>${L("같은 영웅 셋을 합치면 한 등급 올라가요", "Merge 3 of a kind to get a higher-tier hero.")}</small>`);
+        show({tgt: () => [mergeOpen() ? $("popMerge") : slotEls[fullSlot()]]});
         return;
       }
       st = "pull"; TUT.allowPull = true; force = {id: HERO};
       const n = slots[cherrySlot()]?.units.length || 0;
       show({tgt: () => [$("pull")], tip: () => $("pull").querySelector(".plate")});
-      say(1, L(`<b>레버를 당겨요 · 체리 ${n}/3</b><small>연습에서는 체리가 세 번 나와요</small>`, `<b>Pull the lever · Cherry ${n}/3</b><small>Practice always gives you 3 Cherries.</small>`));
+      const tip = L("연습 중에는 한 번에 체리 한 명씩 나와요", "Each practice pull gives you one Cherry.");
+      say(1, `<b>${L("레버를 눌러요 · 체리", "Tap the lever · Cherries")} ${n}/3</b><small>${tip}</small>`);
     }
     function finish(){
       if (!TUT.on) return;
@@ -136,7 +144,7 @@
         if (!TUT.on || st !== "pair") return;
         const ok = REHEARSAL ? L("홈으로", "Home") : L("전투 시작", "Fight!");
         show({tgt: () => [$("field")], tip: () => null});
-        const goal = REHEARSAL ? L("연습이 끝났어요. 두 영웅을 함께 두면 더 강해져요!", "Practice complete! Keep both heroes on the board for the bonus.") : L("이제 일반 확률로 뽑아 20파도를 막아요.", "Normal odds start now. Survive 20 waves!");
+        const goal = REHEARSAL ? L("연습이 끝났어요. 두 영웅을 함께 두면 더 강해져요!", "Practice complete! Keep both heroes on the board for the bonus.") : L("이제 일반 확률로 뽑아요. 20파도를 막으세요!<br>적이 60마리 쌓이면 패배해요.", "Pull at normal odds. Survive 20 waves!<br>You lose if 60 foes pile up.");
         say(3, `<b>${L("종 + 클로버 · 둘 다 피해 +12%", "Bell + Clover · Both deal +12% DMG")}</b><small>${goal}</small>`, `<span class="tt-ok${UI.kf(ok)}">${ok}</span>`);
         bub.querySelector(".tt-ok").onpointerup = finish;
       }, 580);
@@ -191,8 +199,11 @@
       const news = fresh.length ? `<div class="fb-new">${L("새로 열렸어요", "Unlocked")}${fresh.map(f => `<span><svg><use href="#${f.icon}"/></svg>${f.name}</span>`).join("")}</div>` : "";
       const t = L("무료 럭키박스", "Free Lucky Box!"), hd = L("첫 도전 선물", "First Run Gift");
       const spk = [[60, 60], [520, 90], [90, 250], [540, 270], [300, 20]].map(([x, y], k) => `<span class="fb-spk" style="left:${x}px;top:${y}px;animation-delay:${k * .25}s"></span>`).join("");
+      let reward;
       const p = UI.panel({color: "#6b3f8f", icon: "i-gift", t, onclose: () => {
         if (fresh.length){ SAVE.markUnlock(fresh.map(f => f.id)); TUT.unlocks = []; }
+        // 여는 중 닫으면 흔들림만 건너뛰고 이미 받은 카드를 바로 공개한다.
+        if (reward){ window.BOX.open(); window.BOX.show(reward); }
       }, body: `<div class="fb-hd${UI.kf(hd)}">${jump(hd)}</div>
         <div class="fb-sub">${L("럭키박스 하나를 공짜로 열어 드려요. 새 영웅이 나올지도!", "This Lucky Box is on the house. A new hero might be inside!")}</div>
         <div class="fb-stage">${spk}<img src="luckybox.png" alt=""><span class="fb-stamp${UI.kf(L("무료!", "FREE!"))}">${L("무료!", "FREE!")}</span></div>
@@ -203,8 +214,10 @@
         // 누르면: 상자가 마구 흔들리고 → 번쩍 → 럭키박스 화면에서 카드 공개
         UI.hap("heavy"); window.SND?.noise?.(.3, .25, 900); window.SND?.arp?.(392, [0, 4, 7, 12, 16, 19], .05, "square", .1);
         p.querySelector(".fb-stage").classList.add("go"); p.querySelector(".fb-open").style.pointerEvents = "none";
-        setTimeout(() => { p.querySelector(".fb-flash").style.opacity = 1; }, 650);
-        setTimeout(() => { UI.closePanel(); window.BOX.open(); window.BOX.show(out); }, 900);
+        reward = out;
+        const flash = p.querySelector(".fb-flash");
+        setTimeout(() => { flash.style.opacity = 1; }, 650);
+        setTimeout(() => { if (p.contains(flash)) UI.closePanel(); }, 900);
       }, {once: true});
     };
     // 로딩 화면이 있으면 사라진 뒤에, 다른 창이 떠 있지 않을 때

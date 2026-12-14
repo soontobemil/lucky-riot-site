@@ -8,7 +8,7 @@
   const nlog = m => { try { window.webkit?.messageHandlers?.log?.postMessage(String(m).slice(0, 600)); } catch (e) {} };
   addEventListener("error", e => nlog(`ERR ${e.message} @${(e.filename || "").split("/").pop()}:${e.lineno}:${e.colno}`));
   addEventListener("unhandledrejection", e => nlog(`REJ ${e.reason && (e.reason.stack || e.reason)}`));
-  if (/[?&]smoke=/.test(location.search)) addEventListener("load", () => { const sc = document.createElement("script"); sc.src = "smoke.js"; document.body.appendChild(sc); });   // 자동 점검
+  if (window.__DEVBUILD !== false && /[?&]smoke=/.test(location.search)) addEventListener("load", () => { const sc = document.createElement("script"); sc.src = "smoke.js"; document.body.appendChild(sc); });   // 자동 점검
   // ----- 확실한 탭 -----
   // 아이폰 WebKit 은 누르는 동안 화면이 바뀌면(애니메이션이 요소를 넣고 빼는 중) 그 탭을 "마우스 올림"으로 보고 click 을 안 보낼 때가 있다.
   // 그래서 손가락을 떼면(거의 안 움직였고 0.7초 안) 우리가 직접 click 을 보내고, 뒤따라오는 진짜 click 은 그 자리면 버린다.
@@ -46,8 +46,18 @@
   }
 
   const css = `
-.lr-feedback{position:relative;display:flex;align-items:center;justify-content:center;min-height:86px;padding:0 36px;border:4px solid #1d1712;border-radius:22px;background:#fbf4e4;box-shadow:0 5px #1d1712;color:#4b3124;text-decoration:none;font:28px Jua,sans-serif;touch-action:manipulation}
+.lr-feedback{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;flex-shrink:0;min-height:86px;padding:0 36px;border:4px solid #1d1712;border-radius:22px;background:#fbf4e4;box-shadow:0 5px #1d1712;color:#4b3124;text-decoration:none;font:28px Jua,sans-serif;touch-action:manipulation}
 .lr-feedback:active{transform:translateY(4px);box-shadow:0 1px #1d1712}
+.lr-feedback svg{width:38px;height:38px;pointer-events:none}
+.lr-note{display:flex;flex-direction:column;gap:18px;text-align:center;font:27px/1.3 Jua,sans-serif;word-break:keep-all}
+.lr-note-scene{align-self:center;background:#1d1712;color:#f6d27c;padding:7px 22px;border-radius:32px;font-size:23px}
+.lr-note textarea,.lr-note-address{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.lr-note textarea{box-sizing:border-box;width:100%;height:204px;border:4px solid #1d1712;border-radius:17px;padding:16px;font:30px/1.25 Jua,sans-serif;resize:none;color:#1d1712;background:#fffaf0}
+.lr-note-actions{display:flex;gap:14px}
+.lr-note-actions>*{flex:1;display:flex;align-items:center;justify-content:center;min-height:86px;background:#f6d27c;border:4px solid #1d1712;box-shadow:0 5px #1d1712;border-radius:20px;color:#1d1712;cursor:pointer;text-decoration:none;font:27px Jua,sans-serif}
+.lr-note-actions a{background:#376747;color:white}
+.lr-note [role=status]{font-size:23px;color:#58412d;margin-top:6px;min-height:2.6em}
+.lr-note-address{font-size:25px;color:#24497a}
 /* 아이폰에서 그림을 길게 눌러 끌기·글자 고르기·확대 막기 */
 html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
 img,svg{-webkit-user-drag:none;user-drag:none}
@@ -207,6 +217,7 @@ body.tall .u-pnl .dim{top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
   document.addEventListener("DOMContentLoaded", () => {
     const sv = document.createElement("div"); sv.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
     sv.innerHTML = `<svg><defs>
+      <symbol id="u-note" viewBox="0 0 40 40"><path d="M5 5H35V28H19L10 35V28H5Z" fill="#f6d27c" stroke="#1d1712" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 13H28M12 20H22" stroke="#1d1712" stroke-width="3.5" stroke-linecap="round"/></symbol>
       <symbol id="u-x" viewBox="0 0 32 32"><path d="M8 8 L24 24 M24 8 L8 24" stroke="#1d1712" stroke-width="6" stroke-linecap="round"/></symbol>
       <symbol id="u-clock" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#fbf4e4" stroke="#f6d27c" stroke-width="3"/><path d="M16 9 V16 L21 19" stroke="#1d1712" stroke-width="3.4" fill="none" stroke-linecap="round"/></symbol>
       <symbol id="u-star" viewBox="0 0 64 64"><path d="M32 6 l7.6 16 17.4 2.2 -12.8 12 3.3 17.3 -15.5 -8.5 -15.5 8.5 3.3 -17.3 -12.8 -12 17.4 -2.2z" fill="#f6d27c" stroke="#1d1712" stroke-width="5" stroke-linejoin="round"/><path d="M24 22 l5 -3" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/></symbol>
@@ -280,7 +291,7 @@ body.tall .u-pnl .dim{top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
   // ----- 가운데 창 (하나를 돌려 씀) -----
   let pnl = null;
   function panel({color = "#b03d2c", icon = "i-gift", t, body, onclose = null}){
-    if (!pnl){ pnl = document.createElement("div"); pnl.className = "u-pnl"; (document.querySelector(".phone") || document.body).appendChild(pnl);
+    if (!pnl){ pnl = document.createElement("div"); pnl.className = "u-pnl"; (document.querySelector(".phone") || document.getElementById("wrap") || document.body).appendChild(pnl);
       pnl.addEventListener("click", e => { if (e.target.closest(".x") || e.target.classList.contains("dim")) closePanel(); }); }
     pnl._close = onclose; pnl.classList.toggle("ko", lang() !== "en");
     pnl.innerHTML = `<div class="dim"></div><div class="pn"><div class="ph" style="--hc:${color}"><span class="ic"><svg><use href="#${icon}"/></svg></span><b class="${kf(t).trim()}">${t}</b></div><div class="x"><svg><use href="#u-x"/></svg></div>${body}</div>`;
@@ -346,16 +357,61 @@ body.tall .u-pnl .dim{top:calc(var(--gt)*-1px);bottom:calc(var(--gb)*-1px)}
 
   // 단추를 누르면 가볍게 툭
   document.addEventListener("pointerdown", e => { if (e.target.closest(".u-btn:not(.off),.u-back,.u-cur,.u-tog,.u-seg>span,.key,.side .chip,#play,.mode")) hap("select"); }, {passive: true});
-  // 소유자가 제공한 폼 주소만 설정한다. 빈 값일 때는 설정과 결과에서 모두 숨긴다.
+  // 지정된 설문을 우선 사용한다. 파일럿 웹판은 플레이어가 직접 복사하거나 메일 앱에서 전송한다.
   const SURVEY = "";
   const feedback = () => {
-    if (!/^https:\/\/(forms\.gle\/|docs\.google\.com\/forms\/|tally\.so\/)/i.test(SURVEY)) return "";
-    const a = document.createElement("a");
-    a.className = "lr-feedback"; a.href = SURVEY; a.rel = "noopener noreferrer";
-    if (!window.webkit?.messageHandlers?.save) a.target = "_blank";
-    a.textContent = L("의견 보내기", "Send feedback");
-    return a.outerHTML;
+    const t = L("의견 보내기", "Give feedback");
+    if (/^https:\/\/(forms\.gle\/|docs\.google\.com\/forms\/|tally\.so\/)/i.test(SURVEY)){
+      const a = document.createElement("a");
+      a.className = "lr-feedback"; a.href = SURVEY; a.rel = "noopener noreferrer";
+      if (!window.webkit?.messageHandlers?.save) a.target = "_blank";
+      a.textContent = t;
+      return a.outerHTML;
+    }
+    return window.__WEB ? `<button type="button" class="lr-feedback" data-note><svg aria-hidden="true"><use href="#u-note"/></svg>${t}</button>` : "";
   };
+  if (window.__WEB) document.addEventListener("click", e => {
+    const trigger = e.target.closest("button[data-note]");
+    if (!trigger) return;
+    const to = "usajaysim@gmail.com";
+    const label = trigger.dataset.note || L("홈", "Home");
+    const title = L("플레이 의견", "Feedback");
+    const hint = L("어디서 막혔나요? 다시 해 보고 싶은 순간도 알려 주세요.", "Where did you get stuck? What made you want another run?");
+    const p = panel({t:title, icon:"u-note", color:"#2e5a8a", body:`
+      <div class="lr-note">
+        <span class="lr-note-scene"></span>
+        <label for="lr-note-text">${hint}</label>
+        <textarea id="lr-note-text" maxlength="300" placeholder="${L("개인정보는 적지 마세요", "Leave out personal details")}"></textarea>
+        <div class="lr-note-actions">
+          <button type="button">${L("의견 복사", "Copy text")}</button>
+          <a>${L("메일 앱 열기", "Open mail app")}</a>
+        </div>
+        <span role="status"></span>
+        <span class="lr-note-address">${to}</span>
+      </div>`, onclose:()=>{ document.removeEventListener("keydown", escape); trigger.focus({preventScroll:true}); }});
+    const form = p.querySelector(".lr-note"), field = form.querySelector("textarea");
+    const status = form.querySelector('[role="status"]'), link = form.querySelector("a");
+    form.querySelector(".lr-note-scene").textContent = label;
+    const escape = ev => { if (ev.key === "Escape") closePanel(); };
+    document.addEventListener("keydown", escape);
+    const update = () => {
+      const subject = "Lucky Riot · " + label;
+      link.href = "mailto:" + to + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(field.value.replace(/[\uD800-\uDFFF]/gu, "�"));
+      status.textContent = L("메일 앱에서 직접 보내거나 복사해서 댓글로 남겨 주세요.", "Send in your mail app or copy your note into a comment.");
+    };
+    update(); field.addEventListener("input", update);
+    form.querySelector("button").onclick = async () => {
+      const text = field.value.trim();
+      if (!text){ field.focus(); return; }
+      try {
+        await navigator.clipboard.writeText(text);
+        status.textContent = L("복사했어요. 모집 글에 댓글로 붙여 넣어 주세요.", "Copied! Paste your note in the playtest thread.");
+      } catch (e) {
+        field.focus(); field.setSelectionRange(0, field.value.length);
+        status.textContent = L("선택한 글을 길게 누르거나 Ctrl/Cmd+C로 복사하세요.", "Long-press the selection or use Ctrl/Cmd+C to copy.");
+      }
+    };
+  });
   window.UI = {feedback, rays, safe, L, lang, fmt, kf, mmss, RC, COL, cur, bar, btn, tag, toggle, seg, time, title, left, screen, panel, closePanel, got, fly, toast, shake, hap, log: nlog};
   window.L = L;
 })();

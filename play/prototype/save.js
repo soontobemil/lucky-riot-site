@@ -3,16 +3,24 @@
 // 앱은 페이지를 열 때 window.__LR_NATIVE_SAVE 로 앱 쪽 사본을 넣어 준다. 둘 중 더 최근(t) 것을 쓴다.
 // 자동 시험(#bot, #selftest …)에서는 읽지도 쓰지도 않는다 (늘 1레벨 기준).
 (() => {
-  const KEY = "lr_save_v1", TEST = /test|bot|view/.test(location.hash);
+  const KEY = "lr_save_v1", TEST = window.__DEVBUILD !== false && /test|bot|view/.test(location.hash);
   // mode/fsel: 고른 난이도와 난이도마다 고른 층. fl[난이도][층] = {s: [깨기, 적 30 이하, 8분 안], best: 최고 파도}
   // own: 가진 영웅 (처음엔 STARTERS 7명, 나머지는 럭키박스), cards: 겹쳐 나온 영웅 카드 수 (레벨업에 씀)
   // pity: 레전더리 없이 연 상자 수, star: 영웅 별(0~3), boxes·merges·kills: 모든 판을 합친 기록 (업적), ach: 받은 업적
   const STARTERS = ["bell", "cherry", "lemon", "clover", "bar", "heart", "seven"];   // 일반 3 + 레어·에픽·유니크·레전더리 1명씩
   const blank = () => ({v: 1, t: 0, chips: 0, lv: {}, seen: [], best: 0, runs: 0, wins: 0, mode: "easy", fsel: {easy: 1}, fl: {}, own: STARTERS.slice(), cards: {}, daily: {last: "", streak: 0}, mis: {day: "", runs: 0, merges: 0, kills: 0, got: []}, mail: [], offer: "", xp: 0, jar: 0, pass: null, tix: {n: 5, t: 0}, pity: 0, star: {}, boxes: 0, merges: 0, kills: 0, ach: [], tut: 0, fbox: 0, team: null, pref: {lang: /^ko\b/i.test(globalThis.navigator?.language || "ko") ? "ko" : "en", name: "PLAYER", av: "cherry", sfx: 1, vib: 1, bgm: ""}});
   const parse = s => { try { const o = typeof s === "string" ? JSON.parse(s) : s; return o && o.v === 1 ? o : null; } catch (e) { return null; } };
-  let d = blank();
+  const WEB = !TEST && !!window.__WEB, TAB = KEY + "_tab";
+  let d = blank(), storage = "saved", base = null;
   if (!TEST){
-    let a = null; try { a = parse(localStorage.getItem(KEY)); } catch (e) {}
+    let a = null; try { a = parse(localStorage.getItem(KEY)); } catch (e) { if (WEB) storage = "off"; }
+    // 저장 공간이 부족했던 탭만 임시 사본을 사용한다. 원래 기록이 바뀌었다면 그 기록을 우선한다.
+    base = a?.t ?? null;
+    if (WEB) try {
+      const tab = JSON.parse(sessionStorage.getItem(TAB));
+      if (parse(tab?.save) && (tab.base === base || storage === "off")){ a = tab.save; base = tab.base; storage = "session"; }
+      else if (tab) sessionStorage.removeItem(TAB);
+    } catch (e) {}
     const b = parse(window.__LR_NATIVE_SAVE);
     const prog = o => (o.runs || 0) + (o.xp || 0) + (o.boxes || 0) + (o.iap?.length || 0);   // 0 = 아무것도 안 한 빈 기록
     d = Object.assign(blank(), [a, b].filter(Boolean).sort((x, y) => (prog(y) > 0) - (prog(x) > 0) || y.t - x.t)[0] || {});   // 진행이 있는 기록이 빈 기록보다 먼저, 그다음 더 최근 것. 예전 기록엔 없는 칸을 채운다
@@ -34,10 +42,30 @@
     if (JSON.stringify(t) !== JSON.stringify(d.team)){ d.team = t; } return t; };
   addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // 브라우저 뒤로 가기로 예전 화면이 살아나면 최신 기록으로 다시 연다
   let hold = 0, dirty = false;   // SAVE.batch 안에서는 쓰기를 모았다가 끝에 한 번만 (모두 받기가 저장을 수십 번 앱으로 보내지 않게)
+  function persist(o){
+    const s = JSON.stringify(o);
+    let ok = false;
+    try {
+      if (WEB && storage !== "saved" && (parse(localStorage.getItem(KEY))?.t ?? null) !== base){
+        storage = "off"; return false;
+      }
+      localStorage.setItem(KEY, s); base = o.t; ok = true;
+    } catch (e) {}
+    if (!WEB){
+      try { if (window.webkit?.messageHandlers?.save){ window.webkit.messageHandlers.save.postMessage(s); ok = true; } } catch (e) {}
+      return ok;
+    }
+    if (ok){
+      if (storage !== "saved") try { sessionStorage.removeItem(TAB); } catch (e) {}
+      storage = "saved";
+      return true;
+    }
+    try { sessionStorage.setItem(TAB, JSON.stringify({base, save:o})); storage = "session"; return true; }
+    catch (e){ storage = "off"; return false; }
+  }
   const write = () => {
-    if (TEST) return; if (hold){ dirty = true; return; } d.t = Date.now(); d.hw = Math.max(d.hw || 0, d.t); const s = JSON.stringify(d);
-    try { localStorage.setItem(KEY, s); } catch (e) {}
-    try { window.webkit?.messageHandlers?.save?.postMessage(s); } catch (e) {}
+    if (TEST) return; if (hold){ dirty = true; return; } d.t = Date.now(); d.hw = Math.max(d.hw || 0, d.t);
+    persist(d);
   };
   // 시계: 폰 시계를 앞뒤로 돌려 저금통·티켓·매일 선물을 다시 받지 못하게, 지금까지 본 가장 늦은 시각(d.hw)보다 뒤로는 안 간다
   const NOW = () => Math.max(Date.now(), d.hw || 0);
@@ -76,6 +104,9 @@
   const rollMis = () => { if (newDay(d.mis.day, d.mis.next)) d.mis = {day: day(), next: nextMid(), runs: 0, merges: 0, kills: 0, got: []}; };
   const SAVE = {
     MAX,
+    get storage(){ return storage; },
+    backup: () => TEST || !d.t ? null : JSON.parse(JSON.stringify(d)),
+    restore: o => !TEST && !!parse(o) && persist({...o,t:Date.now()}),
     get chips(){ return FREE() ? RICH : d.chips; }, get best(){ return d.best; }, get runs(){ return d.runs; }, get wins(){ return d.wins; },
     lv: id => d.lv[id] || 1,
     NEED, COST, SNEED, PER,
