@@ -2,8 +2,13 @@
 window.Marquee=(()=>{
   const battle=location.pathname.endsWith("battle.html");
   const lesson=battle&&new URLSearchParams(location.search).has("learn");
+  if(lesson && window.__WEB){
+    document.head.insertAdjacentHTML("beforeend",'<link rel="preload" as="image" href="art/tower.webp" fetchpriority="high">');
+  }
   let seen=false;
-  try{ seen=!!sessionStorage.rr_loaded; if(!battle) sessionStorage.rr_loaded="1"; }catch(e){}
+  if(!document.currentScript?.hasAttribute("data-cover")){
+    try{ seen=!!sessionStorage.rr_loaded; if(!battle) sessionStorage.rr_loaded="1"; }catch(e){}
+  }
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const paths={
     L:"M2 5Q2 0 9 0H30Q36 0 36 6V69H69Q74 69 74 75V96Q74 100 68 100H8Q2 100 2 93Z",

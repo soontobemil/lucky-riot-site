@@ -466,9 +466,13 @@ window.DebutScene=(()=>{
     function sync(){
       if(id)cancelAnimationFrame(id);
       id=0;
-      if(stopped||document.hidden)return;
-      if(motion.matches)paint(3.58);
-      else id=requestAnimationFrame(tick);
+      if(stopped)return;
+      // 웹뷰가 아직 뒤에 있거나 첫 프레임이 늦어져도 커튼 뒤의 무대는 비워 두지 않는다.
+      if(last===-Infinity || motion.matches){
+        paint(motion.matches ? 3.58 : 0);
+        last=performance.now();
+      }
+      if(!document.hidden && !motion.matches)id=requestAnimationFrame(tick);
     }
     function dispose(){
       if(stopped)return;
