@@ -51,9 +51,11 @@ const Tactics=(()=>{
   function marquee(){
     const {n,used,total}=count(),sure=luck>=PULL.luck_max;
     const title=n?L(`${n}명 · ${used}/${total}칸`,`${n} ${n===1?"hero":"heroes"} · ${used}/${total} slots`):L("럭키 라이엇","Lucky Riot");
-    const txt=(sure?"EPIC+  ":"")+title;
+    const txt=!sure?title:slots.some(s=>s?.id==="clover") ?
+      L("유지 시 클로버 ×2   ·   당기면 에픽+","Keep Clover ×2   ·   Pull for Epic+") :
+      L("행운 가득   ·   다음 소환 에픽+ 확정","Full Luck   ·   Next pull guarantees Epic+");
     if($("mqt").textContent!==txt)$("mqt").textContent=txt;
-    $("mqt").classList.toggle("st-count",n>0);
+    $("mqt").classList.toggle("st-count",sure || n>0);
   }
   function capacity(hint){
     if (slots.some(s=>!s))return false;

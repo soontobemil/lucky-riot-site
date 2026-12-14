@@ -964,6 +964,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 <link href="evolution.css" rel="stylesheet">
 <link href="combos.css" rel="stylesheet">
 <link href="tactics.css" rel="stylesheet">
+<link href="plans.css" rel="stylesheet">
 <link href="merge.css" rel="stylesheet">
 <link href="gallery.css" rel="stylesheet">
 <link href="victory.css" rel="stylesheet">
@@ -1056,10 +1057,11 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
   <div id="upPanel"><div class="hd"><b class="b-ko" data-en="Upgrade">강화</b><span id="st-wallet"></span><span id="st-fielded" class="b-ko"></span><div id="upClose">✕</div></div><div id="upRows"></div><div id="st-legend"></div></div>
   <div id="danger"></div>
 
-  <div class="modal" id="jp"><div class="rays"></div><div id="rain"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Jackpot!">잭팟!</span><small data-en="7 · 7 · 7 &nbsp;Pick one!">7 · 7 · 7 &nbsp;하나를 고르세요</small></div>
+  <div class="modal" id="jp"><div class="rays"></div><div id="rain"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Jackpot!">잭팟!</span><small data-en="Every choice pays 20 tokens">무엇을 골라도 기본 토큰 20개</small></div>
     <div class="cards">
-      <div class="prize big atk" id="chBlast"><span class="rib b-ko" data-en="BLAST">폭발</span><div class="art"><img src="art/reels/rh_seven_3.webp" alt=""></div><b data-en="Big Bang">한 방 터뜨리기</b><span data-en="Huge damage to<br>every enemy on board">지금 판 위 모든 적에게<br>큰 피해</span></div>
-      <div class="prize big epic" id="chPull"><span class="rib b-ko" data-en="EPIC+">에픽+</span><div class="art"><img src="art/reels/hero_crown_1.webp" alt=""></div><b data-en="Summon Epic+">에픽 이상 소환</b><span id="jpOdds"></span></div>
+      <div class="prize big atk" id="chBlast"><span class="rib b-ko" data-en="BLAST">폭발</span><div class="art"><img src="art/reels/rh_seven_3.webp" alt=""></div><b data-en="Big Bang">대폭발</b><span id="jpHit" class="b-ko"></span></div>
+      <div class="prize big epic" id="chPull"><span class="rib b-ko" data-en="EPIC+">에픽+</span><div class="art"><img src="art/reels/hero_crown_1.webp" alt=""></div><b data-en="Summon">특별 소환</b><span id="jpOdds" class="b-ko"></span></div>
+      <div class="prize big eco" id="chBank"><span class="rib b-ko" data-en="TOKENS">토큰</span><div class="art"><img src="art/reels/hero_piggy_1.webp" alt=""></div><b data-en="Cash In">목돈 받기</b><span class="b-ko" data-en="60 extra tokens<br>80 total">추가 토큰 60개<br>총 80개</span></div>
     </div>
   </div>
   <div class="modal" id="charm"><div class="rays"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Lucky Charm!">행운 부적!</span><small data-en="Pick one · lasts the whole run">하나 골라요 · 이번 판 끝까지 효과</small></div><div id="st-paths" hidden><button type="button" class="b-ko" data-path="0"></button><button type="button" class="b-ko" data-path="1"></button><button type="button" class="b-ko" data-path="2"></button></div><div class="cards" id="charmCards"></div><div id="st-terms" class="b-ko"></div></div>
@@ -1312,7 +1314,7 @@ const VX = (id, v = .8) => window.VOICE?.play(id, {tone, noise, P: (k, vv, o) =>
 const buzz = ms => { try { if (SAVE.pref("vib") !== 0 && navigator.vibrate) navigator.vibrate(ms); } catch(e){} };
 
 // ===== 상태 =====
-const ECO = DATA.waves.economy, pullCost = () => Math.max(1, Math.round((ECO.pull_cost + (DR.cost || 0) + Math.floor(pullN / ECO.step_every)) * (has("cheap") ? .7 : 1) * (has("contract") ? 1.25 : 1))) * bet;   // 돌리기 값 (data/waves.json economy) × 판돈
+const ECO = DATA.waves.economy, pullCost = preview => Math.max(1, Math.round((ECO.pull_cost + (DR.cost || 0) + Math.floor(pullN / ECO.step_every)) * (preview==="cheap" || has("cheap") ? .7 : 1) * (preview==="contract" || has("contract") ? 1.25 : 1))) * bet;   // 돌리기 값 (data/waves.json economy) × 판돈
 let pullN = 0, bet = 1, tokens, cost, luck, LV, running = false, spinning = false, last = 0, dangerOn = false, force = null;
 let waveI = 0, waveT = 0, spawnLeft = 0, spawnT = 0, spawnGap = 1, spawnList = [], boss = null, bossT = 0;
 let run = {minis: 0, bosses: 0, fresh: [], paid: false, time: 0, maxN: 0, dmg: {}, spSeen: {}}, NEXT = null, infoT = -1;   // NEXT: 이기면 다음 층 주소   // 이번 판: 잡은 미니보스·보스, 처음 만난 영웅, 보상 받았나
@@ -1563,7 +1565,19 @@ function landReel(i, face){ const rl = reels[i]; rl.classList.remove("spinning",
   rl.classList.remove("bounce"); void rl.offsetWidth; rl.classList.add("bounce"); SFX.reel_stop(i); if (i === 2) UI.hap("rigid");
   if (face.r >= 2){ const p = gpos(rl); FX.sparkle(p.x, p.y, 8); if (i === 1) SFX.rare_shine(face.r); } }
 [0, 1, 2].forEach(i => showReel(i, randSym(), null));
-function drawLuck(){ const p = $("luck").querySelector(".pips"); p.innerHTML = ""; for (let i = 0; i < PULL.luck_max; i++) p.insertAdjacentHTML("beforeend", `<i class="${i < luck ? "on" : ""}"></i>`); $("luck").classList.toggle("full", luck >= PULL.luck_max); costLabel(); }
+function drawLuck(){
+  const meter=$("luck"), full=luck>=PULL.luck_max, reached=full && !meter.classList.contains("full");
+  const p=meter.querySelector(".pips");
+  if(!p.children.length) p.innerHTML="<i></i>".repeat(PULL.luck_max);
+  for(let i=0;i<PULL.luck_max;i++) p.children[i].classList.toggle("on",i<luck);
+  meter.classList.toggle("full",full); costLabel();
+  if(reached && running && !run.paid){
+    stopLever();
+    arp(392,[0,4,7,12,14],.065,"triangle",.1,.21); tone(196,.45,"sine",.07,1.5,.1);
+    UI.hap("success");
+    if(FX.juice && !FX.reduced){ const q=gpos(meter); FX.sparkle(q.x,q.y,8); }
+  }
+}
 // PULL 아래 글씨: 행운이 가득 차면 다음 번은 에픽 이상 확정이라고 알려 준다
 function costLabel(){ const sure = luck >= PULL.luck_max; $("pull").classList.toggle("sure", sure); $("cab").classList.toggle("sure", sure);
   const c = cost ?? ECO.pull_cost + (DR.cost || 0); $("cost").querySelector("b").textContent = c; $("cost").classList.toggle("no", tokens != null && tokens < c); Tactics.marquee(); }
@@ -1571,8 +1585,8 @@ function costLabel(){ const sure = luck >= PULL.luck_max; $("pull").classList.to
 // 판돈: ×2 는 절반 확률로, ×3 은 늘 한 등급 위 (레전더리는 그대로). 잭팟 확률·행운도 판돈만큼. 값·돌린 횟수(값 오름)도 판돈만큼 쳐서 토큰당 기대값은 거의 같고 출렁임만 커진다
 const betQ = () => bet === 3 ? 1 : bet === 2 ? .5 : 0;
 const betUp = r => { const up = r < 4 && Math.random() < betQ(); return {r: r + (up ? 1 : 0), up}; };
-function rarityTable(minR = 0, q = 0, contract=has("contract")){
-  const t = {...PULL.match_rarity}; Object.keys(t).forEach(k => { if (RIDX[k] >= 1) t[k] *= Math.pow(1 + UP.luck.per_level, LV.luck) * (has("rare") ? 1.5 : 1); });
+function rarityTable(minR = 0, q = 0, contract=has("contract"), rare=has("rare")){
+  const t = {...PULL.match_rarity}; Object.keys(t).forEach(k => { if (RIDX[k] >= 1) t[k] *= Math.pow(1 + UP.luck.per_level, LV.luck) * (rare ? 1.5 : 1); });
   if (contract) t.legendary*=3;
   const keys = Object.keys(t).filter(k => RIDX[k] >= minR), sum = keys.reduce((a, k) => a + t[k], 0);
   const base = keys.map(k => [RIDX[k], t[k] / sum]); if (!q) return base;
@@ -1613,6 +1627,7 @@ async function pull(){
   addTokens(-cost); SFX.coin_in(); const paid = cost, B = bet; pullN += B; cost = pullCost(); costLabel();
   SFX.lever_pull(); buzz(20); UI.hap("medium"); $("pull").classList.remove("yank"); void $("pull").offsetWidth; $("pull").classList.add("yank"); $("lucky").classList.remove("shake"); void $("lucky").offsetWidth; $("lucky").classList.add("shake");
   let res = rollPull();
+  if(res.lucky) drawLuck();
   if (pawOn && (res.kind === "two" || res.kind === "miss")){ pawOn = false; drawPaw(); const {r, up} = betUp(rollRarity()); res = {kind: "match", id: pickHero(r), r, up, paw: true}; }   // 행운 고양이가 빗나갈 릴을 붙잡아 소환으로
   const guest=debutPick();
   if(guest && res.kind==="match" && res.r===GR(guest)){ res.id=guest; res.debut=true; }
@@ -1720,7 +1735,7 @@ function offerCharm(tag, after){
       });
       $("charm").querySelector(".sign .sh").textContent=strategy?L("전략 선택","Strategy"):alt?L("운명 선택","Fortune"):L("행운 부적!","Lucky Charm!");
       $("charm").querySelector(".sign small").textContent=paths.hidden?L("하나를 골라요","Choose one"):L("모든 목록에서 하나만 선택","Pick one from any tab");
-      $("charmCards").innerHTML=(strategy?strategies:alt?choices:pool).map(c=>`<div class="prize ch ${c.ty}" data-id="${c.id}" data-tap-exact><span class="rib b-ko">${strategy?Plans.ribbon(c.id):TYEN[c.ty]}</span><div class="med">${strategy?`<img class="sp-hero" src="${ART(c.hero)}" alt="">`:chIco(c)}</div><b>${L(c.ko,c.en)}</b><em class="big">${c.big}</em><span class="sub">${L(c.s,c.s_en)}</span></div>`).join("");
+      $("charmCards").innerHTML=(strategy?strategies:alt?choices:pool).map(c=>`<div class="prize ch ${c.ty}" data-id="${c.id}" data-tap-exact><span class="rib b-ko">${strategy?Plans.ribbon(c.id):TYEN[c.ty]}</span><div class="med">${strategy?`<img class="sp-hero" src="${ART(c.hero)}" alt="">`:chIco(c)}</div><b>${L(c.ko,c.en)}</b><em class="big">${c.big}</em><span class="sub b-ko">${L(c.s,c.s_en)}</span>${Plans.forecast(c.id)}</div>`).join("");
       $("st-terms").textContent=strategy?L("이번 판에만 적용 · 부적을 눌러 효과 확인","This run only · Tap a badge to review"):alt && !has("contract")?L("황금 계약 · 일반 소환 시 레전더리 ","Gold Pact · Legend on a standard summon ")+rate(false)+" → "+rate(true):L("선택한 효과는 이번 판에만 적용돼요","Effects last for this run only");
     };
     const choosingBuild=run.training || Plans.list.some(c=>has(c.id));
@@ -2616,7 +2631,7 @@ function tick(t){
         if (!compact || !k) lunge(u, c, tp, melee); if (AttackArt.direct(s.id) && (!dense || !k)) FX.strike(s.id,o,tp,1+s.r*.08);
         if (s.id==="cherry" && u.ramp>=.599) flourish(s.id,o);
         ATK[sym.fx.basic](i, k, sc, best, o); if (s.r >= 2) EPIC[s.id](i, k, s, best, o);
-        Plans.strike(s,k,best);
+        Plans.strike(s,k,best,i,!!sc.crit);
         if(s.r===4 && run.legendRank>=3)Evolution.attack(i,k,s,best,o);
       };
       hitMs ? setTimeout(go, hitMs) : go();   // 손맛: 움츠렸다가 때리는 순간에 쏜다
@@ -2658,17 +2673,29 @@ function nextBet(){
   bet = cheaperBet() ? 1 : bet % 3 + 1; cost = pullCost(); drawBet(); costLabel(); SFX.coin_in(); buzz(8 * bet);
   FX.label(g.x - 40, g.y - 96, bet === 1 ? L("판돈 ×1 · 보통", "Bet ×1 · normal") : bet === 2 ? L("판돈 ×2 · 절반은 한 등급 위", "Bet ×2 · 50% one tier up") : L("판돈 ×3 · 늘 한 등급 위", "Bet ×3 · always one tier up"), bet === 3 ? "legendary" : bet === 2 ? "epic" : "info");
 }
+const burstDamage=()=>400+waveI*60;
 function jackpot(){
+  $("jpHit").innerHTML=L(`일반 적마다 ${burstDamage()}<br>보스 최대 체력 20%`,`${burstDamage()} per minion<br>20% of boss HP`);
   stopLever(); running = false; SFX.jackpot(); stinger(); buzz([40, 60, 40, 60, 120]); $("machine").classList.add("gold"); $("jp").classList.add("on"); result(L("777 잭팟!", "777 Jackpot!"), "#f6d27c", UI.lang() !== "en");
   bigWin(4, true);   // 카지노 연출: 창 위로 번쩍 + 동전 분수 + 흔들림 + heavy·success
   const rain = $("rain"); rain.innerHTML = "";
   for (let i = 0; i < 40; i++){ const d = document.createElement("div"); d.className = "drop"; d.style.left = Math.random() * 720 + "px"; d.style.animationDuration = 1.2 + Math.random() * 1.5 + "s"; d.style.animationDelay = Math.random() * 1.2 + "s"; rain.appendChild(d); }
 }
-function endJackpot(){ $("jp").classList.remove("on"); $("machine").classList.remove("gold"); running = canRun(); addTokens(20, {x:360, y:600}); }
-$("chBlast").onclick = () => { audio(); SFX.ui_press(); endJackpot(); const f = $("bigflash"); f.classList.add("on"); f.style.opacity = .9; setTimeout(() => f.style.opacity = 0, 120); setTimeout(() => { if (f.style.opacity === "0") f.classList.remove("on"); }, 700); SFX.boom(); buzz(200); UI.hap("heavy"); FX.shake(game, 14, 520);
-  live().forEach(en => damage(en, en.boss ? en.max * .2 : 400 + waveI * 60, "huge", "")); };
-$("jpOdds").innerHTML = `${L("에픽", "Epic")} ${Math.round(JPP.epic * 100)}% · ${L("유니크", "Unique")} ${Math.round(JPP.unique * 100)}%<br>${L("레전더리", "Legend")} ${Math.round((1 - JPP.epic - JPP.unique) * 100)}%`;
-$("chPull").onclick = () => { audio(); SFX.ui_press(); endJackpot(); const x = Math.random(), r = x < JPP.epic ? 2 : x < JPP.epic + JPP.unique ? 3 : 4, id = pickHero(r);
+function endJackpot(extra=0){
+  if(run.paid || !$("jp").classList.contains("on")) return false;
+  $("jp").classList.remove("on"); $("machine").classList.remove("gold"); $("rain").replaceChildren();
+  audio(); SFX.ui_press(); running=canRun(); addTokens(20+extra,{x:360,y:600});
+  return true;
+}
+$("chBank").onclick=()=>{
+  if(!endJackpot(60)) return;
+  arp(392,[0,4,7,12],.05,"triangle",.12,.16);
+  FX.label(360,610,L("토큰 +80","80 tokens"),"legendary"); UI.hap("success");
+};
+$("chBlast").onclick = () => { if(!endJackpot()) return; const f = $("bigflash"); f.classList.add("on"); f.style.opacity = .9; setTimeout(() => f.style.opacity = 0, 120); setTimeout(() => { if (f.style.opacity === "0") f.classList.remove("on"); }, 700); SFX.boom(); buzz(200); UI.hap("heavy"); FX.shake(game, 14, 520);
+  live().forEach(en => damage(en, en.boss ? en.max * .2 : burstDamage(), "huge", "")); };
+$("jpOdds").innerHTML = `${L("에픽", "Epic")} ${Math.round(JPP.epic * 100)}%<br>${L("유니크", "Unique")} ${Math.round(JPP.unique * 100)}%<br>${L("레전더리", "Legend")} ${Math.round((1 - JPP.epic - JPP.unique) * 100)}%`;
+$("chPull").onclick = () => { if(!endJackpot()) return; const x = Math.random(), r = x < JPP.epic ? 2 : x < JPP.epic + JPP.unique ? 3 : 4, id = pickHero(r);
   if (r >= 4) Stage.salute(id,true); SFX.match(r); summon(id, r, {x:360, y:640}); };
 
 // ===== 카지노 연출: 큰 승리 · 보스 경고 컷인 · 합치기/레벨업 반짝 · 전구 테두리 · 결과 화면 =====
@@ -2687,7 +2714,7 @@ function slotPop(el){ if (FX.juice) el.animate([{scale: 1}, {scale: 1.2}, {scale
 // 동전·칩 분수 + 간판 + 번쩍 + 흔들림 + 전구 빨리 + 진동 heavy → success
 function bigWin(r, jp = false){
   const m = gpos($("machine")); UI.hap("heavy"); setTimeout(() => UI.hap("success"), 140); party(); SFX.coins(jp ? 14 : 4 + r * 2);
-  if (jp){ screenFlash("#fff3c4", .85, 88); FX.shake(game, 12, 420); FX.fountain(m.x, m.y - 40, 24, 86); return; }   // 잭팟 창(80) 위로. 간판은 창의 Jackpot! 전구 간판
+  if (jp){ screenFlash("#fff3c4", .85, 88); FX.shake(game, 12, 420); FX.fountain(m.x, m.y - 40, 24, 79); return; }   // 보상 카드 뒤로 동전을 뿌린다.
   const big = r >= 3; screenFlash(big ? "#fff3c4" : "#fff", big ? .7 : .5); FX.shake(game, big ? 10 : 7, big ? 380 : 280);
   FX.fountain(m.x, m.y - 40, r >= 4 ? 22 : big ? 18 : 12);
   if (r < 4) FX.bigwin(360, 540, big ? L("초대박!", "MEGA WIN!") : L("대박!", "BIG WIN!"), L(`${RAR[r].ko} 소환!`, `${RAR[r].en[0] + RAR[r].en.slice(1).toLowerCase()} summon!`), big ? "mega" : "");   // 레전더리는 컷인이 간판
@@ -2966,6 +2993,7 @@ function reset(tutorial = false, saved=null){
   amBusy=false; MergePanel.reset();
   if(run.training) MINE = SYM.filter(s => SAVE.inTeam(s.id));   // 첫 선물에서 바꾼 명단을 다시 도전 릴 그림에도 반영
   delete $("charmCards").dataset.lock; $("charm").classList.remove("on");
+  $("cab").querySelectorAll(".sp-call").forEach(node=>node.remove());
   CastStage.reset();
   stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig,.mb-out,.enemy.boss").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target"));
   enemies.forEach(e => { e.dead = true; e.el.remove(); }); enemies.length = 0; focusE = null; spQ = []; bossT = 0; slots.fill(null); slotEls.forEach((el, i) => { drawSlot(i); el.classList.remove("target", "stunned"); el._st = false; }); puddles = []; document.querySelectorAll(".pud").forEach(e => e.remove()); walls = []; flood = 0; boss = null; finale = false; $("jp").classList.remove("on"); closePop();   // dead: 이전 판에서 날아가던 공격·타이머가 새 판에 토큰·부적·보스 격파를 주지 않게

@@ -37,31 +37,111 @@ const Plans=(()=>{
     if(s.r===4) return has("solo")?1+.02*Stage.grade(4):1;
     return group(s)*(s.r===3 && has("encore") ? 1.7 : 1);
   }
+  const interest=()=>Math.min(8,Math.floor(tokens/10));
+  function forecast(id){
+    const party=slots.filter(Boolean), count=fn=>party.reduce((n,s)=>n+(fn(s)?s.units.length:0),0);
+    const total=count(()=>true), ordinary=count(s=>s.r<4), stars=total-ordinary;
+    const crew=n=>L(`현재 ${n}명`,`${n} on board`);
+    const coins=n=>L(`토큰 ${n}개`,`${n} tokens`);
+    const costNow=()=>L("현재 판돈","At this bet");
+    const pct=x=>(x*100).toFixed(2).replace(/\.00$/,"")+"%";
+    const effect=()=>{
+      if(id.startsWith("cls_")){
+        const n=count(s=>byId[s.id].class===id.slice(4));
+        return [L("해당 직업","In class"),crew(n),!n];
+      }
+      switch(id){
+        case "chorus":case "company":{
+          const teams=party.filter(s=>s.r<(id==="chorus"?2:4)), trios=teams.filter(s=>s.units.length===3).length;
+          const near=teams.filter(s=>s.units.length===2).length;
+          return trios ? [L("지금 적용","Active now"),L(`${trios}개 조`,trios===1?"1 trio":trios+" trios")] :
+            [L("3인조 없음","No trios"),near?L(`2인조 ${near}개`,near+" at 2/3"):L("셋 모으기","Stack 3"),true];
+        }
+        case "deadeye":case "ricochet": return [L("적용 대상","Eligible"),crew(ordinary),!ordinary];
+        case "encore": {const n=count(s=>s.r===3); return [L("유니크","Uniques"),crew(n),!n];}
+        case "solo": {const n=Stage.grade(4);return [stars?crew(stars):L("전설 없음","No Legends"),n && stars?L(`현재 +${n*2}%`,`+${n*2}% now`):L("강화 필요","Upgrade first"),!n || !stars];}
+        case "reserve":return [L("현재 잔액 기준","At this balance"),L(`파도당 +${interest()}`,`+${interest()} / wave`),!interest()];
+        case "parade":{const n=slots.length-party.length;return [L("빈자리","Free slots"),L(`${n}칸`,String(n)),!n];}
+        case "frost":return [L("적용 대상","Targets"),L("일반 적만","Minions only")];
+        case "spot":return [L("새 조명 포함","After pick"),L(`조명 ${Stage.lights()+1}개`,`${Stage.lights()+1} / 3`)];
+        case "cheap":case "contract":return [costNow(),`${pullCost()} → ${pullCost(id)}`];
+        case "fund":return [L("토큰 잔액","Balance"),`${tokens} → ${tokens+80}`];
+        case "horse":return [L("반환 토큰","Refund"),`${cost>>1} → ${cost}`];
+        case "seven":return [L("일반 당기기","Regular pull"),pct(PULL.jackpot*3*bet)];
+        case "rare":{
+          const rare=rarityTable(0,0,has("contract"),true).filter(([r])=>r>0).reduce((n,a)=>n+a[1],0);
+          return [L("기본 소환 시","Base summon"),pct(rare)];
+        }
+        case "combo":return [L("지금 합체 가능","Merge-ready"),L(party.filter(s=>s.r<4 && s.units.length===3).length+"칸",String(party.filter(s=>s.r<4 && s.units.length===3).length))];
+        case "crown":return [L("기본 보상","Base reward"),L("별 보상 제외","Excludes stars")];
+        case "loot":return [L("현재 잔액","Balance"),coins(tokens)];
+        default:return [L("전체 영웅","All heroes"),crew(total),!total];
+      }
+    };
+    const [caption,value,waiting]=effect();
+    return `<small class="sp-check b-ko${waiting?" sp-wait":""}"><span>${caption}</span><strong>${value}</strong></small>`;
+  }
+  const hues={chorus:"#ffbd5b",company:"#f98d72",deadeye:"#fbed98",encore:"#f3a1eb",solo:"#ffcc4e",reserve:"#ffd556",parade:"#fd987f",ricochet:"#ffdb91",frost:"#94f4ff"};
+  // Proc once per real trigger. Drawing a card, idling or loading a save never fires a cue.
+  function debut(id,amt=""){
+    const seen=run.planSeen ||= {};
+    if(seen[id])return;
+    seen[id]=true;
+    const card=list.find(c=>c.id===id),badge=$("charms").querySelector('[data-id="'+id+'"]');
+    if(!badge || FX.lite)return;
+    const msg=document.createElement("div");
+    msg.className="sp-call b-ko";
+    msg.style.setProperty("--sp-hi",hues[id]);
+    msg.innerHTML=`<svg><use href="#${card.ic}"/></svg>${L(card.ko,card.en)}   ${amt || card.big}`;
+    $("cab").appendChild(msg);
+    setTimeout(()=>msg.remove(),1900);
+    if(!FX.reduced) badge.animate([{transform:"scale(1)"},{transform:"scale(1.24)"},{transform:"scale(1)"}],{duration:480});
+    arp(523,[0,7],.065,"triangle",.06,.15);
+  }
   function wave(){
     if(has("reserve")){
-      const interest=Math.min(8,Math.floor(tokens/10));
-      if(interest) addTokens(interest,{x:360,y:200});
+      const n=interest();
+      if(n){addTokens(n,{x:360,y:200});debut("reserve","+"+n);}
     }
-    if(has("parade")) summon(pickHero(0),0,{x:360,y:780});
+    if(has("parade") && summon(pickHero(0),0,{x:360,y:780})) debut("parade");
   }
-  function strike(s,k,t){
-    if(s.units[k].n%4) return;
-    const ice=has("frost");
-    if(!ice && !(s.r<4 && has("ricochet"))) return;
-    const p=epos(t);
-    let neighbor=null,dist=180*180;
-    for(const e of enemies){
-      if(e.dead || (!ice && e===t)) continue;
-      const dx=e.x-p.x,dy=e.targetY-p.y,d=dx*dx+dy*dy;
-      if(ice){
-        if(!e.boss && d<115*115 && !(e.slowT>0 && e.slowF<.75)) slow(e,.75,2);
-      } else if(d<dist){dist=d;neighbor=e;}
+  function strike(s,k,t,i,crit){
+    const boosts=group(s);
+    if(boosts>1){
+      if(s.r<2 && has("chorus"))debut("chorus");
+      if(has("company"))debut("company");
     }
-    if(ice && !dense) FX.ring(p.x,p.y,115,"#9ad7ff");
+    if(s.r===3 && has("encore"))debut("encore");
+    if(s.r===4 && has("solo") && Stage.grade(4))debut("solo","+"+Stage.grade(4)*2+"%");
+    if(crit && s.r<4 && has("deadeye"))debut("deadeye",L("치명타","CRIT"));
+    if(i!=null && k===0 && !compact && !FX.reduced && s.units[k].n%5===1){
+      if(boosts>1){
+        for(let a=0;a<3;a++){ const o=portraitPos(i,a); FX.sparkle(o.x,o.y-o.h*.28,2); }
+      }else if((s.r===3 && has("encore")) || (s.r===4 && has("solo") && Stage.grade(4))){
+        const o=portraitPos(i,k);
+        FX.ring(o.x,o.y,41,s.r===3?hues.encore:hues.solo);
+      }
+    }
+    if(s.units[k].n%4) return;
+    const ice=has("frost"), chain=s.r<4 && has("ricochet");
+    if(!ice && !chain)return;
+    const p=epos(t);
+    let neighbor=null,dist=180*180,frozen=false;
+    for(const e of enemies){
+      if(e.dead) continue;
+      const dx=e.x-p.x,dy=e.targetY-p.y,d=dx*dx+dy*dy;
+      if(ice && !e.boss && d<115*115 && !(e.slowT>0 && e.slowF<.75)){slow(e,.75,2);frozen=true;}
+      if(chain && e!==t && d<dist){dist=d;neighbor=e;}
+    }
+    if(frozen){
+      debut("frost");
+      if(!dense) FX.ring(p.x,p.y,115,hues.frost);
+    }
     if(neighbor){
-      if(!dense) FX.zap(p,epos(neighbor),"#ffd462");
+      debut("ricochet");
+      if(!dense) FX.zap(p,epos(neighbor),hues.ricochet);
       damage(neighbor,strikePower(s)*1.15,"",s.id);
     }
   }
-  return {list,cards,power,wave,strike,ribbon,group,detail};
+  return {list,cards,power,wave,strike,ribbon,group,detail,forecast};
 })();

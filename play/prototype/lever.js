@@ -18,7 +18,7 @@ function bindLever(el){
   const enabled=()=>running && !spinning && !finale && !run.paid && !document.hidden &&
     !$("upPanel").classList.contains("on") && canRun() && (!window.TUT?.on || window.TUT.allowPull);
   const repeatable=h=>h===hand && h.run===run && enabled() && !window.TUT?.on &&
-    h.bet===bet && tokens>=cost && slots.some(s=>!s);
+    h.bet===bet && luck<PULL.luck_max && tokens>=cost && slots.some(s=>!s);
   async function repeat(h){
     if(h!==hand) return;
     if(!repeatable(h)){stop();return;}
@@ -32,7 +32,7 @@ function bindLever(el){
   }
   function begin(id,x,y){
     if(hand || !enabled()) return;
-    const h=hand={id,x,y,k:0,run,bet,funded:tokens>=cost};
+    const h=hand={id,x,y,k:0,run,bet,funded:tokens>=cost,full:luck>=PULL.luck_max,down:performance.now()};
     if(!repeatable(h)) return;
     el.classList.add("lv-ready");
     h.timer=setTimeout(()=>repeat(h),holdMs);
@@ -42,6 +42,7 @@ function bindLever(el){
     if(!h || h.id!==id) return;
     stop();
     if(h.repeating || h.run!==run || h.bet!==bet || !enabled()) return;
+    if(luck>=PULL.luck_max && (!h.full || (!h.k && performance.now()-h.down>=holdMs))) return;
     if(!h.drag){
       if(h.funded) pull();
       else deny();
