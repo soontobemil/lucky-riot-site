@@ -17,7 +17,7 @@ window.Mob = (()=>{
   }
   function walk(en,distance,dense=false){
     if(!en.cel || en.dead || FX.lite || FX.reduced) return;
-    const k=en.cel.parentNode.dataset.mob;
+    const k=en.mobId || en.cel.parentNode.dataset.mob;
     const phase=distance/stride[k]+en.ph;
     const frame=Math.floor((phase-Math.floor(phase))*(dense?6:12))*(dense?2:1);
     if(en.cell===frame) return;

@@ -152,17 +152,28 @@
 
   // ----- 칸마다 한 장 -----
   const LAY = new WeakMap(), pool = []; let PMAX = 500, act = [], raf = 0, last = 0, frozen = false, stale = 0, PN = 0, noCv = false, cost = 0, nraf = 0, due = false; const RAF0 = window.requestAnimationFrame;
+  // 밀집 전투 중 24프레임 평균이 25ms보다 길면 다음 밀도 전환까지 효과 레이어의 픽셀 수만 줄인다.
+  let slowFrames=0, frameTime=0, economize=false;
+  function watchDraw(dt){
+    if(PMAX>110 || economize || dt<1)return;
+    frameTime+=Math.min(dt,50);
+    if(++slowFrames<24)return;
+    if(frameTime>600){economize=true;stale++;}
+    slowFrames=frameTime=0;
+  }
   function mkLayer(el, z){ let cv, c; try { cv = document.createElement("canvas"); c = cv.getContext("2d"); if (!c) return null; cv.width = cv.height = 1; cv.className = "fx-cv";
       cv.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;display:none;z-index:" + z; el.appendChild(cv); } catch (e) { c = null; }
     return c ? {el, cv, c, fx: [], ps: [], nm: [], on: false, w: 0, h: 0, K: 1, top: 0, bot: 0, ver: -1, n: 0, z2: z !== 30} : null; }
   // z 를 주면 창(모달) 위에 띄우는 둘째 장 (동전 분수·별 터짐을 창 위에 뿌릴 때)
   function getLayer(z){ if (noCv || !box) return null; let o = LAY.get(box); if (!o) LAY.set(box, o = {}); const key = z ? "t" : "m"; let L = o[key];
     if (L === undefined){ L = o[key] = mkLayer(box, z || 30); if (!L) noCv = true; } if (L && z) L.cv.style.zIndex = z; return L; }
-  // 크기 맞추기: 칸의 논리 크기 × (기기 배율 × 화면에 보이는 축소율, 1~2). 긴 화면(--gt/--gb)에서는 위아래로 그만큼 넓힌다. 칸에 크기가 없으면 false.
+  // 크기 맞추기: 칸의 논리 크기 × (기기 배율 × 화면에 보이는 축소율, 보통 1~2). 긴 화면(--gt/--gb)에서는 위아래로 그만큼 넓힌다. 칸에 크기가 없으면 false.
   // 깨어날 때, 창 크기가 바뀔 때, 그리는 동안은 1.5초쯤마다 다시 잰다
   function fit(L){ const el = L.el, w = el.clientWidth, h = el.clientHeight; if (!w || !h) return false; if (L.cv.parentNode !== el) el.appendChild(L.cv);
     const cs = getComputedStyle(el), open = cs.overflow === "visible", bt = Math.max(0, open && +cs.getPropertyValue("--gt") || 0), bb = Math.max(0, open && +cs.getPropertyValue("--gb") || 0), hh = h + bt + bb;
-    const K = Math.min(clamp((window.devicePixelRatio || 1) * (window.__VS || 1) * (el.getBoundingClientRect().width / (el.offsetWidth || w) || 1), 1, PMAX <= 110 ? 1.2 : PMAX <= 220 ? 1.6 : 2), Math.sqrt(6e6 / (w * hh))), W = Math.round(w * K), H = Math.round(hh * K);
+    // 밀집 전투에서 축소된 저해상도 화면은 효과만 0.625배까지 허용한다. 실제 표시 픽셀 수보다 크게 그리는 비용을 줄인다.
+    const limit = economize && !L.z2 ? .8 : PMAX <= 110 ? 1.2 : PMAX <= 220 ? 1.6 : 2;
+    const K = Math.min(clamp((window.devicePixelRatio || 1) * (window.__VS || 1) * (el.getBoundingClientRect().width / (el.offsetWidth || w) || 1), PMAX <= 110 ? .625 : 1, limit), Math.sqrt(6e6 / (w * hh))), W = Math.round(w * K), H = Math.round(hh * K);
     if (L.cv.width !== W || L.cv.height !== H){ L.cv.width = W; L.cv.height = H; } L.W = W; L.H = H;
     const s = L.cv.style; s.top = -bt + "px"; s.width = w + "px"; s.height = hh + "px"; L.w = w; L.h = h; L.K = K; L.top = bt; L.bot = bb; L.ver = stale; return true; }
   // 깨어날 때: 화면 크기가 그대로면(stale 같음) 전에 잰 크기를 그대로 쓴다. 싸움이 많으면 껐다 켜기를 계속해서, 매번 재면 그것만으로 프레임이 밀렸다
@@ -174,6 +185,7 @@
   // 그렇게 바뀌어 있으면 매번 그리지 않고, 브라우저의 진짜 rAF 가 한 번 돌 때마다 한 번만 그린다: 효과의 시간·onHit 은 그대로 가고, 안 보이는 화면을 그리느라 시험이 느려지지 않는다
   function tick(){ raf = 0; if (frozen) return; raf = -1; const now = performance.now(), dt = clamp(now - last, 0, 100), real = window.requestAnimationFrame === RAF0 || !!window.requestAnimationFrame.__real; last = now;
     if (!real && !nraf) nraf = RAF0.call(window, () => { nraf = 0; due = true; });
+    if(real)watchDraw(dt);
     step(dt, real || due); due = false; cost = performance.now() - now; raf = act.length ? requestAnimationFrame(tick) : 0; }
   // 고리는 늘 하나: 그리는 중(raf = -1)에 효과가 새 효과를 불러도(wake) 고리를 하나 더 걸지 않는다. 전에는 그때마다 고리가 하나씩 늘어 폰에서 한 프레임에 수백 번 다시 그렸다 (효과가 다 끝나야 풀림)
   // 효과 하나가 그리다 오류를 내도 화면이 얼어붙지 않게: 그 칸의 효과를 비우고 오류는 따로 던진다
@@ -709,7 +721,7 @@
 
     // 시험용 (fxlab.html): 지금 떠 있는 효과를 ms 만큼 돌린 한 장에서 멈춘다 · 살아 있는 개수와 마지막 프레임을 그리는 데 든 ms
     _freeze(ms){ frozen = true; if (raf) cancelAnimationFrame(raf); raf = 0; step(0, true); for (let t = 0; t < ms;){ const d = Math.min(1000 / 60, ms - t); step(d, true); t += d; } for (const L of act) L.on = false; act = []; },
-    cap(n = 500){ if (n !== PMAX){ PMAX = n; stale++; } },
+    cap(n = 500){ if (n !== PMAX){ PMAX = n; slowFrames=frameTime=0; economize=false; stale++; } },
     fade(ms = 200){ for (const L of act) for (const e of L.fx) if (e.f) e.d = Math.min(e.d, Math.max(0, e.t) + ms); },   // 떠 있는 캔버스 효과를 ms 안에 모두 끝낸다 (다시 하기: 이전 판 웅덩이·구슬이 새 판에 남지 않게)   // 입자 상한: 전투에서 영웅이 많으면 줄인다 (battle.html crowd)
     _stat(){ let fx = 0, nm = 0; for (const L of act){ fx += L.fx.length; nm += L.nm.length; } return {fx, parts: PN, nums: nm, layers: act.length, ms: act.length ? cost : 0}; },
   };

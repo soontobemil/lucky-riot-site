@@ -6,9 +6,9 @@ window.PRE = (() => {
   const one = src => keep.get(src) || keep.set(src, new Promise(done => {
     const t = setTimeout(done, 4000), ok = () => { clearTimeout(t); done(); };
     if (/\.(m4a|mp3|ogg)$/.test(src)){ const a = new Audio(); a.preload = "auto"; a.addEventListener("canplaythrough", ok, {once: true}); a.addEventListener("error", ok, {once: true}); a.src = src; a.load(); one.au.push(a); return; }
-    const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(ok); im.onerror = ok; im.src = src; one.im.push(im);
+    const im = new Image(); im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(ok); im.onerror = ok; im.src = src; one.im.set(src,im);
   })).get(src);
-  one.im = []; one.au = [];
+  one.im = new Map(); one.au = [];
   // 한 번에 6개씩 (폰에서 한꺼번에 풀면 화면이 버벅인다)
   function load(list, onProg){
     const all = [...new Set(list.filter(Boolean))]; let n = 0, i = 0;
@@ -27,5 +27,6 @@ window.PRE = (() => {
   const battle = (D, music = [], devil = false) => [atlas(devil), ...D.symbols.symbols.map(s => small(s.art)), ...D.enemies.enemies.map(e => Mob.sheet(e.id)), Mob.sheet("pip"), small(D.enemies.enemies[0].art), ...D.enemies.bosses.map(b => b.art && small(b.art)),
     ...["cut/lucky_C_1.png", "cut/rh_chips_1.png"].map(small), ...music];
   const mural = (floor, devil) => `<span class="lr-mural" aria-hidden="true" data-floor="${floor}" data-set="${devil?"devil":"tower"}" style="background-image:url('${atlas(devil)}')"></span>`;
-  return {load, home, battle, small, big, mural};
+  function image(src){ one(src); return one.im.get(src); }
+  return {load, home, battle, small, big, mural, image};
 })();

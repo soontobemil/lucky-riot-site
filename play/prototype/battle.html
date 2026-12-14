@@ -30,6 +30,7 @@
 <script src="evolution.js"></script>
 <script src="combos.js"></script>
 <link href="mob.css" rel="stylesheet"><script src="mob.js"></script>
+<script src="mobfoley.js"></script><script src="bossprops.js"></script><script src="bossmotion.js"></script>
 <script src="bosscast.js"></script>
 <script src="caststage.js"></script>
 <script src="preload.js"></script>
@@ -222,12 +223,16 @@ body.crowd2 .slot.ultr::before{animation:none;box-shadow:0 0 12px 3px var(--gold
 .enemy .hp i{background:linear-gradient(#a8e07e 0 45%,#5aa64a 55%)}
 .enemy .hp i.mid{background:linear-gradient(#ffe08a 0 45%,#e0a83c 55%)} .enemy .hp i.low{background:linear-gradient(#ff9c7c 0 45%,#d0432e 55%)}
 .enemy .hp b{z-index:2;background:linear-gradient(#c6e9ff 0 45%,#6fb3e8 55%)}
-.enemy.hit img{filter:brightness(3) saturate(0)!important}
+.enemy.boss .bx-strip{visibility:hidden;position:absolute;pointer-events:none;left:-30.6%;top:-30.6%;width:161.2%;height:161.2%}
+.enemy.boss:is(.bx-hit,.bx-out) .bx-strip{visibility:visible}
+.enemy.boss.bx-hit>img{visibility:hidden}
+.enemy.boss.bx-hit.frozen{box-shadow:inset 0 0 0 4px #92dfff;border-radius:50%}
+.enemy.boss.bx-hit.burn:not(.frozen){box-shadow:inset 0 -5px #f36927;border-radius:50%}
+.enemy.boss.bx-out>*:not(.bx-strip),.enemy.boss.bx-out::after,.enemy.boss.bx-out::before{display:none!important}
 .enemy.stun::after{content:"✦ ✦";position:absolute;left:0;right:0;top:-28px;text-align:center;color:var(--gold-lt);font-size:16px;animation:spin 1s linear infinite}
 .enemy.frozen img{filter:brightness(1.4) hue-rotate(160deg) saturate(2)!important}
 .enemy.burn img{filter:sepia(.6) saturate(2.2) hue-rotate(-18deg) brightness(1.08)}
 .enemy.slowed img{filter:saturate(.7) hue-rotate(150deg) brightness(1.05)}
-.enemy.dead{transition:transform .35s ease-in,opacity .35s;transform:rotate(90deg) translateY(10px);opacity:0}
 .enemy.boss{z-index:22}
 /* 특수 적 배지 · 탭해서 노린 적 · 분노한 보스 (필터 대신 아이 요소: 아이폰에서 필터는 다시 그리기가 비싸다) */
 .enemy .spb{position:absolute;right:-9px;top:-32px;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:3px solid var(--ink);font-family:'Lilita One',sans-serif;font-size:19px;line-height:19px;text-align:center;color:var(--cream);box-shadow:0 2px 0 var(--ink)}
@@ -1108,7 +1113,8 @@ let READY = /bot|test|view/.test(location.hash);
 const BGMPICK = SAVE.pref("bgm") || "";
 let musicOn = (() => { try { return localStorage.getItem("rr_music") !== "off"; } catch (e) { return true; } })();
 const SCORE = DEVIL ? ["lr_velvet", "lr_velvet"] : FLOOR_N % 2 ? ["lr_clover","lr_velvet"] : ["lr_velvet","lr_clover"];
-const PRELOAD = PRE.load(PRE.battle(DATA, READY || !musicOn ? [] : [`music/${BGMPICK || SCORE[0]}.m4a`], DEVIL), k => { const b = document.getElementById("start"); if (b) b.style.setProperty("--ld", Math.round(k * 100) + "%"); })
+const MID_BOSS = FLOOR.boss === "dealer" ? "b07" : "dealer";
+const PRELOAD = PRE.load([...PRE.battle(DATA, READY || !musicOn ? [] : [`music/${BGMPICK || SCORE[0]}.m4a`], DEVIL), ...[MID_BOSS,FLOOR.boss].map(BossMotion.sheet)], k => { const b = document.getElementById("start"); if (b) b.style.setProperty("--ld", Math.round(k * 100) + "%"); })
   .then(() => { READY = true; document.getElementById("start")?.classList.remove("ld"); });
 const RBG = r => RAR[r].color === "rainbow" ? "linear-gradient(90deg,#e0574a,#e0a83c,#7ab55c,#4f8fd0,#8a5cc8)" : RAR[r].color;
 const RGLOW = r => RAR[r].color === "rainbow" ? "#f6d27c" : RAR[r].color;
@@ -1135,9 +1141,10 @@ function gpos(el){ const g = game.getBoundingClientRect(), r = el.getBoundingCli
 
 // ===== 소리 =====
 let AC = null, master = null, combat = null;
-function audio(){ if (!AC){ AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = SAVE.pref("sfx") === 0 ? 0 : 1.1;   // 효과음 크기 (예전 .5 → 1.1, 약 2배)
+function audio(){ if (!AC){ AC = new (window.AudioContext || window.webkitAudioContext)({latencyHint:"interactive"}); master = AC.createGain(); master.gain.value = SAVE.pref("sfx") === 0 ? 0 : 1.1;   // 효과음 크기 (예전 .5 → 1.1, 약 2배)
     const lim = AC.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = .003; lim.release.value = .2;   // 소리가 겹쳐도 찢어지지 않게 누름
     combat = AC.createGain(); combat.gain.value = .78; combat.connect(master);
+    if(master.gain.value && !FX.lite) MobFoley.warm(AC);
     master.connect(lim); lim.connect(AC.destination); } if (AC.state === "suspended" && !document.hidden) AC.resume().catch(() => {}); window.SFXP?.init(AC, master); }   // 설정: 효과음 끔. 녹음 효과음(sfxplay.js)도 이때 푼다
 function tone(f, d, type = "square", v = .2, slide = 0, delay = 0){ if (!AC) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d);
@@ -1693,7 +1700,7 @@ function makeEnemy(type, opts = {}){
   if (d.special && !opts.boss){ en.spc = d.special; en.hT = d.special.every || 0; en.s0 = en.s; en.lap = 0; el.classList.add("sp-" + d.trait);
     if (!run.spSeen[type]){ run.spSeen[type] = 1; const tx = SP_TX[d.trait]; setTimeout(() => { if (!en.dead){ const q = epos(en); FX.label(360, q.y + 70, L(tx[0], tx[1]), "warn"); } }, 500); } }   // 판마다 처음 한 번 무엇인지 알려 준다
   if (en.boss) positionBoss(en, pathPt(Venue.at(en)));
-  else { en.cel=el.firstChild.firstChild; Mob.walk(en,en.s,dense); }
+  else { en.mobId=el.firstChild.dataset.mob; en.cel=el.firstChild.firstChild; Mob.walk(en,en.s,dense); }
   enemies.push(en); return en;
 }
 // 위쪽 길에서는 머리가 정보 띠에 가리지 않게 그림만 줄이고, 조준은 보이는 위치를 따른다.
@@ -1714,7 +1721,7 @@ function startWave(i){
   FHP = FHP0 * (run.training ? .7 : 1) * (1 + (finish - 1)*late);
   if (ENDLESS) FHP *= Math.pow(EGROW,Math.max(0,i-19));
   if (w.kind === "boss"){
-    const id = w.wave % 20 === 0 ? FLOOR.boss : (FLOOR.boss === "dealer" ? "b07" : "dealer"), b = BOSS[id]; bossT = DATA.enemies.boss_timer;
+    const id = w.wave % 20 === 0 ? FLOOR.boss : MID_BOSS, b = BOSS[id]; bossT = DATA.enemies.boss_timer;
     const hp = Math.round((w.wave % 20 === 0 ? BOSS.house.hp : BOSS.dealer.hp) * (1 + DATA.waves.hp_growth * waveI) * FHP);   // 1층은 예전 세기, 위층일수록 세짐
     const art = b.art, tint = "none";
     boss = makeEnemy("chip_red", {boss: true, hp, scale: 2.1, speed: .45, reward: 60, art, tint}); armBoss(boss, b, art, tint);
@@ -1747,22 +1754,33 @@ let killHooks = [];
 let SRC = "";
 const credit = (src, a, en) => Tactics.credit(src, Math.min(a, Math.max(0,en.hp)), en);
 const dot = (en, a, src) => { a*=Venue.bonus(en); credit(src, a, en); en.hp -= a; };
+function mobSound(en,kind){
+  if(!AC || !master.gain.value || FX.lite)return;
+  if(!MobFoley.play(AC,combat,en.mobId,kind,dense)){
+    if(kind==="death") SFX.chip_fall(); else SFX.hit();
+  }
+}
 function damage(en, dmg, kind = "", src = SRC){
   if (en.dead || run.paid) return; if (dmg?.crit && !kind) kind = "crit"; dmg = +dmg * (kind==="link"?1:Venue.bonus(en)) * en.vuln * (1 + (en.sour || 0) * .02) * (en.markT > GT ? (en.bullseye ? 1.32 : 1.25) : 1) * (en.wine > GT ? 1.2 : 1) * (en.rage ? 1.2 : 1);   // 레몬 신맛 한 겹마다 +2% (영구) · 다트 표식 +25% · 포도주 웅덩이 +20%
   if (en.inv > 0 && dmg > 0){ const t = performance.now(); if (!(t - en._blk < 350)){ en._blk = t; const p = epos(en); FX.num(p.x, en.boss && p.y < 220 ? en.aimY + 104 : p.y - 30 * en.scale, L("막기", "BLOCK"), "blk"); } return; }   // 보스 기술: 무적
-  if (!en.boss && dmg>0) Mob.recoil(en,kind==="huge" || kind==="crit",dense);
+  const impact=dmg>0;
   if (en.shield > 0 && dmg > 0){ const a = Math.min(en.shield, dmg); en.shield -= a; dmg -= a; Tactics.credit(src,a,en); const p = epos(en); if (a > 0) FX.ring(p.x, p.y, 28, en.vault?"#ffcf4d":"#7ec8ff"); Venue.crack(en,p); }
   credit(src, dmg, en); en.hp -= dmg; hpBar(en);
+  if (impact && en.hp>0){
+    const strong=kind==="huge" || kind==="crit";
+    if(en.boss){ SFX.hit(); BossMotion.hit(en,strong); }
+    else { mobSound(en,"hit"); Mob.recoil(en,strong,dense); }
+    if (kind==="huge" && FX.juice && !FX.reduced){ FX.shake(game,9,260); hitstop(90); }
+  }
   if (dmg > 0 && kind !== "link" && en.link && en.linkT > GT && !en.link.dead) damage(en.link, dmg * (Stage.awake("heart") ? .75 : .6), "link", src);   // 큐피드 붉은 실: 이어진 적도 60% 같이 아프다
-  if (dmg > 0){ if (FX.juice && (en.boss || kind==="huge")) react(en, kind); const t = performance.now();
-    if (en.boss && !(t - en._hf < 120)){ en._hf = t; en.el.classList.add("hit"); setTimeout(() => en.el.classList.remove("hit"), 70); }   // 하얀 번쩍임은 적마다 0.12초에 한 번 (필터라 아이폰에서 다시 그리기가 비싸다)
+  if (dmg > 0){
     if (!kind) en.pendingDamage = (en.pendingDamage || 0) + dmg;
     if (kind || !en.nextNumber || GT >= en.nextNumber || en.hp <= 0){
       const p = epos(en), amount = kind ? dmg : en.pendingDamage;
       if (!kind){ en.pendingDamage = 0; en.nextNumber = GT + (dense ? .55 : compact ? .4 : .25); }
       FX.num(p.x, en.boss && p.y < 220 ? en.aimY + 104 : Math.max(126, p.y - 30 * en.scale), Math.round(amount), kind);
     }
-    SFX.hit(); }
+  }
   if (en.hp <= 0) kill(en);
 }
 // 체력 막대: 값이 바뀔 때만 다시 칠한다 (매 프레임 적마다 불리므로). u = 노랑 꼬리, i = 체력, b = 방패
@@ -1774,32 +1792,32 @@ function hpBar(en){
   h[0].style.transform = h[1].style.transform = `scaleX(${w / 100})`; h[1].className = p > .5 ? "" : p > .25 ? "mid" : "low"; if (h[2]) h[2].style.transform = `scaleX(${sh / 100})`;   // 너비 대신 늘이기 (배치 계산 없음)
   if (p < 1) en.el.classList.add("dmg"); }
 function kill(en){
-  if (en.dead) return; const p = epos(en); en.dead = true; run.kills = (run.kills || 0) + 1; SFX.chip_fall(); addTokens(has("loot") ? Math.round(en.reward * 1.5) : en.reward,p,!en.boss);
-  const duration=en.boss ? (FX.juice?900:360) : Mob.exit(en);
-  if (FX.juice && (en.boss || en.trait==="mini")){ const d = en.boss && Math.random() < .5 ? -1 : 1;
-    if (en.boss) en.el.animate([{transform: "none", opacity: 1}, {transform: `translate(${d * 60}px,-80px) rotate(${d * 420}deg) scale(.75)`, opacity: 1, offset: .6}, {transform: `translate(${d * 95}px,-40px) rotate(${d * 620}deg) scale(.4)`, opacity: 0}], {duration, easing: "ease-out", fill: "forwards"});
-    if(en.boss){
-      FX.poof(p.x,p.y+10,9,2); FX.sparkle(p.x,p.y,10);
-      FX.debris(p.x,p.y,"#b03d2c",12); FX.coinburst(p.x,p.y-10,26);
-    }else FX.ring(p.x,p.y,80,"#ffca46");
-    FX.pow(p.x,p.y-70,PWD("K.O.!"),"#f6d27c",1.7);
-    if (en.boss){ FX.shake(game,13,420); hitstop(160); } else FX.shake(game,5,180);   // 미니보스는 멈칫 없이 (파도 5·15 넘어갈 때 끊겨 보이던 것)
-  } else if (en.boss) en.el.classList.add("dead");
+  if (en.dead) return; const p = epos(en); en.dead = true; run.kills = (run.kills || 0) + 1;
+  if(en.boss) SFX.chip_fall(); else mobSound(en,"death");
+  addTokens(has("loot") ? Math.round(en.reward * 1.5) : en.reward,p,true);
+  const duration=en.boss ? BossMotion.exit(en) : Mob.exit(en);
+  if (FX.juice && !FX.reduced && !FX.lite){
+    if(en.boss){ FX.shake(game,8,250); hitstop(85); }
+    else if(en.trait==="mini"){
+      FX.ring(p.x,p.y,80,"#ffca46"); FX.pow(p.x,p.y-70,PWD("K.O.!"),"#f6d27c",1.7);
+      FX.shake(game,5,180);
+    }
+  }
   setTimeout(() => en.el.remove(),duration); killHooks.forEach(h => h(p)); if (en.matchBurn && en.burnT > 0) spreadFire(en, p); if (en.hex && !en.boss) skullGhost(p);
   if (en === focusE) setFocus(null);
   if (en.trait === "lucky"){ const n = Math.round(pullCost() / bet); addTokens(n,p,true); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`무료 당기기! +${n}`, `Free pull! +${n}`), "legendary"); FX.ring(p.x,p.y,49,"#6ddf87"); SFX.rare_shine(4); }
   if (en.loot){ addTokens(en.loot,p,true); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`훔친 토큰 되찾음 +${en.loot}`, `Loot back +${en.loot}`), "epic"); }
   if (en.trait === "split" && !en.small) [-14, 14].forEach(o => makeEnemy("dice", {gate:en.gate,dir:en.dir,s: en.s + o, hp: ENE.dice.hp * .35, scale: .62, reward: 1, small: true}));
-  if (en.trait === "mini"){ run.minis++; SFX.boom(); banner(L("격파!", "CLEAR!"), L("+25 토큰", "+25 tokens")); const tag = "w" + (en.wave || WAVES[waveI].wave), R = run; setTimeout(() => run === R && offerCharm(tag), 1100); }
+  if (en.trait === "mini"){ run.minis++; banner(L("격파!", "CLEAR!"), L("+25 토큰", "+25 tokens")); const tag = "w" + (en.wave || WAVES[waveI].wave), R = run; setTimeout(() => run === R && offerCharm(tag), 1100); }
   if (en.boss) CastStage.forget(en);
   if (en.boss && en.tele) clearTarget(en);          // 경고 중에 쓰러지면 묶일 자리 표시도 지운다
   if (en.boss && en.split && !en.half) return splitBoss(en, p);                        // 악마 모드: 둘로 갈라진다
-  if (en.boss){ const other = live().find(e => e.boss); if (other){ boss = other; FX.boom(p.x, p.y, 90); SFX.boom(); return; }   // 반쪽이 아직 남음
-    run.bosses++; boss = null; ebarMode(null); FX.boom(p.x, p.y, 140); SFX.boom(); buzz(200); UI.hap("heavy");
-    const fin = WAVES[waveI].wave === WAVES.length; slowmo(fin ? 900 : 550, .3); screenFlash("#fff", fin ? .75 : .5); punch(fin ? 1.06 : 1.04, 320);   // 손맛: 느린 화면 + 번쩍 + 판이 통
+  if (en.boss){ const other = live().find(e => e.boss); if (other){ boss = other; FX.ring(p.x,p.y,74,BOSS_COLOR[en.bid]); SFX.boom(); return; }   // 반쪽이 아직 남음
+    run.bosses++; boss = null; ebarMode(null); FX.ring(p.x,p.y,124,BOSS_COLOR[en.bid]); SFX.boom(); buzz(200); UI.hap("heavy");
+    const fin = WAVES[waveI].wave === WAVES.length; slowmo(fin ? 900 : 550, .3); if(!FX.reduced){ screenFlash("#fff", fin ? .28 : .18); punch(fin ? 1.04 : 1.02, 250); }   // 손맛: 느린 화면 + 번쩍 + 판이 통
     [0, 1, 2].forEach(k => setTimeout(() => window.SFXP?.play("chips", .5, {rate: 1 + k * .1}), 250 + k * 170));
     if (fin){ finale = true; const rest = live();   // 마지막 보스: 남은 적이 하나씩 터지며 판이 비고, 그다음 승리 화면
-      rest.forEach((e, k) => setTimeout(() => { if (e.dead) return; e.dead = true; const q = epos(e); FX.poof(q.x, q.y, 4, 1); FX.coinburst(q.x, q.y, 3); window.SFXP?.play("pop", .3, {rate: 1 + Math.min(k, 20) * .03});
+      rest.forEach((e, k) => setTimeout(() => { if (e.dead) return; e.dead = true; mobSound(e,"death");
         setTimeout(()=>e.el.remove(),Mob.exit(e)); }, 500 + Math.min(k, 25) * 55));
       const R = run; setTimeout(() => { if (run !== R) return; finale = false; if (!run.paid) win(); }, 1400 + Math.min(rest.length, 25) * 55); return; } banner(L("보스 격파!", "BOSS DOWN!"), L("+60 토큰", "+60 tokens")); const wi = waveI, R = run; setTimeout(() => run === R && offerCharm("w" + WAVES[wi].wave, () => waveI === wi && startWave(wi + 1)), 1600); }
 }
@@ -1883,18 +1901,6 @@ function lunge(u, c, t, melee){ if (!FX.juice || !u.el || FX.reduced || (dense &
   u.el.animate([{translate: "0 0"}, {translate: `${(dx / d * m).toFixed(1)}px ${(dy / d * m * .6).toFixed(1)}px`, offset: melee ? .3 : .25}, {translate: "0 0"}], {duration: melee ? 280 : 220, easing: "cubic-bezier(.2,.9,.3,1)"}); }
 // 마법사: 쏘기 전 손끝에 빛이 모인다
 function charge(p, color, ms){ if (p && ms >= 60) FX.charge(p.x, p.y, color, ms); }
-function react(en, kind){   // 맞으면 찌그러지며 뒤로 밀렸다 돌아옴 (그림만, 실제 위치는 그대로)
-  const t = performance.now(); if (en._rt && t - en._rt < 70) return;
-  en._rt = t;
-  if (!en.boss){
-    if (kind === "huge"){ FX.shake(game,9,260); hitstop(90); }
-    return;
-  }
-  const big = kind === "huge" || kind === "crit", a = pathPt(Venue.at(en)), b = pathPt(Venue.at(en,-14)), m = big ? 1.6 : .8, dx = (b.x - a.x) * m, dy = (b.y - a.y) * m;
-  en.el.animate([{transform: `translate(${dx}px,${dy}px) scale(${big ? "1.35,.65" : "1.2,.8"})`}, {transform: `translate(${dx / 2}px,${dy / 2}px) scale(.92,1.08)`, offset: .5}, {transform: "none"}], {duration: big ? 220 : 140, easing: "ease-out"});   // translate 속성은 적의 위치라서 transform 으로 민다
-  if (kind === "huge"){ FX.shake(game, 9, 260); hitstop(90); }
-}
-
 // ===== 공격·스킬 =====
 const BS = s => 1 + s.r * .22;   // 탄·불꽃 크기 (일반 1 → 레전더리 1.88)
 // SAVE.mul: 홈 CREW 에서 올린 영웅 레벨. 치명타(s.crit)면 ×2 이고 damage() 가 알아보게 표시한 숫자 객체로 돌려준다
@@ -2290,7 +2296,7 @@ function skullGhost(p){ const sk = slots.find(x => x && x.id === "skull"); if (!
 // summon 졸개 부름 · freeze 영웅 자리 묶음 · haste 둘레 적 빠르게 · heal 체력 회복 · shield 무적 · steal 토큰 가져감. 악마 모드는 split(갈라짐)이 더해진다
 const MECH_TX = {summon: ["졸개 호출!", "SUMMON!"], freeze: ["빨간 칸을 비워요!", "Clear the red tile!"], haste: ["빙글빙글!", "SPIN UP!"], heal: ["더블! 회복", "DOUBLES!"], shield: ["문 잠근다!", "LOCKDOWN!"], steal: ["하우스 몫!", "HOUSE CUT!"]};
 const MECH_C = {summon: "#e0a83c", freeze: "#e0574a", haste: "#ff6a2a", heal: "#7ab55c", shield: "#7ec8ff", steal: "#f6d27c"};
-function armBoss(en, b, art, tint){ en.bid = b.id; en.mech = b.mech || null; en.mT = b.mech ? b.mech.every * .6 : 0; en.art = art; en.tint = tint; en.split = !!TWIST; }   // 첫 기술은 조금 일찍
+function armBoss(en, b, art, tint){ en.bid = b.id; BossMotion.prepare(en); en.mech = b.mech || null; en.mT = b.mech ? b.mech.every * .6 : 0; en.art = art; en.tint = tint; en.split = !!TWIST; }   // 첫 기술은 조금 일찍
 // 2단계: 체력이 절반 아래로 내려가면 분노. 기술이 빨라지고 걸음도 빨라지지만 받는 피해가 20% 는다 (damage)
 function enrage(b){ b.rage = true; if (b.mech) b.mech = {...b.mech, every: b.mech.every * .65}; b.sp *= 1.25; const p = epos(b);
   const a = document.createElement("span"); a.className = "rg"; b.el.appendChild(a);
@@ -2334,9 +2340,9 @@ function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#
     FX.label(p.x, labelY, L(`토큰 -${n}`, `-${n} tokens`), "warn"); }
 }
 // 악마 모드: 보스가 쓰러지면 체력 pct 짜리 반쪽 둘로 갈라진다. 둘 다 잡아야 끝 (보스 시간은 그대로 흐름)
-function splitBoss(en, p){ const pct = TWIST?.pct || .35; FX.boom(p.x, p.y, 120); SFX.boom(); FX.shake(game, 10, 300); UI.hap("heavy"); banner(L("분열!", "SPLIT!"), L("보스가 둘로 갈라졌어요", "The boss split in two"));
+function splitBoss(en, p){ const pct = TWIST?.pct || .35; FX.ring(p.x,p.y,104,BOSS_COLOR[en.bid]); SFX.boom(); FX.shake(game, 10, 300); UI.hap("heavy"); banner(L("분열!", "SPLIT!"), L("보스가 둘로 갈라졌어요", "The boss split in two"));
   const halves = [-40, 40].map(o => { const h = makeEnemy("chip_red", {boss: true, hp: Math.round(en.max * pct), scale: 1.55, speed: .55, reward: 30, art: en.art, tint: en.tint, s: Math.max(0, en.s + o)});
-    h.half = true; h.art = en.art; h.tint = en.tint; h.bid = en.bid; h.mech = en.mech; h.mT = (en.mech?.every || 6) * .8; h.split = true; h.rage = !!en.rage; if (h.rage){ const a = document.createElement("span"); a.className = "rg"; h.el.appendChild(a); } return h; });
+    h.half = true; h.art = en.art; h.tint = en.tint; h.bid = en.bid; BossMotion.prepare(h); h.mech = en.mech; h.mT = (en.mech?.every || 6) * .8; h.split = true; h.rage = !!en.rage; if (h.rage){ const a = document.createElement("span"); a.className = "rg"; h.el.appendChild(a); } return h; });
   boss = halves[0]; }
 
 // 함께 움직이는 그림이 많을 때만 장식을 줄인다. 경계에서 매번 캔버스를 다시 만들지 않도록 해제 기준은 낮게 둔다.
@@ -2472,7 +2478,8 @@ function drawBet(){ const b = $("betBtn"); b.querySelector("b").textContent = "�
 const cheaperBet = () => bet > 1 && tokens < cost && tokens >= cost / bet;
 function nextBet(){
   if (spinning || !running || window.TUT?.on) return;
-  bet = cheaperBet() ? 1 : bet % 3 + 1; cost = pullCost(); drawBet(); costLabel(); SFX.coin_in(); buzz(8 * bet); const g = gpos($("betBtn"));
+  const g = gpos($("betBtn"));
+  bet = cheaperBet() ? 1 : bet % 3 + 1; cost = pullCost(); drawBet(); costLabel(); SFX.coin_in(); buzz(8 * bet);
   FX.label(g.x - 40, g.y - 96, bet === 1 ? L("판돈 ×1 · 보통", "Bet ×1 · normal") : bet === 2 ? L("판돈 ×2 · 절반은 한 등급 위", "Bet ×2 · 50% one tier up") : L("판돈 ×3 · 늘 한 등급 위", "Bet ×3 · always one tier up"), bet === 3 ? "legendary" : bet === 2 ? "epic" : "info");
 }
 function jackpot(){
