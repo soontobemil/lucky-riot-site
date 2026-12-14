@@ -24,7 +24,7 @@ window.PRE = (() => {
   const home = D => [...D.symbols.symbols.map(s => small(s.art)), big("cut/lucky_C_1.png"), "luckybox.png", "luckybox_open.png", ...["easy", "normal", "hard", "devil"].map(m => big(`cut/em_${m}_1.png`)), "music/lr_marquee.m4a"];
   // 전투에서 쓰는 것: 영웅·적·보스 작은 그림, 이 층 음악
   const atlas = devil => "art/" + (devil ? "devil" : "tower") + ".webp";
-  const battle = (D, music = [], devil = false) => [atlas(devil), ...D.symbols.symbols.map(s => small(s.art)), ...D.enemies.enemies.map(e => e.art && small(e.art)), ...D.enemies.bosses.map(b => b.art && small(b.art)),
+  const battle = (D, music = [], devil = false) => [atlas(devil), ...D.symbols.symbols.map(s => small(s.art)), ...D.enemies.enemies.map(e => Mob.sheet(e.id)), Mob.sheet("pip"), small(D.enemies.enemies[0].art), ...D.enemies.bosses.map(b => b.art && small(b.art)),
     ...["cut/lucky_C_1.png", "cut/rh_chips_1.png"].map(small), ...music];
   const mural = (floor, devil) => `<span class="lr-mural" aria-hidden="true" data-floor="${floor}" data-set="${devil?"devil":"tower"}" style="background-image:url('${atlas(devil)}')"></span>`;
   return {load, home, battle, small, big, mural};

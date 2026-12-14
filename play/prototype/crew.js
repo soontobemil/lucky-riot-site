@@ -234,7 +234,6 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
 #crewhero .ah.sil .ahi{filter:brightness(0) opacity(.8)}
 #crewhero .ar .esh{position:absolute;left:-42px;top:-10px;width:84px;height:18px;border-radius:50%;background:rgba(29,23,18,.35)}
 #crewhero .en .ei{position:absolute;left:-42px;bottom:0;width:84px;height:92px;transform-origin:50% 100%}
-#crewhero .en img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;transform-origin:50% 100%;animation:cx-wob .9s ease-in-out infinite alternate}
 #crewhero .en.cu .ei{filter:drop-shadow(0 0 5px #9be07a) drop-shadow(0 0 3px #9be07a)}
 @keyframes cx-wob{from{transform:rotate(-3deg) scale(1,1)}to{transform:rotate(3deg) scale(1.03,.97)}}
 #crewhero .pips{position:absolute;left:14px;top:30px;z-index:5;display:flex;gap:6px;padding:5px 8px;border-radius:999px;background:rgba(29,23,18,.7)}
@@ -583,7 +582,7 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
 
   // ----- 스킬 미리보기: 작은 경기장에서 같은 공격을 되풀이 -----
   // 좌표는 경기장(.ai) 안의 px. 적 4마리는 오른쪽에 서 있고, 맞으면 숫자·찌그러짐·밀림만 (죽지 않음).
-  const ENI = ["card", "dice", "drone", "bot"], EP = [[328, 236], [414, 222], [498, 240], [576, 226]], HX = 92, HY = 240;
+  const ENI = ["card", "dice", "drone", "chip_blue"], EP = [[328, 236], [414, 222], [498, 240], [576, 226]], HX = 92, HY = 240;
   let gen = 0, A = null; const TM = new Set();
   const later = (fn, ms) => { const g = gen, id = setTimeout(() => { TM.delete(id); if (g === gen) fn(); }, ms); TM.add(id); };
   function stopArena(){ gen++; TM.forEach(clearTimeout); TM.clear(); if (A){ FX.use(null); A.ai.innerHTML = ""; A = null; } }
@@ -624,8 +623,8 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
     const ai = hb.querySelector(".ai"); if (!ai) return;
     const r = GR(s); ai.innerHTML = `<div class="fxl"></div>`; const fx = ai.firstChild; FX.use(fx);
     const E = EP.map(([x, y], i) => { const el = document.createElement("div"); el.className = "en"; el.style.cssText = `left:${x}px;top:${y}px;z-index:${y}`;
-      el.innerHTML = `<i class="esh"></i><div class="ei"><img src="../mockups/rubberhose/cut/en_${ENI[i]}_1.png" alt="" style="animation-delay:${(-i * .37).toFixed(2)}s"></div>`; ai.insertBefore(el, fx);
-      return {x, y, el, ei: el.querySelector(".ei"), img: el.querySelector("img"), cu: 0}; });
+      el.innerHTML = `<i class="esh"></i><div class="ei">${Mob.body(ENI[i])}</div>`; ai.insertBefore(el, fx);
+      return {x, y, el, ei: el.querySelector(".ei"), type: ENI[i], cel: el.querySelector(".mb-cel"), ph: i*.21, cu: 0}; });
     const hw = document.createElement("div"); hw.className = "ah" + (SAVE.owns(s.id) ? "" : " sil"); hw.style.cssText = `left:${HX}px;top:${HY}px;z-index:${HY}`;
     const hero = makeHero(s, 140); hero.face?.(1); hw.innerHTML = `<i class="esh"></i><div class="ahi"></div>`; hw.lastChild.appendChild(hero.el); ai.insertBefore(hw, fx);
     if (s.id === "bell") fx.insertAdjacentHTML("beforebegin", `<div class="pips"><i></i><i></i><i></i><i class="st"></i></div>`);   // 4번째마다 기절: 몇 번째인지
@@ -633,7 +632,14 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
     const per = Math.max(950, Math.min(2600, 1250 / s.attack.rate)), a = A;
     const loop = () => { a.n++; const x = (ID[s.id] || KIND[s.attack.kind] || KIND.leaf)(a); later(loop, per + (+x || 0)); };   // ID 기술은 끝까지 보이게 쉬는 시간(ms)을 돌려줄 수 있음
     if (kind) demoPlay(a,kind);
-    if (!FX.reduced) later(loop, kind ? 1850 : 450);
+    if (!FX.reduced){
+      later(loop, kind ? 1850 : 450);
+      const march=()=>{
+        if(!document.hidden) E.forEach(e=>Mob.walk(e,performance.now()*.065));
+        later(march,75);
+      };
+      march();
+    }
   }
   // 효과 부품
   const mk = (cls, x, y, st = "", host = A.fx) => { const d = document.createElement("div"); d.className = "cx " + cls; d.style.cssText = (x != null ? `left:${x}px;top:${y}px;` : "") + st; host.appendChild(d); return d; };
@@ -700,7 +706,7 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
     e.ei.animate(kb > 12
       ? [{transform: "none"}, {transform: `translateX(${kb * .6}px) scale(1.25,.75)`, offset: .12}, {transform: `translateX(${kb}px) scale(.92,1.08)`, offset: .3}, {transform: `translateX(${kb}px)`, offset: .55}, {transform: "none"}]
       : [{transform: big ? "scale(1.35,.65)" : "scale(1.2,.8)"}, {transform: `translateX(${kb}px) scale(.92,1.08)`, offset: .5}, {transform: "none"}], {duration: kb > 12 ? 760 : big ? 240 : 180, easing: "ease-out"});
-    e.img.animate([{filter: "brightness(2.4) saturate(.2)"}, {filter: "none"}], {duration: 150});
+    Mob.recoil(e,big);
   }
   function stun(e, ms){ const d = document.createElement("div"); d.className = "stn"; d.innerHTML = `<div>${STUN}</div>`; e.el.appendChild(d); setTimeout(() => d.remove(), ms); }
   function curse(a, e){ e.cu = now() + 3000; e.el.classList.add("cu"); later(() => { if (e.cu <= now() + 30) e.el.classList.remove("cu"); }, 3000); }

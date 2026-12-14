@@ -29,6 +29,9 @@
 <script src="tactics.js"></script>
 <script src="evolution.js"></script>
 <script src="combos.js"></script>
+<link href="mob.css" rel="stylesheet"><script src="mob.js"></script>
+<script src="bosscast.js"></script>
+<script src="caststage.js"></script>
 <script src="preload.js"></script>
 <style>
 :root{--ink:#1d1712;--cream:#fbf4e4;--paper:#efe3cc;--paper2:#e4d3b3;--gold:#e0a83c;--gold-lt:#f6d27c;--brick:#b03d2c;--brick-dk:#7e2a20;--felt:#4b7a52;--felt-dk:#335a3a;--wine:#4a1c1c;--blue:#2e5a8a}
@@ -204,7 +207,6 @@ html[lang=en] #pop .h > div{min-width:0} html[lang=en] #pop .h b{white-space:nor
 
 /* 적 */
 body.crowd2 .rig .in{animation:none}
-body.crowd2 .enemy:not(.boss):not(.dance) img{animation:none}
 body.crowd2 .enemy:not(.boss) .hp u{display:none}
 body.crowd2 .enemy:not(.boss) .hp{transition:none}
 body.crowd2 .slot.ultr::before{animation:none;box-shadow:0 0 12px 3px var(--gold-lt)}
@@ -1682,7 +1684,8 @@ function makeEnemy(type, opts = {}){
   const tint = opts.tint ?? d.tint;
   const vault=!!opts.armor && !opts.boss, shield=(d.trait==="shield"?20*g:0)+(vault?Math.ceil(.15*hp):0);
   if(vault) el.classList.add("vn-armor");
-  el.innerHTML = `<img src="${IMG(opts.art || d.art || ENE.chip_red.art)}" style="filter:${tint || "none"}"><div class="hp"><u style="width:100%"></u><i style="width:100%"></i>${shield>0 && !opts.boss ? '<b style="width:100%"></b>' : ""}</div>${d.special && !opts.boss ? `<span class="spb ${d.trait}">${SP_IC[d.trait]}</span>${d.trait === "lucky" ? '<span class="gl"></span>' : ""}` : ""}`;
+  const figure=opts.boss ? `<img src="${IMG(opts.art || d.art)}" style="filter:${tint || "none"}" alt="">` : Mob.body(d.id,opts.small);
+  el.innerHTML = `${figure}<div class="hp"><u style="width:100%"></u><i style="width:100%"></i>${shield>0 && !opts.boss ? '<b style="width:100%"></b>' : ""}</div>${d.special && !opts.boss ? `<span class="spb ${d.trait}">${SP_IC[d.trait]}</span>${d.trait === "lucky" ? '<span class="gl"></span>' : ""}` : ""}`;
   if (shield>0 && !opts.boss) el.classList.add("dmg");   // 방패 적은 처음부터 막대를 보여 준다
   game.appendChild(el);
   const en = {el, type, gate:opts.gate||0, dir:opts.dir||1, vault, s: opts.s ?? 0, hp, max: hp, sp: (opts.speed ?? d.speed) * 100 * ESPD, reward: opts.reward ?? d.reward, trait: opts.boss ? "boss" : d.trait, scale,
@@ -1690,6 +1693,7 @@ function makeEnemy(type, opts = {}){
   if (d.special && !opts.boss){ en.spc = d.special; en.hT = d.special.every || 0; en.s0 = en.s; en.lap = 0; el.classList.add("sp-" + d.trait);
     if (!run.spSeen[type]){ run.spSeen[type] = 1; const tx = SP_TX[d.trait]; setTimeout(() => { if (!en.dead){ const q = epos(en); FX.label(360, q.y + 70, L(tx[0], tx[1]), "warn"); } }, 500); } }   // 판마다 처음 한 번 무엇인지 알려 준다
   if (en.boss) positionBoss(en, pathPt(Venue.at(en)));
+  else { en.cel=el.firstChild.firstChild; Mob.walk(en,en.s,dense); }
   enemies.push(en); return en;
 }
 // 위쪽 길에서는 머리가 정보 띠에 가리지 않게 그림만 줄이고, 조준은 보이는 위치를 따른다.
@@ -1746,11 +1750,12 @@ const dot = (en, a, src) => { a*=Venue.bonus(en); credit(src, a, en); en.hp -= a
 function damage(en, dmg, kind = "", src = SRC){
   if (en.dead || run.paid) return; if (dmg?.crit && !kind) kind = "crit"; dmg = +dmg * (kind==="link"?1:Venue.bonus(en)) * en.vuln * (1 + (en.sour || 0) * .02) * (en.markT > GT ? (en.bullseye ? 1.32 : 1.25) : 1) * (en.wine > GT ? 1.2 : 1) * (en.rage ? 1.2 : 1);   // 레몬 신맛 한 겹마다 +2% (영구) · 다트 표식 +25% · 포도주 웅덩이 +20%
   if (en.inv > 0 && dmg > 0){ const t = performance.now(); if (!(t - en._blk < 350)){ en._blk = t; const p = epos(en); FX.num(p.x, en.boss && p.y < 220 ? en.aimY + 104 : p.y - 30 * en.scale, L("막기", "BLOCK"), "blk"); } return; }   // 보스 기술: 무적
+  if (!en.boss && dmg>0) Mob.recoil(en,kind==="huge" || kind==="crit",dense);
   if (en.shield > 0 && dmg > 0){ const a = Math.min(en.shield, dmg); en.shield -= a; dmg -= a; Tactics.credit(src,a,en); const p = epos(en); if (a > 0) FX.ring(p.x, p.y, 28, en.vault?"#ffcf4d":"#7ec8ff"); Venue.crack(en,p); }
   credit(src, dmg, en); en.hp -= dmg; hpBar(en);
   if (dmg > 0 && kind !== "link" && en.link && en.linkT > GT && !en.link.dead) damage(en.link, dmg * (Stage.awake("heart") ? .75 : .6), "link", src);   // 큐피드 붉은 실: 이어진 적도 60% 같이 아프다
-  if (dmg > 0){ if (FX.juice && (!dense || en.boss || kind==="huge" || kind==="crit")) react(en, kind); const t = performance.now();
-    if ((!dense || en.boss || kind === "huge") && !(t - en._hf < 120)){ en._hf = t; en.el.classList.add("hit"); setTimeout(() => en.el.classList.remove("hit"), 70); }   // 하얀 번쩍임은 적마다 0.12초에 한 번 (필터라 아이폰에서 다시 그리기가 비싸다)
+  if (dmg > 0){ if (FX.juice && (en.boss || kind==="huge")) react(en, kind); const t = performance.now();
+    if (en.boss && !(t - en._hf < 120)){ en._hf = t; en.el.classList.add("hit"); setTimeout(() => en.el.classList.remove("hit"), 70); }   // 하얀 번쩍임은 적마다 0.12초에 한 번 (필터라 아이폰에서 다시 그리기가 비싸다)
     if (!kind) en.pendingDamage = (en.pendingDamage || 0) + dmg;
     if (kind || !en.nextNumber || GT >= en.nextNumber || en.hp <= 0){
       const p = epos(en), amount = kind ? dmg : en.pendingDamage;
@@ -1769,19 +1774,24 @@ function hpBar(en){
   h[0].style.transform = h[1].style.transform = `scaleX(${w / 100})`; h[1].className = p > .5 ? "" : p > .25 ? "mid" : "low"; if (h[2]) h[2].style.transform = `scaleX(${sh / 100})`;   // 너비 대신 늘이기 (배치 계산 없음)
   if (p < 1) en.el.classList.add("dmg"); }
 function kill(en){
-  if (en.dead) return; const p = epos(en); en.dead = true; run.kills = (run.kills || 0) + 1; SFX.chip_fall(); addTokens(has("loot") ? Math.round(en.reward * 1.5) : en.reward, p);
-  if (FX.juice){ const d = Math.random() < .5 ? -1 : 1, big = en.boss || en.trait === "mini";
-    en.el.animate([{transform: "none", opacity: 1}, {transform: `translate(${d * 60}px,-80px) rotate(${d * 420}deg) scale(.75)`, opacity: 1, offset: .6}, {transform: `translate(${d * 95}px,-40px) rotate(${d * 620}deg) scale(.4)`, opacity: 0}], {duration: en.boss ? 900 : 480, easing: "ease-out", fill: "forwards"});
-    FX.poof(p.x, p.y + 10, en.boss ? 9 : big ? 6 : 4, big ? 2 : 1); FX.sparkle(p.x, p.y, en.boss ? 10 : big ? 6 : 2);
-    FX.debris(p.x, p.y, en.type === "chip_blue" ? "#2e5a8a" : en.type === "gold_chip" ? "#e0a83c" : "#b03d2c", en.boss ? 12 : big ? 9 : 4); if (big) FX.coinburst(p.x, p.y - 10, en.boss ? 26 : 8);
-    if (big){ FX.pow(p.x, p.y - 70, PWD("K.O.!"), "#f6d27c", 1.7); if (en.boss){ FX.shake(game, 13, 420); hitstop(160); } else FX.shake(game, 5, 180); }   // 미니보스는 멈칫 없이 (파도 5·15 넘어갈 때 끊겨 보이던 것)
-  } else en.el.classList.add("dead");
-  setTimeout(() => en.el.remove(), FX.juice ? 500 : 360); killHooks.forEach(h => h(p)); if (en.matchBurn && en.burnT > 0) spreadFire(en, p); if (en.hex && !en.boss) skullGhost(p);
+  if (en.dead) return; const p = epos(en); en.dead = true; run.kills = (run.kills || 0) + 1; SFX.chip_fall(); addTokens(has("loot") ? Math.round(en.reward * 1.5) : en.reward,p,!en.boss);
+  const duration=en.boss ? (FX.juice?900:360) : Mob.exit(en);
+  if (FX.juice && (en.boss || en.trait==="mini")){ const d = en.boss && Math.random() < .5 ? -1 : 1;
+    if (en.boss) en.el.animate([{transform: "none", opacity: 1}, {transform: `translate(${d * 60}px,-80px) rotate(${d * 420}deg) scale(.75)`, opacity: 1, offset: .6}, {transform: `translate(${d * 95}px,-40px) rotate(${d * 620}deg) scale(.4)`, opacity: 0}], {duration, easing: "ease-out", fill: "forwards"});
+    if(en.boss){
+      FX.poof(p.x,p.y+10,9,2); FX.sparkle(p.x,p.y,10);
+      FX.debris(p.x,p.y,"#b03d2c",12); FX.coinburst(p.x,p.y-10,26);
+    }else FX.ring(p.x,p.y,80,"#ffca46");
+    FX.pow(p.x,p.y-70,PWD("K.O.!"),"#f6d27c",1.7);
+    if (en.boss){ FX.shake(game,13,420); hitstop(160); } else FX.shake(game,5,180);   // 미니보스는 멈칫 없이 (파도 5·15 넘어갈 때 끊겨 보이던 것)
+  } else if (en.boss) en.el.classList.add("dead");
+  setTimeout(() => en.el.remove(),duration); killHooks.forEach(h => h(p)); if (en.matchBurn && en.burnT > 0) spreadFire(en, p); if (en.hex && !en.boss) skullGhost(p);
   if (en === focusE) setFocus(null);
-  if (en.trait === "lucky"){ const n = Math.round(pullCost() / bet); addTokens(n, p); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`무료 당기기! +${n}`, `Free pull! +${n}`), "legendary"); FX.coinburst?.(p.x, p.y - 10, 8); SFX.rare_shine(4); }
-  if (en.loot){ addTokens(en.loot, p); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`훔친 토큰 되찾음 +${en.loot}`, `Loot back +${en.loot}`), "epic"); }
+  if (en.trait === "lucky"){ const n = Math.round(pullCost() / bet); addTokens(n,p,true); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`무료 당기기! +${n}`, `Free pull! +${n}`), "legendary"); FX.ring(p.x,p.y,49,"#6ddf87"); SFX.rare_shine(4); }
+  if (en.loot){ addTokens(en.loot,p,true); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`훔친 토큰 되찾음 +${en.loot}`, `Loot back +${en.loot}`), "epic"); }
   if (en.trait === "split" && !en.small) [-14, 14].forEach(o => makeEnemy("dice", {gate:en.gate,dir:en.dir,s: en.s + o, hp: ENE.dice.hp * .35, scale: .62, reward: 1, small: true}));
-  if (en.trait === "mini"){ run.minis++; FX.boom(p.x, p.y, 70); SFX.boom(); banner(L("격파!", "CLEAR!"), L("+25 토큰", "+25 tokens")); const tag = "w" + (en.wave || WAVES[waveI].wave), R = run; setTimeout(() => run === R && offerCharm(tag), 1100); }
+  if (en.trait === "mini"){ run.minis++; SFX.boom(); banner(L("격파!", "CLEAR!"), L("+25 토큰", "+25 tokens")); const tag = "w" + (en.wave || WAVES[waveI].wave), R = run; setTimeout(() => run === R && offerCharm(tag), 1100); }
+  if (en.boss) CastStage.forget(en);
   if (en.boss && en.tele) clearTarget(en);          // 경고 중에 쓰러지면 묶일 자리 표시도 지운다
   if (en.boss && en.split && !en.half) return splitBoss(en, p);                        // 악마 모드: 둘로 갈라진다
   if (en.boss){ const other = live().find(e => e.boss); if (other){ boss = other; FX.boom(p.x, p.y, 90); SFX.boom(); return; }   // 반쪽이 아직 남음
@@ -1790,7 +1800,7 @@ function kill(en){
     [0, 1, 2].forEach(k => setTimeout(() => window.SFXP?.play("chips", .5, {rate: 1 + k * .1}), 250 + k * 170));
     if (fin){ finale = true; const rest = live();   // 마지막 보스: 남은 적이 하나씩 터지며 판이 비고, 그다음 승리 화면
       rest.forEach((e, k) => setTimeout(() => { if (e.dead) return; e.dead = true; const q = epos(e); FX.poof(q.x, q.y, 4, 1); FX.coinburst(q.x, q.y, 3); window.SFXP?.play("pop", .3, {rate: 1 + Math.min(k, 20) * .03});
-        e.el.animate([{opacity: 1, transform: "none"}, {opacity: 0, transform: "scale(1.6)"}], {duration: 260, fill: "forwards"}); setTimeout(() => e.el.remove(), 280); }, 500 + Math.min(k, 25) * 55));
+        setTimeout(()=>e.el.remove(),Mob.exit(e)); }, 500 + Math.min(k, 25) * 55));
       const R = run; setTimeout(() => { if (run !== R) return; finale = false; if (!run.paid) win(); }, 1400 + Math.min(rest.length, 25) * 55); return; } banner(L("보스 격파!", "BOSS DOWN!"), L("+60 토큰", "+60 tokens")); const wi = waveI, R = run; setTimeout(() => run === R && offerCharm("w" + WAVES[wi].wave, () => waveI === wi && startWave(wi + 1)), 1600); }
 }
 
@@ -1875,8 +1885,11 @@ function lunge(u, c, t, melee){ if (!FX.juice || !u.el || FX.reduced || (dense &
 function charge(p, color, ms){ if (p && ms >= 60) FX.charge(p.x, p.y, color, ms); }
 function react(en, kind){   // 맞으면 찌그러지며 뒤로 밀렸다 돌아옴 (그림만, 실제 위치는 그대로)
   const t = performance.now(); if (en._rt && t - en._rt < 70) return;
-  if (dense && !kind && !en.boss && t - en._rt < 210) return;
   en._rt = t;
+  if (!en.boss){
+    if (kind === "huge"){ FX.shake(game,9,260); hitstop(90); }
+    return;
+  }
   const big = kind === "huge" || kind === "crit", a = pathPt(Venue.at(en)), b = pathPt(Venue.at(en,-14)), m = big ? 1.6 : .8, dx = (b.x - a.x) * m, dy = (b.y - a.y) * m;
   en.el.animate([{transform: `translate(${dx}px,${dy}px) scale(${big ? "1.35,.65" : "1.2,.8"})`}, {transform: `translate(${dx / 2}px,${dy / 2}px) scale(.92,1.08)`, offset: .5}, {transform: "none"}], {duration: big ? 220 : 140, easing: "ease-out"});   // translate 속성은 적의 위치라서 transform 으로 민다
   if (kind === "huge"){ FX.shake(game, 9, 260); hitstop(90); }
@@ -2291,24 +2304,33 @@ function bossMechs(dt, T){
 // 경고: 보스 머리 위 ! 표지 + 무엇을 할지 글자. 카드(freeze)는 묶일 자리를 미리 빨갛게
 function telegraph(b){ const m = b.mech;
   b.el.classList.add("tele"); SFX.alert(); UI.hap("light"); drawInfo();
-  if (m.kind === "freeze"){ const full = slots.map((s, i) => s ? i : -1).filter(i => i >= 0); b.frz = full.length ? full[Math.random() * full.length | 0] : -1; if (b.frz >= 0) slotEls[b.frz].classList.add("target"); } }
+  if (m.kind === "freeze"){ const full = slots.map((s, i) => s ? i : -1).filter(i => i >= 0); b.frz = full.length ? full[Math.random() * full.length | 0] : -1; if (b.frz >= 0) slotEls[b.frz].classList.add("target"); }
+  CastStage.cue(b,true);
+}
 function clearTarget(b){
   if (b.frz >= 0 && !enemies.some(e => e !== b && !e.dead && e.tele && e.frz === b.frz)) slotEls[b.frz].classList.remove("target");
 }
 function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#f6d27c";
   const labelY = p.y < 230 ? b.aimY + 125 : Math.max(190, p.y - 60 * b.scale);
+  CastStage.cue(b,false);
   const voiced = window.BossScore?.play(AC,master,b.bid,true);
-  UI.hap("warning"); FX.burst(p.x, b.aimY, c, 10); FX.ring(p.x, b.aimY, 90, c);
-  if (m.kind === "summon"){ for (let k = 0; k < m.n; k++) makeEnemy(m.type, {s: Math.max(0, b.s - 50 - k * 34)}); FX.poof(p.x, p.y, 7, 1.4); if (!voiced) SFX.boom(); FX.label(p.x, labelY, L(`졸개 +${m.n}`, `+${m.n} goons`), "warn"); }
+  UI.hap("warning");
+  if (m.kind === "summon"){
+    for (let k=0;k<m.n;k++){
+      const e=makeEnemy(m.type,{s:CastStage.summonAt(b,k)});
+      CastStage.target(b,e);
+    }
+    if (!voiced) SFX.boom(); FX.label(p.x, labelY, L(`졸개 +${m.n}`, `+${m.n} goons`), "warn"); }
   else if (m.kind === "freeze"){ clearTarget(b);
     const i = b.frz;
     if (i == null || i < 0 || !slots[i]){ FX.label(360, 395, L("카드 회피!", "DODGED!"), "info"); return; }
     const q = gpos(slotEls[i]);
-    slotEls[i].classList.add("stunned"); slots[i].stunUntil = T + m.sec; FX.label(q.x, q.y - 80, L(`카드에 묶임! ${m.sec}초`, `Carded! Frozen ${m.sec}s`), "info"); FX.burst(q.x, q.y, c, 8); }
-  else if (m.kind === "haste"){ near(p.x, p.y, m.radius).forEach(e => { if (e.boss) return; e.haste = m.sec; e.hasteMul = m.mult; e.el.classList.add("haste"); }); FX.ring(p.x, p.y, m.radius, c); FX.shock(p.x, p.y + 20, 200); }
-  else if (m.kind === "heal"){ const h = Math.round(b.max * m.pct); b.hp = Math.min(b.max, b.hp + h); hpBar(b); FX.num(p.x, labelY, "+" + h, "heal"); FX.sparkle(p.x, p.y, 8); }
+    slotEls[i].classList.add("stunned"); slots[i].stunUntil = T + m.sec; FX.label(q.x, q.y - 80, L(`카드에 묶임! ${m.sec}초`, `Carded! Frozen ${m.sec}s`), "info"); }
+  else if (m.kind === "haste"){ near(p.x, p.y, m.radius).forEach(e => { if (e.boss) return; e.haste = m.sec; e.hasteMul = m.mult; e.el.classList.add("haste"); CastStage.target(b,e); });
+    if(FX.reduced)FX.ring(p.x,p.y,m.radius,c); }
+  else if (m.kind === "heal"){ const h = Math.round(b.max * m.pct); b.hp = Math.min(b.max, b.hp + h); hpBar(b); FX.num(p.x, labelY, "+" + h, "heal"); }
   else if (m.kind === "shield"){ b.inv = m.sec; b.el.classList.add("inv"); FX.label(p.x, labelY, L(`무적 ${m.sec}초`, `Immune ${m.sec}s`), "warn"); }
-  else if (m.kind === "steal"){ const n = Math.min(tokens, m.n); if (n > 0){ addTokens(-n); const q = gpos($("tokens")); FX.label(q.x, q.y - 50, `-${n}`, "warn"); FX.bullet(q, () => epos(b), "#f6d27c", 420, null, true); }
+  else if (m.kind === "steal"){ const n = Math.min(tokens, m.n); if (n > 0){ addTokens(-n); const q = gpos($("tokens")); FX.label(q.x, q.y - 50, `-${n}`, "warn"); }
     FX.label(p.x, labelY, L(`토큰 -${n}`, `-${n} tokens`), "warn"); }
 }
 // 악마 모드: 보스가 쓰러지면 체력 pct 짜리 반쪽 둘로 갈라진다. 둘 다 잡아야 끝 (보스 시간은 그대로 흐름)
@@ -2374,6 +2396,7 @@ function tick(t){
       else if (en.trait === "thief"){ if (en.s - en.s0 >= LEN * (en.lap + 1)){ en.lap++; thiefLap(en, epos(en)); } }
       else if (en.trait === "lucky" && en.s - en.s0 >= LEN * en.spc.laps){ flee(en, epos(en)); continue; } }
     const dx = q.x - (en.x ?? q.x); en.x = q.x; en.targetY = q.y - 22 * en.scale; en.targetS = en.s;
+    if (!en.boss) Mob.walk(en,en.s,dense);
     if (!en.boss && Math.abs(dx) > .01 && en.right !== (dx > 0)){ en.right = dx > 0; en.el.firstChild.style.scale = en.right ? "-1 1" : "1 1"; }   // 일반 적만 방향을 바꾼다. 보스는 정면 그림과 명판을 유지한다.
     if (en._st !== (en.stun > 0)){ en._st = en.stun > 0; en.el.classList.toggle("stun", en._st); }
     if (en._fr !== (en.frozen > 0)){ en._fr = en.frozen > 0; en.el.classList.toggle("frozen", en._fr); }
@@ -2419,6 +2442,7 @@ function tick(t){
     if (el._ur !== rdy){ el._ur = rdy; el.classList.toggle("ultr", rdy); drawUlt();
       if (rdy){ SFX.rare_shine(4); const q = gpos(el); FX.sparkle(q.x, q.y - 40, 6); if (!run.ultHint){ run.ultHint = 1; FX.label(Math.max(220,Math.min(500,q.x)), Math.max(245,q.y - 120), L("빛나는 영웅을 탭! 궁극기", "Tap the glowing hero: ultimate"), "legendary"); } } }
   });
+  CastStage.paint(dt);
   let n = 0; for (const en of enemies) if (!en.dead && !en.boss) n++;
   // 숫자: 이번 파도에 남은 적 (판 위 + 아직 안 나온 것). 막대: 판 위 적이 60마리(패배)까지 얼마나 찼나
   if (!boss && n !== EB.n){ EB.n = n; EB.c.innerHTML = `${n}<small>/60</small>`; EB.i.style.width = EB.u.style.width = Math.min(100, n / 60 * 100) + "%"; EB.i.className = n >= 45 ? "hi" : n >= 30 ? "mid" : ""; }
@@ -2609,7 +2633,8 @@ function drawTok(now = false){ cancelAnimationFrame(tokAnim); const from = tokSh
   if (now || from === to || !FX.juice){ tokShown = to; el.textContent = to; costLabel(); return; }
   (function f(t){ const k = Math.min(1, (t - t0) / 350); tokShown = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))); el.textContent = tokShown; if (k < 1) tokAnim = requestAnimationFrame(f); else costLabel(); })(t0); }
 // 토큰을 얻으면 (from 에서) 동전이 빙글 돌며 포물선으로 토큰 알약에 날아든다. 닿을 때마다 알약이 통 튀고 딸랑
-function addTokens(n, from){
+// 사망 애니메이션이 먼저 보이게 보상 동전은 출발한 뒤 밝아진다. 토큰 지급 시점과 비행 시간은 그대로다.
+function addTokens(n, from, knockout=false){
   tokens += n; if ($("upPanel").classList.contains("on")) Stage.wallet(); if (LV){ if ($("upPanel").classList.contains("on")) DATA.upgrades.upgrades.forEach(u => $("up_" + u.id)?.querySelector(".buy").classList.toggle("no", LV[u.id] >= u.max || tokens < upCost(u.id))); $("upBtn").classList.toggle("can", canUp()); }   // 단추를 새로 그리지 않는다 (누르는 중에 바뀌면 탭이 사라진다)
   if (!(n > 0 && from && FX.juice)){ drawTok(); if (n > 0 && from) bump($("tokens")); return; }
   const to = gpos($("tokens").querySelector(".c")), m = Math.min(n, dense ? 1 : compact ? 3 : 6);
@@ -2617,7 +2642,7 @@ function addTokens(n, from){
     const c = document.createElementNS("http://www.w3.org/2000/svg", "svg"); c.setAttribute("class", "tkf"); c.innerHTML = `<use href="#tk"/>`; game.appendChild(c);
     const sx = from.x + (Math.random() * 40 - 20), sy = from.y + (Math.random() * 20 - 10), hx = (sx + to.x) / 2 + (Math.random() * 80 - 40), hy = Math.min(sy, to.y) - 90 - Math.random() * 60, fr = [];
     for (let j = 0; j <= 10; j++){ const t = j / 10, x = (1 - t) * (1 - t) * sx + 2 * (1 - t) * t * hx + t * t * to.x, y = (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * hy + t * t * to.y;
-      fr.push({transform: `translate(${x}px,${y}px) scaleX(${Math.cos(t * 9 + k).toFixed(2)}) scale(${(1.1 - t * .35).toFixed(2)})`}); }
+      fr.push({opacity:knockout?Math.min(1,Math.max(0,(t-.1)*5)):1, transform: `translate(${x}px,${y}px) scaleX(${Math.cos(t * 9 + k).toFixed(2)}) scale(${(1.1 - t * .35).toFixed(2)})`}); }
     c.animate(fr, {duration: 560 + k * 40, delay: k * 55, easing: "cubic-bezier(.45,0,.75,1)", fill: "both"}).onfinish = () => { c.remove(); SFX.coin_get(); bump($("tokens")); if (k === m - 1) drawTok(); };
   }
 }
@@ -2753,7 +2778,8 @@ function win(){ SFX.win(); UI.hap("success"); music("win"); pay(true); endScreen
   for (let i = 0; i < 36; i++){ const d = document.createElement("div"); d.className = "drop"; d.style.left = Math.random() * 720 + "px"; d.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; d.style.animationDelay = Math.random() * 1.8 + "s"; rain.appendChild(d); } }
 function reset(tutorial = false){
   delete $("charmCards").dataset.lock; $("charm").classList.remove("on");
-  stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target"));
+  CastStage.reset();
+  stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig,.mb-out,.enemy.boss").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target"));
   enemies.forEach(e => { e.dead = true; e.el.remove(); }); enemies.length = 0; focusE = null; spQ = []; bossT = 0; slots.fill(null); slotEls.forEach((el, i) => { drawSlot(i); el.classList.remove("target", "stunned"); el._st = false; }); puddles = []; document.querySelectorAll(".pud").forEach(e => e.remove()); walls = []; flood = 0; boss = null; finale = false; $("jp").classList.remove("on"); closePop();   // dead: 이전 판에서 날아가던 공격·타이머가 새 판에 토큰·부적·보스 격파를 주지 않게
   eggs.forEach(e => e.el.remove()); eggs = []; paw = 0; pawOn = false; drawPaw(); peels.forEach(q => endFx(q.e)); peels = []; zones = []; wishUntil = 0; ghostN = 0; FX.fade?.();
   ebarMode(null);
