@@ -40,6 +40,7 @@
 <script src="mobfoley.js"></script><script src="bossfoley.js"></script><script src="bossprops.js"></script><script src="bossmotion.js"></script>
 <script src="bosscast.js"></script>
 <script src="caststage.js"></script>
+<script src="duel.js"></script>
 <script src="preload.js"></script>
 <script>
 if(!new URLSearchParams(location.search).has("learn")) ["sfx","cues","bosscore"].forEach(PRE.audioPack);
@@ -965,6 +966,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 <link href="combos.css" rel="stylesheet">
 <link href="tactics.css" rel="stylesheet">
 <link href="plans.css" rel="stylesheet">
+<link href="duel.css" rel="stylesheet">
 <link href="merge.css" rel="stylesheet">
 <link href="gallery.css" rel="stylesheet">
 <link href="victory.css" rel="stylesheet">
@@ -1796,8 +1798,11 @@ function setFocus(en){ if (focusE){ focusE._fc?.remove(); focusE._fc = null; } f
   en._fc = document.createElement("span"); en._fc.className = "fc"; en.el.appendChild(en._fc); SFX.ui_press(); buzz(10); }
 addEventListener("pointerdown", e => { if (!running || e.target.closest(".slot,#cab,#pull,#top,#pop,#amBtn,#debug,#upPanel,.modal,#info,#act")) return;
   const g = game.getBoundingClientRect(), k = g.width / 720, x = (e.clientX - g.left) / k, y = (e.clientY - g.top) / k; let best = null, bd = 80;
-  enemies.forEach(en => { if (en.dead) return; const q = epos(en), d = Math.hypot(q.x - x, (en.aimY ?? q.y - 10 * en.scale) - y); if (d < bd){ bd = d; best = en; } });
-  if (best) setFocus(best === focusE ? null : best); });
+  enemies.forEach(en => { if (en.dead) return; const q = epos(en), d = Math.hypot(q.x - x, (en.aimY ?? q.y - 10 * en.scale) - y); const score=en.boss && en.tele && !en.dlTapped && d<65?d-65:d;
+    if(score<bd){bd=score;best=en;}
+  });
+  if(best?.boss && Duel.tap(best))return;
+  if (best){ setFocus(best === focusE ? null : best); if(boss)drawBossClock(); } });
 function healPulse(en, p){ let n = 0; near(p.x, p.y, en.spc.radius).forEach(e => { if (e === en || e.boss || e.hp >= e.max) return; e.hp = Math.min(e.max, e.hp + e.max * en.spc.pct); hpBar(e); n++; });
   if (n){ FX.ring(p.x, p.y, en.spc.radius, "#7ab55c"); FX.num(p.x, p.y - 44 * en.scale, "+", "heal"); } }
 function thiefLap(en, p){ const n = Math.min(tokens, en.spc.steal); if (n > 0){ addTokens(-n); en.loot = (en.loot || 0) + n; const q = gpos($("tokens")); FX.label(q.x, q.y - 50, `-${n}`, "warn"); }
@@ -1823,10 +1828,11 @@ function makeEnemy(type, opts = {}){
   else { en.mobId=el.firstChild.dataset.mob; en.cel=el.firstChild.firstChild; Mob.walk(en,en.s,dense); }
   enemies.push(en); return en;
 }
-// 위쪽 길에서는 머리가 정보 띠에 가리지 않게 그림만 줄이고, 조준은 보이는 위치를 따른다.
+// 위쪽 정보 띠와 아래쪽 영웅 칸을 피해 표적의 중심이 길 위에 오도록 한다.
 function positionBoss(en, q){
-  const rim = Math.max(0, 1 - (q.y - P.y0) / 132);
-  const size = 1 - .28 * rim, y = q.y + 24 * rim;
+  const top=Math.max(0,1-(q.y-P.y0)/132), bottom=Math.max(0,1-(P.y1-q.y)/116);
+  const rim=Math.max(top,.74*bottom);
+  const size=1-.28*rim, y=q.y+27*top+24*bottom;
   if (en.rim !== rim){ en.el.classList.toggle("lr-rim", rim > .28); en.el.style.scale = String(size); en.rim = rim; }
   en.el.style.translate = q.x + "px " + y + "px";
   en.aimY = y + (10 - 32 * size) * en.scale;
@@ -1902,6 +1908,7 @@ function updateBossTime(){
   EB.c.classList.toggle("lr-last", sec <= 10);
 }
 function ebarMode(b){
+  Duel.reset(b);
   if(!b) Venue.clearPhase();
   $("top").querySelector(".pill").classList.toggle("lr-boss-wave", !!b);
   $("top").querySelector(".k").textContent = b ? L("보스", "BOSS") : L("파도", "WAVE");
@@ -1917,7 +1924,11 @@ let killHooks = [];
 // 영웅별 피해 기록 (결과 화면 MVP). RB(s) 가 피해를 셈할 때 그 영웅을 SRC 에 적어 두고, damage() 가 바로 이어서 읽는다. 지속 피해(웅덩이·무대·홍수·화상)는 만든 영웅을 src 로 들고 다닌다
 let SRC = "";
 const credit = (src, a, en) => Tactics.credit(src, Math.min(a, Math.max(0,en.hp)), en);
-const dot = (en, a, src) => { a*=Venue.bonus(en); credit(src, a, en); en.hp -= a; };
+const dot = (en, a, src) => {
+  a*=Venue.bonus(en);
+  if(en.boss){a*=Duel.multiplier(en); Duel.hit(en,a);}
+  credit(src, a, en); en.hp-=a;
+};
 function bossSound(en,kind){
   if(!AC || !master.gain.value || FX.lite)return;
   const death=kind==="death";
@@ -1937,6 +1948,7 @@ function damage(en, dmg, kind = "", src = SRC){
   if (en.inv > 0 && dmg > 0){ const t = performance.now(); if (!(t - en._blk < 350)){ en._blk = t; const p = epos(en); FX.num(p.x, en.boss && p.y < 220 ? en.aimY + 104 : p.y - 30 * en.scale, L("막기", "BLOCK"), "blk"); } return; }   // 보스 기술: 무적
   const impact=dmg>0;
   if (en.shield > 0 && dmg > 0){ const a = Math.min(en.shield, dmg); en.shield -= a; dmg -= a; Tactics.credit(src,a,en); const p = epos(en); if (a > 0) FX.ring(p.x, p.y, 28, en.vault?"#ffcf4d":"#7ec8ff"); Venue.crack(en,p); }
+  if(en.boss){dmg*=Duel.multiplier(en);Duel.hit(en,dmg);}
   credit(src, dmg, en); en.hp -= dmg; hpBar(en);
   if (impact && en.hp>0){
     const strong=kind==="huge" || kind==="crit";
@@ -2375,7 +2387,7 @@ function drawUlt(){ const b = $("ultBtn"), i = slotEls.findIndex((el, j) => slot
   b.classList.toggle("on", on); }
 function fireUlt(i, k){ const s = slots[i], U = ULT[s.id]; s.units[k].sk = U.cd; run.ults = (run.ults || 0) + 1; cast(i, k, NM(byId[s.id].legendary), "legendary"); U.run(i, k, s); Evolution.ult(i,k,s); }
 function tapUlt(i){ const s = slots[i]; if (!s || s.r < 4 || !ULT[s.id] || !running || s.stunUntil > GT || !live().length) return false;
-  let n = 0; s.units.forEach((u, k) => { if (!u.hidden && u.sk <= 0){ fireUlt(i, k); n++; } }); if (n){ closePop(); buzz([20, 30, 60]); UI.hap("heavy"); } return n > 0; }
+  let n = 0; s.units.forEach((u, k) => { if (!u.hidden && u.sk <= 0){ if(!n && boss)Duel.interrupt(); fireUlt(i, k); n++; } }); if (n){ closePop(); buzz([20, 30, 60]); UI.hap("heavy"); } return n > 0; }
 const ULT = {
   crown: {cd: 20, run(i, k, s){ FX.flash(360, 404); FX.ring(360, 404, 480, "#f6d27c"); FX.shake(game, 12, 400); hitstop(140); live().forEach(e => { e.stun = Math.max(e.stun, e.boss ? .5 : 1); damage(e, RB(s) * 6, "huge"); }); crownBest(i); }},
   // 별 마법사: 시간 정지. 모든 적이 3초 멈추고 (보스 1.2초) 그동안 받는 피해 +50%
@@ -2489,18 +2501,24 @@ function armBoss(en, b, art, tint){ en.bid = b.id; BossMotion.prepare(en); en.me
 // 2단계: 체력이 절반 아래로 내려가면 분노. 기술이 빨라지고 걸음도 빨라지지만 받는 피해가 20% 는다 (damage)
 function enrage(b){ b.rage = true; if (b.mech) b.mech = {...b.mech, every: b.mech.every * .65}; b.sp *= 1.25; const p = epos(b);
   const a = document.createElement("span"); a.className = "rg"; b.el.appendChild(a);
-  banner(L("보스 분노!", "BOSS ENRAGED!"), L("기술이 빨라져요 · 대신 피해를 20% 더 받아요", "Faster skills · but takes 20% more damage")); FX.shake(game, 10, 320); FX.ring(p.x, p.y, 170, "#e0574a"); SFX.boss(); UI.hap("heavy"); }
+  if(!Duel.finale())Duel.cue(L("보스 분노!", "BOSS ENRAGED!"),L("더 빠른 기술 · 받는 피해 +20%","Faster skills · Takes 20% more damage")); FX.shake(game, 10, 320); FX.ring(p.x, p.y, 170, "#e0574a"); SFX.boss(); UI.hap("heavy"); }
 function bossMechs(dt, T, bosses = live().filter(e => e.boss)){
-  bosses.forEach(b => { if (!b.rage && b.hp > 0 && b.hp <= b.max * .5) enrage(b); if (!b.mech) return; const m = b.mech, sec = Math.ceil(b.mT); b.mT -= dt;
-    if (!b.tele && b.mT <= (m.warn || 1.2) * SPEED){ b.tele = true; telegraph(b); }
-    if (b.mT <= 0){ b.mT = m.every; b.tele = false; b.el.classList.remove("tele"); fireMech(b, T); }
-    if (sec !== Math.ceil(b.mT)) drawBossClock(); });
+  Duel.tick(dt,bosses);
+  if(Duel.open())return;
+  bosses.forEach(b => { if (!b.rage && b.hp > 0 && b.hp <= b.max * .5) enrage(b); if (!b.mech || Duel.open()) return;
+    const m = b.mech, sec = Math.ceil(b.mT/SPEED); b.mT -= dt;
+    if (!b.tele && b.mT <= Duel.windowFor(m)){ b.tele = true; telegraph(b); }
+    if (b.mT <= 0){
+      b.mT = m.every*(Duel.finale() ? .82 : 1);
+      b.tele=false; Duel.unmark(b); b.el.classList.remove("tele"); fireMech(b,T);
+    }
+    if (sec !== Math.ceil(b.mT/SPEED)) drawBossClock(); });
 }
 // 경고: 보스 머리 위 ! 표지 + 무엇을 할지 글자. 카드(freeze)는 묶일 자리를 미리 빨갛게
 function telegraph(b){ const m = b.mech;
-  b.el.classList.add("tele"); SFX.alert(); UI.hap("light"); drawInfo();
-  if (m.kind === "freeze"){ const full = slots.map((s, i) => s ? i : -1).filter(i => i >= 0); b.frz = full.length ? full[Math.random() * full.length | 0] : -1; if (b.frz >= 0) slotEls[b.frz].classList.add("target"); }
-  CastStage.cue(b,true);
+  b.el.classList.add("tele"); Duel.mark(b); SFX.alert(); UI.hap("light");
+  if (m.kind === "freeze"){ const full = slots.map((s, i) => s ? i : -1).filter(i => i >= 0); b.frz = full.length ? full[Math.random() * full.length | 0] : -1; b.frzUnit=slots[b.frz]; if (b.frz >= 0) slotEls[b.frz].classList.add("target"); }
+  CastStage.cue(b,true); drawInfo();
 }
 function clearTarget(b){
   if (b.frz >= 0 && !enemies.some(e => e !== b && !e.dead && e.tele && e.frz === b.frz)) slotEls[b.frz].classList.remove("target");
@@ -2518,7 +2536,10 @@ function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#
     if (!voiced) SFX.boom(); FX.label(p.x, labelY, L(`졸개 +${m.n}`, `+${m.n} goons`), "warn"); }
   else if (m.kind === "freeze"){ clearTarget(b);
     const i = b.frz;
-    if (i == null || i < 0 || !slots[i]){ FX.label(360, 395, L("카드 회피!", "DODGED!"), "info"); return; }
+    if (i == null || i < 0 || !slots[i] || (b.frzUnit && slots[i]!==b.frzUnit)){
+      if(b.frzUnit && slots.includes(b.frzUnit))Duel.dodge();
+      FX.label(360,395,L("카드 회피!","DODGED!"),"info"); return;
+    }
     const q = gpos(slotEls[i]);
     slotEls[i].classList.add("stunned"); slots[i].stunUntil = T + m.sec; FX.label(q.x, q.y - 80, L(`카드에 묶임! ${m.sec}초`, `Carded! Frozen ${m.sec}s`), "info"); }
   else if (m.kind === "haste"){ near(p.x, p.y, m.radius).forEach(e => { if (e.boss) return; e.haste = m.sec; e.hasteMul = m.mult; e.el.classList.add("haste"); CastStage.target(b,e); });
@@ -2529,7 +2550,7 @@ function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#
     FX.label(p.x, labelY, L(`토큰 -${n}`, `-${n} tokens`), "warn"); }
 }
 // 악마 모드: 보스가 쓰러지면 체력 pct 짜리 반쪽 둘로 갈라진다. 둘 다 잡아야 끝 (보스 시간은 그대로 흐름)
-function splitBoss(en, p){ const pct = TWIST?.pct || .35; FX.ring(p.x,p.y,104,BOSS_COLOR[en.bid]); FX.shake(game, 10, 300); UI.hap("heavy"); banner(L("분열!", "SPLIT!"), L("보스가 둘로 갈라졌어요", "The boss split in two"));
+function splitBoss(en, p){ const pct = TWIST?.pct || .35; FX.ring(p.x,p.y,104,BOSS_COLOR[en.bid]); FX.shake(game, 10, 300); UI.hap("heavy"); Duel.cue(L("분열!", "SPLIT!"), L("약점 게이지는 공유해요","Both halves share one break meter"));
   const halves = [-40, 40].map(o => { const h = makeEnemy("chip_red", {boss: true, hp: Math.round(en.max * pct), scale: 1.55, speed: .55, reward: 30, art: en.art, tint: en.tint, s: Math.max(0, en.s + o)});
     h.half = true; h.art = en.art; h.tint = en.tint; h.bid = en.bid; BossMotion.prepare(h); h.mech = en.mech; h.mT = (en.mech?.every || 6) * .8; h.split = true; h.rage = !!en.rage; if (h.rage){ const a = document.createElement("span"); a.className = "rg"; h.el.appendChild(a); } return h; });
   boss = halves[0]; }
@@ -2584,7 +2605,7 @@ function tick(t){
     if (en.slowT > 0){ en.slowT -= dt; f *= en.slowF; if (en.slowT <= 0) en.el.classList.remove("slowed"); }
     if (en.hp <= 0){ hpBar(en); kill(en); continue; }
     if (en.trait === "bounce") f *= .55 + .9 * Math.abs(Math.sin(T * 3 + en.ph));
-    if (en.stun > 0 || en.frozen > 0) f = 0;
+    if (en.stun > 0 || en.frozen > 0 || (en.boss && Duel.open())) f = 0;
     if (walls.some(x => Math.abs(Venue.delta(x.s,Venue.at(en))) < 20) && !en.boss) f = 0;
     if (en.dragT > 0){ en.dragT -= dt; en.s += (en.dragTo - en.s) * Math.min(1, dt * 12); }   // 종에 끌려가는 중
     en.s += en.sp * (has("deal")?1.2:1) * f * dt; const q = pathPt(Venue.at(en)); if (en.boss) positionBoss(en, q); else en.el.style.translate = q.x + "px " + q.y + "px";   // left/top 을 바꾸면 매 프레임 화면 배치를 다시 계산해서, 적이 많으면 버벅였다
@@ -2906,10 +2927,7 @@ function drawBossClock(){
   const b = live().filter(e => e.boss && e.mech).reduce((a, x) => !a || x.mT < a.mT ? x : a, null);
   if (!b?.tele && Venue.phaseHint()) return;
   if (!b) return;
-  const k = b.mech.kind, text = b.tele && k==="freeze" ? ["빨간 칸을 비워요!", "Clear the red tile!"] : CAST_NAME[k];
-  const label = b.tele ? L("기술 임박", "INCOMING") : focusE?.boss ? L("집중 공격", "FOCUSED") : L("보스 탭 · 집중 공격", "Tap boss to focus");
-  const sec = Math.max(0, Math.ceil(b.mT));
-  const el = $("info"), html = `<span class="lr-alert lr-cast${b.tele ? " urgent" : ""}"><b>${label}</b>${L(...text)}<i>${sec}${L("초", "s")}</i></span>`;
+  const el=$("info"), html=Duel.row(b);
   if (el.innerHTML !== html) el.innerHTML = html;
 }
 function drawInfo(){
@@ -2996,7 +3014,7 @@ function reset(tutorial = false, saved=null){
   $("cab").querySelectorAll(".sp-call").forEach(node=>node.remove());
   CastStage.reset();
   stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig,.mb-out,.enemy.boss").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target"));
-  enemies.forEach(e => { e.dead = true; e.el.remove(); }); enemies.length = 0; focusE = null; spQ = []; bossT = 0; slots.fill(null); slotEls.forEach((el, i) => { drawSlot(i); el.classList.remove("target", "stunned"); el._st = false; }); puddles = []; document.querySelectorAll(".pud").forEach(e => e.remove()); walls = []; flood = 0; boss = null; finale = false; $("jp").classList.remove("on"); closePop();   // dead: 이전 판에서 날아가던 공격·타이머가 새 판에 토큰·부적·보스 격파를 주지 않게
+  enemies.forEach(e => { e.dead = true; e.el.remove(); }); enemies.length = 0; focusE = null; spQ = []; boss = null; bossT = 0; slots.fill(null); slotEls.forEach((el, i) => { drawSlot(i); el.classList.remove("target", "stunned"); el._st = false; }); puddles = []; document.querySelectorAll(".pud").forEach(e => e.remove()); walls = []; flood = 0; boss = null; finale = false; $("jp").classList.remove("on"); closePop();   // dead: 이전 판에서 날아가던 공격·타이머가 새 판에 토큰·부적·보스 격파를 주지 않게
   eggs.forEach(e => e.el.remove()); eggs = []; paw = 0; pawOn = false; drawPaw(); peels.forEach(q => endFx(q.e)); peels = []; zones = []; wishUntil = 0; ghostN = 0; FX.fade?.();
   ebarMode(null);
   $("st-stage")?.remove();

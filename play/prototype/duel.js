@@ -1,0 +1,168 @@
+// One break meter per boss wave, including both halves of a split boss.
+const Duel=(()=>{
+  let state=null;
+  const open=()=>!!state && state.left>0;
+  const finale=()=>!!state?.last;
+  const guard=()=>state?Math.floor(state.meter):0;
+  const windowFor=m=>Math.max(m.warn||0,DEVIL?1.6:SPEED>1?1.75:2.15)*SPEED;
+  const active=()=>enemies.filter(e=>e.boss && !e.dead);
+  const ready=()=>slots.some(s=>s?.r===4 && !(s.stunUntil>GT) && s.units.some(u=>!u.hidden && u.sk<=0));
+  const colors={b07:"#ffc563",dealer:"#eea4fc",wheel:"#70e7ff",twins:"#ff8c99",vault:"#a4e4ff",house:"#ffe47c"};
+  function reset(b){
+    state=b ? {meter:0,left:0,last:false,beat:-1}:null;
+    $("ebar").classList.remove("dl-final","dl-broken");
+    $("arena").classList.remove("dl-final");
+    $("dl-cue")?.remove();
+  }
+  function cue(title,desc){
+    if(FX.lite)return;
+    $("dl-cue")?.remove();
+    const el=document.createElement("div");
+    el.id="dl-cue";el.className="b-ko";
+    el.innerHTML=`<b>${title}</b><span>${desc}</span>`;
+    $("cab").appendChild(el);
+    setTimeout(()=>el.remove(),1650);
+  }
+  function mark(b){
+    b.dlTapped=false;
+    b.el.classList.add("dl-mark");
+  }
+  function unmark(b){
+    b.el.classList.remove("dl-mark");
+  }
+  function cancel(b){
+    CastStage.forget(b); clearTarget(b);unmark(b);
+    b.tele=false;b.frz=-1;b.frzUnit=null;
+    b.el.classList.remove("tele");
+    if(b.mech)b.mT=b.mech.every;
+  }
+  function shatter(){
+    state.meter=0;state.left=DEVIL?2.2:2.8;
+    run.breaks=(run.breaks||0)+1;
+    Venue.withdraw();
+    $("ebar").classList.add("dl-broken");
+    let first=true;
+    for(const b of active()){
+      cancel(b);b.inv=0;
+      b.el.classList.remove("inv");b.el.classList.add("dl-dazed");
+      const p=epos(b), y=p.aimY??p.y;
+      if(!FX.reduced){
+        FX.ring(p.x,y,100,colors[b.bid]);FX.burst(p.x,y,"#ffe3a1",dense?5:12);
+      }
+      if(first){
+        FX.label(lx(p.x),Math.max(208,y-42),L("약점 파괴!","BREAK!"),"legendary");
+        first=false;
+      }
+    }
+    if(!FX.reduced)hitstop(55);
+    UI.hap("heavy");tone(130,.19,"triangle",.21,.43);arp(392,[0,7,12,16],.053,"triangle",.12,.19);
+    drawBossClock();
+  }
+  function gain(amount){
+    if(!state || open() || !boss || run.paid || !(amount>0))return;
+    state.meter+=amount;
+    if(state.meter>=100)shatter();
+  }
+  function hit(e,amount){
+    if(!state || e!==focusE || !(amount>0) || amount>=e.hp || open())return;
+    gain(175*amount/(e.max*(e.half?2:1)));
+  }
+  function dodge(n=1){
+    if(!state || !n || open())return;
+    run.dodges=(run.dodges||0)+n;
+    gain(35*n);
+    if(!open()){arp(660,[0,5],.05,"triangle",.08,.11);drawBossClock();}
+  }
+  function tap(b){
+    if(!state || !b.tele || b.dlTapped || open())return false;
+    b.dlTapped=true;unmark(b);
+    if(focusE!==b)setFocus(b);
+    const p=epos(b);
+    gain(45);
+    if(!open()){
+      FX.ring(p.x,p.aimY??p.y,56,"#fff4a7");
+      FX.label(lx(p.x),Math.max(210,p.y-50),L("약점 +45","Break +45"),"info");
+      UI.hap("medium");tone(780,.12,"triangle",.09,1.45);drawBossClock();
+    }
+    return true;
+  }
+  function interrupt(){
+    if(!state || open())return;
+    const casting=active().filter(b=>b.tele);
+    if(!casting.length)return;
+    casting.forEach(cancel);
+    run.counters=(run.counters||0)+1;
+    gain(65);
+    if(!open()){
+      FX.label(360,270,L("기술 차단!  +65","Cancelled!  +65"),"legendary");
+      tone(840,.17,"triangle",.11,.58);drawBossClock();
+    }
+  }
+  function multiplier(e){
+    if(!state || !e.boss)return 1;
+    if(open())return 1.5;
+    return DEVIL && state.last && focusE!==e ? .65 : 1;
+  }
+  // Bass drum and brushed offbeats follow the boss score (lr_house, 172 BPM).
+  function drum(){
+    if(!musicOn || NOMUSIC || !AC || document.hidden || duck || stingTimer || track!=="boss" || cur().paused)return;
+    const pulse=Math.floor(cur().currentTime*172/60*2);
+    if(state.beat===pulse)return;
+    state.beat=pulse;
+    switch(pulse%8){
+      case 0:case 5:tone(118,.14,"sine",.115,.39);break;
+      case 2:case 6:noise(.047,.037,4200);tone(232,.08,"triangle",.04,.68);break;
+      case 7:noise(.035,.021,6800);break;
+    }
+  }
+  function tick(dt,foes){
+    if(!state || !foes.length)return;
+    const b=foes[0];
+    if(!state.last && (!b.split || b.half) && foes.reduce((s,e)=>s+e.hp,0)<=b.max*(b.half ? .4 : .2)){
+      state.last=true;
+      cue(L("최후의 20%","LAST 20%"),DEVIL?L("보스를 탭해 방어 약화","Tap the boss to pierce armor"):run.training?L("보스를 탭해 집중 공격","Tap the boss to focus fire"):L("추가 위험 칸 · 영웅을 옮기세요","More red tiles · Move your heroes"));
+      $("arena").classList.add("dl-final");$("ebar").classList.add("dl-final");
+      for(const e of foes){
+        if(e.mech && !e.tele)e.mT=Math.min(e.mT,windowFor(e.mech)+SPEED*.8);
+      }
+      UI.hap("warning");
+      if(!FX.reduced)FX.ring(b.x??epos(b).x,b.aimY??epos(b).y,117,colors[b.bid]);
+      if(musicOn && !NOMUSIC)arp(196,[0,3,7,12],.087,"triangle",.08,.17);
+      drawBossClock();
+    }
+    if(state.last)drum();
+    if(open()){
+      state.left=Math.max(0,state.left-dt);
+      if(!open()){
+        $("ebar").classList.remove("dl-broken");
+        foes.forEach(e=>e.el.classList.remove("dl-dazed"));
+        drawBossClock();
+      }
+    }
+  }
+  function meter(){
+    return `<b class="dl-meter" style="--dl-p:${guard()}%"><span>${L("약점","BREAK")} ${guard()}</span></b>`;
+  }
+  function row(b){
+    if(!state)return "";
+    if(open()){
+      return `<span class="lr-alert lr-cast dl-open"><b>${L("약점 파괴","BREAK!")}</b>${L("그로기 · 피해 ×1.5","Stunned · ×1.5 damage")}<i>${state.left.toFixed(1)}${L("초","s")}</i></span>`;
+    }
+    let label;
+    const ice=b.tele && b.mech.kind==="freeze" && b.frz>=0;
+    if(b.tele){
+      if(ice)label=L("빨간 칸에서 이동","Move off red");
+      else if(!b.dlTapped)label=L("표적 탭 +45","Tap target +45");
+      else label=L(...CAST_NAME[b.mech.kind]);
+      if(ready())label+=L(" · 궁극기로 차단"," · Ult to cancel");
+    }else if(state.last && DEVIL && focusE!==b){
+      label=L("보스를 탭해 방어 약화","Tap boss to pierce armor");
+    }else{
+      const first=focusE?.boss?L("집중 공격","Focused"):L("보스 탭","Tap boss");
+      label=first+" · "+L(...CAST_NAME[b.mech.kind]);
+    }
+    const seconds=Math.max(0,Math.ceil(b.mT/SPEED));
+    return `<span class="lr-alert lr-cast dl-read${b.tele?" urgent":""}">${meter()}<span>${label}</span><i>${seconds}${L("초","s")}</i></span>`;
+  }
+  return {reset,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
+})();

@@ -20,8 +20,8 @@
 #field .slot.lv-partner:not(.target,.vn-card,.drop)::before{pointer-events:none;border:5px double #ffda72;background:#f6d27c33;box-shadow:0 0 0 3px #50311f,inset 0 0 0 3px #63400e}
 #field .slot.target::before{background:repeating-linear-gradient(135deg,#b32114a6 0 10px,#571c2591 10px 20px);border-color:#ffebaf;outline:4px solid #d73316}
 #info .lr-cast.urgent{background:repeating-linear-gradient(135deg,#902416 0 15px,#781910 15px 30px);border-color:#ffca72}
-#info .lr-cast.urgent b{display:flex;align-items:center;gap:8px}
-#info .lr-cast.urgent b::before{content:"!";font:25px/29px "Lilita One",sans-serif;text-align:center;width:29px;border-radius:50%;background:#ffda80;color:#5d1908}
+#info .lr-cast.urgent b:not(.dl-meter){display:flex;align-items:center;gap:8px}
+#info .lr-cast.urgent b:not(.dl-meter)::before{content:"!";font:25px/29px "Lilita One",sans-serif;text-align:center;width:29px;border-radius:50%;background:#ffda80;color:#5d1908}
 @media(prefers-reduced-motion:reduce){
   #pull.lv-ready .lv-hint::before{transition:none}
   #field .slot.target::before,.enemy.boss.tele::before{animation:none}

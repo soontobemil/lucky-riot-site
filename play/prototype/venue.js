@@ -66,7 +66,7 @@ const Venue = (() => {
       case 6: return L("매 파도 대각선 두 칸 교대 · 피해 +10%","Lit corners alternate · +10% DMG");
     }
   }
-  // 최종 보스의 기존 분노 전환 뒤에만 발동한다. 악마 모드의 분열은 같은 시간표를 쓴다.
+  // 분노 이후 위험 칸을 예고한다. 악마 모드의 분열은 같은 시간표를 쓴다.
   let phase=null;
   function unmark(i){
     slotEls[i].classList.remove("vn-card","vn-strike");
@@ -79,10 +79,15 @@ const Venue = (() => {
     $("arena").classList.remove("vn-rage");
     $("ebar").classList.remove("vn-rage");
   }
+  function withdraw(){
+    if(!phase)return;
+    phase.marks.forEach(m=>unmark(m.i));
+    phase.marks.length=0;phase.next=phase.clock+3;
+  }
   function phaseHint(){
     if(!phase?.marks.length) return false;
-    const title=L("2단계","PHASE II"), text=L("빨간 칸의 영웅을 옮기세요","Drag heroes off red tiles");
-    const el=$("info"), html=`<span class="lr-alert lr-cast urgent"><b>${title}</b>${text}<i>${phase.sec}${L("초","s")}</i></span>`;
+    const text=L("빨간 칸에서 이동 +35","Move off red +35");
+    const el=$("info"), html=`<span class="lr-alert lr-cast dl-read urgent">${Duel.meter()}<span>${text}</span><i>${phase.sec}${L("초","s")}</i></span>`;
     if(el.innerHTML!==html) el.innerHTML=html;
     return true;
   }
@@ -103,18 +108,19 @@ const Venue = (() => {
       }
     };
     const pair=MODE.id!=="easy" && FLOOR_N!==1 && cells.length>2;
+    const size=Duel.finale()?Math.min(cells.length-1,DEVIL?3:2):pair?2:1;
     const others=cells.filter(i=>i!==origin).sort((a,b)=>priority(a)-priority(b));
     phase.turn++;
     phase.deadline=phase.clock+(MODE.id==="easy"?4:3);
     phase.sec=0;
-    phase.marks=(pair?[origin,others[0]]:[origin]).map(i=>{
+    phase.marks=[origin,...others].slice(0,Math.max(1,size)).map(i=>{
       slotEls[i].classList.add("vn-card","vn-strike");
       return {i,s:slots[i]};
     });
     SFX.alert(); UI.hap("light");
   }
   function phaseTick(w){
-    if(!boss || w.wave%20 || run.training) return;
+    if(!boss || run.training) return;
     if(!phase){
       if(!boss.rage) return;
       phase={clock:0,last:waveT,next:1.8,marks:[],turn:0};
@@ -124,6 +130,8 @@ const Venue = (() => {
     // 2배속에서도 최소 3초의 실제 이동 시간을 보장한다. 일시 정지 중에는 waveT가 멈춘다.
     phase.clock+=Math.max(0,waveT-phase.last)/SPEED;
     phase.last=waveT;
+    if(Duel.open())return;
+    if(!phase.finale && Duel.finale()){phase.finale=true;phase.next=phase.clock+.12;}
     if(!phase.marks.length && phase.clock>=phase.next && bossT>SPEED*(MODE.id==="easy"?4:3)) markAttack();
     if(!phase.marks.length) return;
     const sec=Math.ceil(phase.deadline-phase.clock);
@@ -132,12 +140,16 @@ const Venue = (() => {
       if(sec>0) phase.marks.forEach(m=>slotEls[m.i].dataset.sec=sec);
       if(sec>0) drawInfo();
     }
+    let dodged=0;
     for(let j=phase.marks.length-1;j>=0;j--){
       const {i,s}=phase.marks[j], moved=slots[i]!==s;
       if(!moved && sec>0) continue;
       unmark(i); phase.marks.splice(j,1);
       const p=gpos(slotEls[i]);
-      if(moved) FX.label(lx(p.x),p.y,L("회피!","DODGED!"),"info");
+      if(moved){
+        if(slots.includes(s))dodged++;
+        FX.label(lx(p.x),p.y,L("회피!","DODGED!"),"info");
+      }
       else {
         const stun=DEVIL?2:1;
         s.stunUntil=Math.max(s.stunUntil||0,GT+stun);
@@ -145,8 +157,9 @@ const Venue = (() => {
         FX.ring(p.x,p.y,55,"#ff705d");
       }
     }
+    if(dodged)Duel.dodge(dodged);
     if(!phase.marks.length){
-      phase.next=phase.clock+(DEVIL?4:6);
+      phase.next=phase.clock+(Duel.finale()?3:DEVIL?4:6);
       drawInfo();
     }
   }
@@ -210,5 +223,5 @@ const Venue = (() => {
     if(FLOOR_N===1 || waveT>4 || (waveI>0 && ![3,4].includes(FLOOR_N))) return false;
     show(FTAG(FLOOR_N),rule(FLOOR_N)); return true;
   }
-  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase};
+  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase,withdraw};
 })();

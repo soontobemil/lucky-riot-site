@@ -35,7 +35,7 @@ window.CastStage=(()=>{
     if(warn)b.el.style.setProperty("--mb-alert",p.x>360?"-12%":"112%");
     if(b.mech.kind==="freeze"){
       if(b.frz>=0) a.targets.push(gpos(slotEls[b.frz]));
-      a.dodged=!slots[b.frz];
+      a.dodged=!slots[b.frz] || !!(b.frzUnit && slots[b.frz]!==b.frzUnit);
     }else if(b.mech.kind==="steal"){
       a.targets.push(gpos($("tokens").querySelector(".c")));
       a.count=Math.min(tokens,b.mech.n);
