@@ -38,7 +38,7 @@ const Duel=(()=>{
   }
   function shatter(){
     state.meter=0;state.left=DEVIL?2.2:2.8;
-    run.breaks=(run.breaks||0)+1;
+    run.breaks=(run.breaks||0)+1;BattleMix.callout("break");
     Venue.withdraw();
     $("ebar").classList.add("dl-broken");
     let first=true;

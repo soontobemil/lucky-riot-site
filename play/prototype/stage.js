@@ -46,7 +46,7 @@ const Stage = (() => {
     if(window.TUT?.hold || !run.hits || awake(s.id)) return;
     run.hits[s.id]=hits(s.id)+1;
     if(!awake(s.id)) return;
-    run.awakened++;
+    run.awakened++;BattleMix.callout("awake");
     if(run.lesson && run.awakened===1) run.firstAwake={id:s.id,until:run.time+4};
     slots.forEach((other,j)=>{if(other?.id===s.id) tile(j);});
     if(s.id==="crown" || s.id==="clover" || s.id==="trumpet") checkAura();
@@ -108,6 +108,7 @@ const Stage = (() => {
   }
   function preview(i,j){
     const s=slots[i]; if (!s) return;
+    BattleMix.plan(true);
     const line=$("st-arc"), cur=coverage(s,j);
     line.setAttribute("d",cur.d);
     const tags=aura(i,j), pct=cur.pct+"%";
@@ -129,6 +130,7 @@ const Stage = (() => {
       (((s.id==="trumpet" || (s.id==="clover" && awake(s.id))) && adjacent(k,j)) || (s.id==="crown"&&Math.floor(k/6)===Math.floor(j/6)))));
   }
   function hide(){
+    BattleMix.plan(false);
     Tactics.clean();
     $("st-arc").removeAttribute("d"); $("st-read").hidden=true;
     slotEls.forEach(e=>e.classList.remove("st-ally"));

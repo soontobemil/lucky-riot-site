@@ -161,7 +161,7 @@
     if(frameTime>600){economize=true;stale++;}
     slowFrames=frameTime=0;
   }
-  function mkLayer(el, z){ let cv, c; try { cv = document.createElement("canvas"); c = cv.getContext("2d"); if (!c) return null; cv.width = cv.height = 1; cv.className = "fx-cv";
+  function mkLayer(el, z){ let cv, c; try { cv = document.createElement("canvas"); c = cv.getContext("2d"); if (!c) return null; cv.width = cv.height = 1; cv.className = z===30 ? "fx-cv mx-field" : "fx-cv";
       cv.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;display:none;z-index:" + z; el.appendChild(cv); } catch (e) { c = null; }
     return c ? {el, cv, c, fx: [], ps: [], nm: [], on: false, w: 0, h: 0, K: 1, top: 0, bot: 0, ver: -1, n: 0, z2: z !== 30} : null; }
   // z 를 주면 창(모달) 위에 띄우는 둘째 장 (동전 분수·별 터짐을 창 위에 뿌릴 때)
@@ -499,14 +499,18 @@
         if (L.nm.length >= limit + (kind === "huge" ? 3 : kind === "crit" ? 2 : 0)) return;
       }
       if (PMAX <= 220 && (kind === "crit" || kind === "huge")){
-        const size = kind === "huge" ? 1.35 : 1;
-        if (L.nm.some(n => n.big >= size && n.t < 300 && Math.abs(n.x - x) < 102 && Math.abs(n.y - y) < 88)) return;
+        const size=kind==="huge"?1.35:1;
+        for(const n of L.nm){
+          if(n.dead || n.t>460 || Math.abs(n.x-x)>126 || Math.abs(n.y-y)>97)continue;
+          if(n.big>size)return;
+          n.dead=1;
+        }
       }
       if (PMAX <= 220 && (!kind || kind === "link")){
-        if (L.nm.some(n => n.t < 180 && Math.abs(n.x - x) < 54 && Math.abs(n.y - y) < 40)) return;
+        if(L.nm.some(n=>!n.dead && (n.big?n.t<580:n.t<210) && Math.abs(n.x-x)<(n.big?115:74) && Math.abs(n.y-y)<(n.big?98:54)))return;
       }
-      const st = NK[kind] || NK[""], i = nNext++ % NMAX; if (nOwn[i]) nOwn[i].dead = 1; numTile(i, String(text) + (kind === "crit" ? "!" : ""), st);
-      L.nm.push(nOwn[i] = {i, x, y: y + st[0] * .6, t: 0, d: PMAX <= 220 && !kind ? Math.min(430, st[4]) : st[4], rise: st[5], big: kind === "crit" ? 1 : kind === "huge" ? 1.35 : 0, dx: rnd(-9, 9), rot: rnd(-.14, .14), sd: rnd(0, 99), dead: 0, nw: 1}); },
+      const st=NK[kind]||NK[""], i=nNext++%NMAX; if (nOwn[i]) nOwn[i].dead = 1; numTile(i, String(text) + (kind === "crit" ? "!" : ""), st);
+      L.nm.push(nOwn[i] = {i, x, y: y + st[0] * .6, t: 0, d: PMAX<=110 ? Math.min(kind?590:350,st[4]) : PMAX<=220 ? Math.min(kind?710:430,st[4]) : st[4], rise: st[5], big: kind === "crit" ? 1 : kind === "huge" ? 1.35 : 0, dx: rnd(-9, 9), rot: rnd(-.14, .14), sd: rnd(0, 99), dead: 0, nw: 1}); },
 
     // ===== 영웅 고유 기술 효과 (battle.html ATK·EPIC·ULT) =====
     // 올리브 꼬치: 이쑤시개가 a → b 로 쭉 뻗고, 꿴 자리(pts)마다 올리브가 톡 끼워진다
@@ -739,6 +743,33 @@
   const BARE = {bullet(from, to, color, ms = 160, onHit){ at(to, ms, onHit); }, meteor(x, y, onHit){ onHit && setTimeout(onHit, 420); }, shoe(from, to, ms = 170, onHit){ at(to, ms, onHit); }, kernel(from, to, wait = 700, onPop){ at(to, 240 + wait, onPop); },
     bubble(pos, ms = 1500, onPop){ at(pos, ms, onPop); }, ingot(x, y, onHit){ at({x, y}, 320, onHit); }, fuse(pos, ms = 2500, onEnd){ at(pos, ms, onEnd); }, ghost(from, to, ms = 520, onHit){ at(to, ms, onHit); }, seven(x, y, onHit){ at({x, y}, 400, onHit); }};
   Object.assign(JUICE, {spikes: 1, notes: 1, disco: 1, roll: 1, link: 1, sweep: 1, dragon: 1, skewer: 1});
-  for (const k in C) FX[k] = (...a) => { if (JUICE[k] && (!FX.juice || reduced.matches)) return; if (FX.lite){ if (BARE[k]) BARE[k](...a); return; } const L = lay(k in ZARG && a[ZARG[k]] || 0); if (L) return C[k](L, ...a); else if (BARE[k]) BARE[k](...a); };
+  // Coalesce decoration only. Every projectile, hit callback and signature still runs.
+  const gaps={beam:70,ring:180,boom:150,hitspark:85,flash:120,shock:95,zap:76};
+  const recent=new Map();
+  function overlaps(kind,a){
+    if(PMAX>220 || !gaps[kind])return false;
+    const end=kind==="beam" || kind==="zap"?a[1]:null;
+    const x=end?end.x:a[0], y=end?end.y:a[1];
+    const cell=kind+":"+Math.floor(x/104)+":"+Math.floor(y/104);
+    const t=performance.now();
+    if(t-recent.get(cell)<gaps[kind]*(PMAX<=110?1:.65))return true;
+    if(recent.size>320)recent.clear();
+    recent.set(cell,t);
+    if(PMAX<=110){
+      if(kind==="beam")a[3]=Math.min(6,(a[3]||10)*.58);
+      if(kind==="boom")a[2]=Math.min(66,(a[2]||60)*.8);
+      if(kind==="ring")a[4]=(a[4]??1)*.64;
+      if(kind==="hitspark")a[2]=Math.min(.84,a[2]??1);
+    }
+    return false;
+  }
+  for(const k in C)FX[k]=(...a)=>{
+    if(JUICE[k] && (!FX.juice || reduced.matches))return;
+    if(FX.lite){if(BARE[k])BARE[k](...a);return;}
+    if(overlaps(k,a))return;
+    const L=lay(k in ZARG && a[ZARG[k]] || 0);
+    if(L)return C[k](L,...a);
+    if(BARE[k])BARE[k](...a);
+  };
   window.FX = FX;
 })();

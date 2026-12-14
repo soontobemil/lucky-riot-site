@@ -41,6 +41,7 @@
 <script src="bosscast.js"></script>
 <script src="caststage.js"></script>
 <script src="duel.js"></script>
+<script src="mix.js"></script>
 <script src="preload.js"></script>
 <script>
 if(!new URLSearchParams(location.search).has("learn")) ["sfx","cues","bosscore"].forEach(PRE.audioPack);
@@ -967,6 +968,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 <link href="tactics.css" rel="stylesheet">
 <link href="plans.css" rel="stylesheet">
 <link href="duel.css" rel="stylesheet">
+<link href="mix.css" rel="stylesheet">
 <link href="merge.css" rel="stylesheet">
 <link href="gallery.css" rel="stylesheet">
 <link href="victory.css" rel="stylesheet">
@@ -1280,13 +1282,17 @@ const SFX = {
 };
 // 녹음 효과음 (Kenney CC0, tools/build_sfx.py → sfx.js). 있으면 그것을, 아직 못 풀었으면 위 합성음을 낸다.
 // 공격·피격 전용 채널. 연주와 기술 경고가 들리는 동안 잠시 낮추고 부드럽게 복귀한다.
-function spotlight(seconds){
-  if (!combat) return;
-  const g = combat.gain, t = AC.currentTime, level = g.value;
-  spotlight.until = Math.max(spotlight.until || 0, t + seconds);
-  g.cancelScheduledValues(t); g.setValueAtTime(level, t);
-  g.linearRampToValueAtTime(.21, t + .025); g.setValueAtTime(.21, spotlight.until);
-  g.linearRampToValueAtTime(.78, spotlight.until + .19);
+function spotlight(seconds,level=.21){
+  if(!combat || !AC || !master.gain.value || FX.lite)return;
+  const g=combat.gain,t=AC.currentTime,active=t<spotlight.until;
+  if(active && t+seconds<=spotlight.until && level>=spotlight.level)return;
+  const target=active?Math.min(level,spotlight.level):level;
+  spotlight.level=target;
+  spotlight.until=Math.max(spotlight.until||0,t+seconds);
+  const start=g.value;
+  g.cancelScheduledValues(t);g.setValueAtTime(start,t);
+  g.linearRampToValueAtTime(target,t+.016);g.setValueAtTime(target,spotlight.until);
+  g.linearRampToValueAtTime(.78,spotlight.until+.17);
 }
 { const P = (k, v, o) => window.SFXP?.play(k, v, o), HEAVY = {seven: 1, bar: 1, dynamite: 1};
   // 영웅마다 공격 소리: [녹음 이름(tools/build_sfx.py), 크기, 빠르기]. 예전엔 근접·궁수·마법사·무거움 네 가지뿐이라 다 비슷하게 들렸다
@@ -1304,7 +1310,7 @@ function spotlight(seconds){
     merge_up: () => cue("merge", .59, .39), duo: () => cue("duo", .46, .28), sell: () => P("stack", .6), swap: () => P("swap", .45),
     atk: id => {
       if (!AC) return false;
-      if (AC.currentTime - lastAttack < .052) return true;   // 서로 다른 영웅이 한 프레임에 쏴도 한 번만 재생
+      if (AC.currentTime-lastAttack < (BattleMix.soften() ? .122 : dense ? .078 : .052)) return true;   // 서로 다른 영웅이 한 프레임에 쏴도 한 번만 재생
       lastAttack = AC.currentTime;
       if(!dense) Timbres.play(AC,combat,id,"attack",compact ? .52 : .9);
       const a = ATK_SND[id]; if (a && bed(a[0], a[1]*(dense ? 1 : .8), {gap: .045, rate: a[2]})) return true; const c = byId[id]?.class, rate = window.VOICE?.rate(id) || 1; return HEAVY[id] ? bed("metal", .3, {gap: .06, rate}) : c === "melee" ? bed("punch", .28, {gap: .04, rate}) : c === "archer" ? bed("slice", .24, {gap: .045, rate}) : bed("zap", .2, {gap: .05, rate}); },   // 영웅마다 빠르기가 달라 소리가 조금씩 다르다
@@ -1909,7 +1915,7 @@ function updateBossTime(){
 }
 function ebarMode(b){
   Duel.reset(b);
-  if(!b) Venue.clearPhase();
+  if(!b){Venue.clearPhase();game.classList.remove("mx-danger");}
   $("top").querySelector(".pill").classList.toggle("lr-boss-wave", !!b);
   $("top").querySelector(".k").textContent = b ? L("보스", "BOSS") : L("파도", "WAVE");
   EB.c.classList.remove("lr-last");
@@ -1932,6 +1938,7 @@ const dot = (en, a, src) => {
 function bossSound(en,kind){
   if(!AC || !master.gain.value || FX.lite)return;
   const death=kind==="death";
+  if(death)spotlight(.62,.12);
   if(!window.BossFoley?.play(AC,death ? master : combat,en.bid,kind)){
     if(death) SFX.boom(); else SFX.hit();
   }
@@ -1960,14 +1967,7 @@ function damage(en, dmg, kind = "", src = SRC){
     }
   }
   if (dmg > 0 && kind !== "link" && en.link && en.linkT > GT && !en.link.dead) damage(en.link, dmg * (Stage.awake("heart") ? .75 : .6), "link", src);   // 큐피드 붉은 실: 이어진 적도 60% 같이 아프다
-  if (showDamage && dmg > 0){
-    if (!kind) en.pendingDamage = (en.pendingDamage || 0) + dmg;
-    if (kind || !en.nextNumber || GT >= en.nextNumber || en.hp <= 0){
-      const p = epos(en), amount = kind ? dmg : en.pendingDamage;
-      if (!kind){ en.pendingDamage = 0; en.nextNumber = GT + (dense ? .55 : compact ? .4 : .25); }
-      FX.num(p.x, en.boss && p.y < 220 ? en.aimY + 104 : Math.max(126, p.y - 30 * en.scale), Math.round(amount), kind);
-    }
-  }
+  if(showDamage)BattleMix.note(en,dmg,kind,src);
   if (en.hp <= 0) kill(en);
 }
 // 체력 막대: 값이 바뀔 때만 다시 칠한다 (매 프레임 적마다 불리므로). u = 노랑 꼬리, i = 체력, b = 방패
@@ -2079,14 +2079,20 @@ FX.pow = () => {};   // 만화 글자(BOP! WHIP! UPPERCUT! …)는 판을 가려
 function slowmo(ms, f){ if (!FX.juice) return; slowUntil = performance.now() + ms; slowF = f; }
 // 판이 통 커졌다 돌아온다 (scale 속성이라 흔들기 translate 와 안 부딪힌다)
 function punch(k = 1.03, ms = 220){ if (FX.juice && FX.camera) $("arena").animate([{scale: "1"}, {scale: String(k), offset: .3}, {scale: "1"}], {duration: ms, easing: "ease-out"}); }
-function hitstop(ms){ if (!FX.juice) return; const t = performance.now(); if (t - stopLast < 250) return; stopLast = t; stopUntil = Math.max(stopUntil, t + ms); }   // 0.25초에 한 번까지
+function hitstop(ms){
+  if(!FX.juice || FX.reduced || !FX.camera || selected>=0 || press0)return;
+  const t=performance.now();
+  if(t-stopLast<(compact?580:310))return;
+  stopLast=t;
+  stopUntil=Math.max(stopUntil,t+Math.min(ms,dense?24:compact?35:55));
+}
 // 캐릭터별 맞는 순간 (data/symbols.json impact). 만화 글자(JAB! ZAP! …)는 치명타일 때만 뜬다. 스킬은 cast() 가 띄운다
 function impact(s, k, p){
   if (!FX.juice) return; const im = byId[s.id].impact;
   if (s.crit){
     FX.hitspark(p.x, p.y, dense ? 1.1 : 1.6 + s.r * .15);
     // 밀집전의 일반 치명타는 맞은 적과 불꽃으로만 강조한다. 궁극기·보스 격파의 정지는 유지한다.
-    if (dense) return;
+    if (dense || selected>=0 || press0 || (compact && !Stage.awake(s.id))) return;
     FX.pow(p.x, p.y - 46, PWD(im.word), im.color, 1 + im.power * .14 + s.r * .1);
     FX.shake(game, 4 + im.power * 2, 180); hitstop(45 + im.power * 10); return;
   }
@@ -2138,13 +2144,13 @@ function cast(i, k, text, kind){
   s.units[k].rig?.play("cast", Math.sqrt(SPEED));
   flourish(s.id,p,kind);
   if (kind === "legendary"){
-    SFX.ult(); FX.signature(s.id, p.x, p.y, text, ART(s.id));
+    BattleMix.callout("ult"); SFX.ult(); FX.signature(s.id, p.x, p.y, text, ART(s.id));
     FX.ring(p.x,p.y,115,im.color);
   } else {
     SFX.skill(s.id);
     const now = performance.now(), x = lx(p.x);
     run.castTags = (run.castTags || []).filter(tag => now - tag.t < 970);
-    if (!run.castTags.some(tag => Math.abs(tag.x - x) < 208 && Math.abs(tag.y - p.y) < 88)){
+    if (!dense && !run.castTags.some(tag => Math.abs(tag.x - x) < 208 && Math.abs(tag.y - p.y) < 88)){
       run.castTags.push({x, y:p.y, t:now});
       FX.label(x,p.y - 50,text,kind);
       if (!compact) FX.pow(p.x,p.y - 118,PWD(im.word),im.color,1.15);
@@ -2217,7 +2223,7 @@ const ATK = {
     [t, ...near(p0.x, p0.y, s.r >= 2 ? 160 : 110).filter(e => e !== t).slice(0, s.r >= 2 ? 2 : 1)].forEach(e => { const p = epos(e); FX.shock(p.x, p.y + 18, 80); damage(e,RBx(s,e.shield>0 && Stage.awake("bar")?2:1)); if (!e.boss) e.s = Math.max(0, e.s - 40); }); impact(s, k, epos(t)); }, SH(s), BS(s)); },
   beam(i, k, s, t, c){ const prism=Stage.awake("diamond") && s.ct>=4;
     (s.r >= 2 ? near(c.x, c.y, 540).slice(0,prism?4:3) : [t, ...near(epos(t).x, epos(t).y, 160).filter(e => e !== t).slice(0, 1)]).forEach((e,j)=>{
-      FX.beam(c,epos(e),j===3?"#f5b8ff":"#9ad7ff",(s.r>=2?7:10)*BS(s));
+      if(!dense || !j || j===3)FX.beam(c,epos(e),j===3?"#f5b8ff":"#9ad7ff",(s.r>=2?7:10)*BS(s));
       damage(e,RBx(s,j===3 ? .5 : 1));
     }); impact(s, k, epos(t)); },
   cannon(i, k, s, t, c){ const u = s.units[k], x7 = s.r >= 2 && u.n % 7 === 0; if (x7) cast(i, k, NM(byId.seven.epic) + " ×7", "epic");
@@ -2526,6 +2532,7 @@ function clearTarget(b){
 function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#f6d27c";
   const labelY = p.y < 230 ? b.aimY + 125 : Math.max(190, p.y - 60 * b.scale);
   CastStage.cue(b,false);
+  BattleMix.callout("boss");
   const voiced = window.BossScore?.play(AC,master,b.bid,true);
   UI.hap("warning");
   if (m.kind === "summon"){
@@ -2661,6 +2668,7 @@ function tick(t){
       if (rdy){ SFX.rare_shine(4); const q = gpos(el); FX.sparkle(q.x, q.y - 40, 6); if (!run.ultHint){ run.ultHint = 1; FX.label(Math.max(220,Math.min(500,q.x)), Math.max(245,q.y - 120), L("빛나는 영웅을 탭! 궁극기", "Tap the glowing hero: ultimate"), "legendary"); } } }
   });
   CastStage.paint(dt);
+  BattleMix.tick(dt);
   const n = updateEnemyBar();
   if (n > run.maxN){ run.maxN = n; if (n > STAR_N && !run.lost2){ run.lost2 = true; if (!SPECIAL) FX.label(360, 150, L("★ 놓침 · 적이 30마리를 넘었어요", "★ lost · over 30 enemies"), "info"); } }
   if (run.time > STAR_T && !run.lost3){ run.lost3 = true; if (!SPECIAL) FX.label(360, 150, L("★ 놓침 · 7분이 지났어요", "★ lost · past 7 minutes"), "info"); }
@@ -2925,6 +2933,8 @@ const CAST_NAME = {
 };
 function drawBossClock(){
   const b = live().filter(e => e.boss && e.mech).reduce((a, x) => !a || x.mT < a.mT ? x : a, null);
+  const warning=b?.tele || Venue.marked();
+  game.classList.toggle("mx-danger",!!warning);
   if (!b?.tele && Venue.phaseHint()) return;
   if (!b) return;
   const el=$("info"), html=Duel.row(b);
@@ -3012,7 +3022,7 @@ function reset(tutorial = false, saved=null){
   if(run.training) MINE = SYM.filter(s => SAVE.inTeam(s.id));   // 첫 선물에서 바꾼 명단을 다시 도전 릴 그림에도 반영
   delete $("charmCards").dataset.lock; $("charm").classList.remove("on");
   $("cab").querySelectorAll(".sp-call").forEach(node=>node.remove());
-  CastStage.reset();
+  CastStage.reset(); BattleMix.reset();
   stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig,.mb-out,.enemy.boss").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target"));
   enemies.forEach(e => { e.dead = true; e.el.remove(); }); enemies.length = 0; focusE = null; spQ = []; boss = null; bossT = 0; slots.fill(null); slotEls.forEach((el, i) => { drawSlot(i); el.classList.remove("target", "stunned"); el._st = false; }); puddles = []; document.querySelectorAll(".pud").forEach(e => e.remove()); walls = []; flood = 0; boss = null; finale = false; $("jp").classList.remove("on"); closePop();   // dead: 이전 판에서 날아가던 공격·타이머가 새 판에 토큰·부적·보스 격파를 주지 않게
   eggs.forEach(e => e.el.remove()); eggs = []; paw = 0; pawOn = false; drawPaw(); peels.forEach(q => endFx(q.e)); peels = []; zones = []; wishUntil = 0; ghostN = 0; FX.fade?.();

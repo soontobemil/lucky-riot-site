@@ -1,0 +1,18 @@
+/* Keep instructions, reticles and hazard borders legible above the particle layer. */
+#game #mb-casts{z-index:33}
+#game .enemy.boss{z-index:31}
+#game .enemy.boss:is(.tele,.dl-dazed){z-index:34}
+body.crowd2 #game:not(.mx-plan,.mx-danger) .fx-cv.mx-field{opacity:.84}
+body.crowd2 #game .fx-label.epic{visibility:hidden}
+body.crowd2 #game .fx-sig aside{max-width:416px}
+#game .fx-cv.mx-field{transition:opacity .11s linear}
+#game.mx-danger .fx-cv.mx-field{opacity:.61}
+#game.mx-plan .fx-cv.mx-field{opacity:.37}
+#game.mx-plan :is(.fx-pow,.fx-label.epic,.fx-sig svg){visibility:hidden}
+#game.mx-plan #mb-casts{opacity:.79}
+#game.mx-danger .fx-pow{visibility:hidden}
+#game.mx-danger .fx-sig svg{visibility:hidden}
+#game.mx-danger .fx-sig aside{opacity:.85}
+#game.mx-plan .slot:not(.sel,.drop,.st-ally,.vn-strike,.target) .ga-halo{opacity:.46}
+#game.mx-plan .slot.sel{z-index:1}
+@media (prefers-reduced-motion:reduce){#game .fx-cv.mx-field{transition:none}}
