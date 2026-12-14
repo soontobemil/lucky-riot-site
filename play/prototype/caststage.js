@@ -1,7 +1,8 @@
 // 경고와 보호막은 전투 시계에 묶고, 기술 발동은 실제 대상의 위치를 따라간다.
 // 악마 모드의 분열 보스는 각자 남은 시간과 표적이 다르다.
 window.CastStage=(()=>{
-  let sheet,ctx;
+  const top=96, depth=b=>b.mech.kind==="steal"?1130:624;
+  let sheet,ctx,height=0,scaleY,firstRow;
   const actions=new Map();
   const enabled=()=>FX.juice && !FX.lite && !FX.reduced && !!window.BossCast;
   const summonAt=(b,i)=>Math.max(0,b.s-50-i*34);
@@ -10,10 +11,19 @@ window.CastStage=(()=>{
       sheet=document.createElement("canvas");sheet.id="mb-casts";
       sheet.setAttribute("aria-hidden","true");
       const k=Math.min(1.5,Math.max(1,window.devicePixelRatio || 1));
-      sheet.width=Math.round(720*k);sheet.height=Math.round(1280*k);
+      // 기존 전체 캔버스와 같은 픽셀 격자로 맞추고 기술이 닿는 행만 할당한다.
+      sheet.width=Math.round(720*k);
+      scaleY=Math.round(1280*k)/1280;
+      firstRow=Math.floor(top*scaleY);
+      sheet.style.top=firstRow/scaleY+"px";
       ctx=sheet.getContext("2d");
-      ctx?.scale(sheet.width/720,sheet.height/1280);
       if(ctx)game.appendChild(sheet);
+    }
+    const rows=Math.ceil((top+height)*scaleY)-firstRow;
+    if(sheet.height!==rows){
+      sheet.height=rows;
+      sheet.style.height=rows/scaleY+"px";
+      ctx?.setTransform(sheet.width/720,0,0,scaleY,0,-firstRow);
     }
     return ctx;
   }
@@ -30,6 +40,8 @@ window.CastStage=(()=>{
       a.targets.push(gpos($("tokens").querySelector(".c")));
       a.count=Math.min(tokens,b.mech.n);
     }
+    // 분열 보스가 겹치면 마지막 효과가 끝날 때까지 큰 영역을 유지한다.
+    height=Math.max(height,depth(b));
     actions.set(b,a);
   }
   function target(b,e){
@@ -52,17 +64,17 @@ window.CastStage=(()=>{
     return list.map(q=>({x:q.x-x,y:q.y-y}));
   }
   function reset(){
-    actions.clear();
+    actions.clear();height=0;
     if(sheet){sheet.remove();sheet=ctx=null;}
   }
   function forget(b){
-    if(actions.delete(b) && !actions.size && sheet)sheet.hidden=true;
+    if(actions.delete(b) && !actions.size){height=0;if(sheet)sheet.hidden=true;}
   }
   function paint(dt){
     if(!actions.size)return;
     if(!enabled() || !stage()){ reset();return; }
-    sheet.hidden=false;
-    ctx.clearRect(0,0,720,1280);
+    if(sheet.hidden)sheet.hidden=false;
+    ctx.clearRect(0,top-1,720,height+2);
     for(const [b,a] of actions){
       if(b.dead || !b.el.isConnected){forget(b);continue;}
       let phase=a.warn?"warn":"cast";
@@ -77,7 +89,7 @@ window.CastStage=(()=>{
         scale:b.scale/2.1*(1-.28*(b.rim||0)),dense,rage:!!b.rage,
         count:a.count,dodged:a.dodged};
       ctx.save();
-      ctx.beginPath();ctx.rect(0,96,720,b.mech.kind==="steal"?1130:624);ctx.clip();
+      ctx.beginPath();ctx.rect(0,top,720,depth(b));ctx.clip();
       ctx.translate(x,y);
       BossCast.draw(ctx,b.bid,phase,Math.max(0,Math.min(1,t)),opts);
       ctx.restore();

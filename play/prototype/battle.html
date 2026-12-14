@@ -39,7 +39,8 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#1b1512;overflow:hidden;font-family:Jua,sans-serif;color:var(--ink)}
 #wrap{position:absolute;left:50%;top:50%;width:720px;height:1280px;visibility:hidden}   /* fit() 이 크기를 맞춘 뒤에 보임 (맞추기 전 한 장면이 어긋나 보이던 것) */
-#game{word-break:keep-all;position:absolute;inset:0;background:var(--grain),var(--fbg,var(--wine));overflow:hidden;border-radius:40px;outline:10px solid #000}
+/* 화면 흔들림의 시작과 끝에 전투판 전체를 다시 합성하지 않도록 고정 레이어를 유지한다. */
+#game{transform:translateZ(0);word-break:keep-all;position:absolute;inset:0;background:var(--grain),var(--fbg,var(--wine));overflow:hidden;border-radius:40px;outline:10px solid #000}
 /* 모든 화면에서 맨 위 두 줄은 판과 분리. 짧은 쪽도 노치·홈 막대와 아래 단추 자리를 먼저 비운다. */
 /* 바깥 무대는 스크롤 컨테이너가 아니다. 숨은 강화 창 때문에 탭이나 포커스 이동 때 판 전체가 밀리지 않게 한다. */
 #wrap{overflow:hidden;overflow:clip;background:var(--grain),var(--fbg,var(--wine))}
