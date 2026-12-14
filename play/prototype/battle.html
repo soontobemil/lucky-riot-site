@@ -253,8 +253,8 @@ body.crowd2 .slot.ultr::before{animation:none;box-shadow:0 0 12px 3px var(--gold
 .enemy.boss .hp{left:-4px;right:-4px;height:17px;top:-24px;border-width:3px;border-radius:9px;opacity:1}
 .coin{position:absolute;width:28px;height:28px;border-radius:50%;background:var(--gold);border:4px solid var(--ink);z-index:45;pointer-events:none;transition:left .6s ease-in,top .6s cubic-bezier(.4,-1,.8,1)}
 .fly{position:absolute;z-index:40;pointer-events:none;object-fit:contain;transition:left .45s cubic-bezier(.3,0,.3,1),top .45s cubic-bezier(.5,-1.2,.6,1),transform .45s}
-#danger{position:absolute;inset:0;pointer-events:none;z-index:25;transition:box-shadow .3s}
-#danger.on{box-shadow:inset 0 0 120px 30px rgba(220,40,20,.55);animation:pulse .5s infinite alternate}
+#danger{position:absolute;inset:0;pointer-events:none;z-index:25}
+#danger.on{background:linear-gradient(90deg,#dc281467,transparent 82px,transparent calc(100% - 82px),#dc281467),linear-gradient(#dc281467,transparent 92px,transparent calc(100% - 92px),#dc281467)}
 #banner{position:absolute;left:0;right:0;top:290px;z-index:57;display:flex;justify-content:center;pointer-events:none}
 #banner div{background:var(--ink);color:var(--gold-lt);border:5px solid var(--gold-lt);border-radius:16px;padding:12px 26px 10px;font-family:'Lilita One';font-size:44px;animation:popin .35s cubic-bezier(.3,1.6,.5,1)}
 #banner div small{display:block;font-family:Jua;font-size:20px;color:var(--cream);text-align:center;margin-top:4px}
@@ -1141,6 +1141,12 @@ function gpos(el){ const g = game.getBoundingClientRect(), r = el.getBoundingCli
 
 // ===== 소리 =====
 let AC = null, master = null, combat = null;
+// 아이폰 앱은 전투 로딩 중 출력 경로만 준비한다. 소리는 기존 입력 시점에 재생한다.
+function prepareBattleAudio(){
+  if (AC || document.hidden || !window.webkit?.messageHandlers?.log || window.__ANDROID || SAVE.pref("sfx") === 0) return;
+  try { audio(); } catch (e) { AC = master = combat = null; }
+}
+if (!READY) addEventListener("DOMContentLoaded", prepareBattleAudio, {once:true});
 function audio(){ if (!AC){ AC = new (window.AudioContext || window.webkitAudioContext)({latencyHint:"interactive"}); master = AC.createGain(); master.gain.value = SAVE.pref("sfx") === 0 ? 0 : 1.1;   // 효과음 크기 (예전 .5 → 1.1, 약 2배)
     const lim = AC.createDynamicsCompressor(); lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 10; lim.attack.value = .003; lim.release.value = .2;   // 소리가 겹쳐도 찢어지지 않게 누름
     combat = AC.createGain(); combat.gain.value = .78; combat.connect(master);
@@ -1749,7 +1755,7 @@ function ebarMode(b){
   EB.c.classList.remove("lr-last");
   EB.el.classList.toggle("boss", !!b); EB.n = -1; EB.i.className = "";
   $("ek").src = b ? IMG(b.art || ENE.chip_red.art) : IMG(ENE.chip_red.art); $("ek").style.filter = b && b.tint ? b.tint : "none";
-  if (b){ EB.c.innerHTML = bossSeconds(); EB.i.style.width = EB.u.style.width = "100%"; } }
+  if (b){ EB.sec = Math.ceil(bossT); EB.c.innerHTML = bossSeconds(); EB.i.style.width = EB.u.style.width = "100%"; } }
 ebarMode(null);
 function banner(t, sub, ms = 1600){ $("banner").innerHTML = `<div class="b-ko">${t}${sub ? `<small>${sub}</small>` : ""}</div>`; clearTimeout(banner.t); banner.t = setTimeout(() => $("banner").innerHTML = "", ms); }
 let killHooks = [];
@@ -1780,7 +1786,10 @@ function damage(en, dmg, kind = "", src = SRC){
     const strong=kind==="huge" || kind==="crit";
     if(en.boss){ bossSound(en,"hit"); BossMotion.hit(en,strong); }
     else { mobSound(en,"hit"); Mob.recoil(en,strong,dense); }
-    if (kind==="huge" && FX.juice && !FX.reduced){ FX.shake(game,9,260); hitstop(90); }
+    if (kind==="huge" && FX.juice && !FX.reduced){
+      if (!dense){ FX.shake(game,9,260); hitstop(90); }
+      else if (performance.now() - stopLast >= 650){ FX.shake(game,4,140); hitstop(24); }
+    }
   }
   if (dmg > 0 && kind !== "link" && en.link && en.linkT > GT && !en.link.dead) damage(en.link, dmg * (Stage.awake("heart") ? .75 : .6), "link", src);   // 큐피드 붉은 실: 이어진 적도 60% 같이 아프다
   if (dmg > 0){
@@ -1898,8 +1907,10 @@ function impact(s, k, p){
   if (!FX.juice) return; const im = byId[s.id].impact;
   if (s.crit){
     FX.hitspark(p.x, p.y, dense ? 1.1 : 1.6 + s.r * .15);
-    if (!dense) FX.pow(p.x, p.y - 46, PWD(im.word), im.color, 1 + im.power * .14 + s.r * .1);
-    FX.shake(game, dense ? 3 : 4 + im.power * 2, 180); hitstop(45 + im.power * 10); return;
+    // 밀집전의 일반 치명타는 맞은 적과 불꽃으로만 강조한다. 궁극기·보스 격파의 정지는 유지한다.
+    if (dense) return;
+    FX.pow(p.x, p.y - 46, PWD(im.word), im.color, 1 + im.power * .14 + s.r * .1);
+    FX.shake(game, 4 + im.power * 2, 180); hitstop(45 + im.power * 10); return;
   }
   if (!dense && im.power === 3) FX.shake(game, 4, 150);
 }
@@ -2285,7 +2296,7 @@ function hatch(e){ const q = gpos(slotEls[e.i]); if(e.golden) addTokens(2,q); e.
 const lead = (e, sec, ds = 0) => { const m = e.stun > 0 || e.frozen > 0 ? 0 : e.sp * (has("deal")?1.2:1) * SPEED * sec * (e.slowT > 0 ? e.slowF : 1), q = pathPt(Venue.at(e,m+ds)); return {x: q.x, y: q.y - 22 * e.scale}; };
 const endFx = e => { if (e) e.d = Math.min(e.d, e.t + 200); };   // 캔버스 효과를 0.2초 뒤에 끝낸다 (껍질 등)
 // 오렌지 어퍼컷: ×5 + 기절 1초 (보스 0.3초), 적이 위로 붕 떴다 떨어진다
-function uppercut(s, k, t){ const p = epos(t); FX.slash(p.x, p.y + 10, -Math.PI / 2, 150, "#ff8a3a"); FX.hitspark(p.x, p.y - 20, 2.2); FX.pow(p.x, p.y - 84, PWD("UPPERCUT!"), "#ff8a3a", 1.25); FX.shake(game, 7, 220); hitstop(80); SFX.skill();
+function uppercut(s, k, t){ const p = epos(t); FX.slash(p.x, p.y + 10, -Math.PI / 2, 150, "#ff8a3a"); FX.hitspark(p.x, p.y - 20, 2.2); FX.pow(p.x, p.y - 84, PWD("UPPERCUT!"), "#ff8a3a", 1.25); if (!dense){ FX.shake(game, 7, 220); hitstop(80); } SFX.skill();
   t.stun = Math.max(t.stun, t.boss ? .3 : 1); damage(t, RBx(s, 5), "huge");
   if (FX.juice && !t.dead) t.el.animate([{transform: "none"}, {transform: "translateY(-90px) rotate(-30deg)", offset: .35}, {transform: "translateY(0) rotate(0)", offset: .75}, {transform: "scale(1.25,.75)", offset: .87}, {transform: "none"}], {duration: 640, easing: "ease-out"}); }
 // 바나나 껍질: 적이 갈 길 조금 앞에 놓는다 (판에 셋까지, 8초)
@@ -2310,8 +2321,8 @@ function armBoss(en, b, art, tint){ en.bid = b.id; BossMotion.prepare(en); en.me
 function enrage(b){ b.rage = true; if (b.mech) b.mech = {...b.mech, every: b.mech.every * .65}; b.sp *= 1.25; const p = epos(b);
   const a = document.createElement("span"); a.className = "rg"; b.el.appendChild(a);
   banner(L("보스 분노!", "BOSS ENRAGED!"), L("기술이 빨라져요 · 대신 피해를 20% 더 받아요", "Faster skills · but takes 20% more damage")); FX.shake(game, 10, 320); FX.ring(p.x, p.y, 170, "#e0574a"); SFX.boss(); UI.hap("heavy"); }
-function bossMechs(dt, T){
-  live().forEach(b => { if (!b.boss) return; if (!b.rage && b.hp > 0 && b.hp <= b.max * .5) enrage(b); if (!b.mech) return; const m = b.mech, sec = Math.ceil(b.mT); b.mT -= dt;
+function bossMechs(dt, T, bosses = live().filter(e => e.boss)){
+  bosses.forEach(b => { if (!b.rage && b.hp > 0 && b.hp <= b.max * .5) enrage(b); if (!b.mech) return; const m = b.mech, sec = Math.ceil(b.mT); b.mT -= dt;
     if (!b.tele && b.mT <= (m.warn || 1.2) * SPEED){ b.tele = true; telegraph(b); }
     if (b.mT <= 0){ b.mT = m.every; b.tele = false; b.el.classList.remove("tele"); fireMech(b, T); }
     if (sec !== Math.ceil(b.mT)) drawBossClock(); });
@@ -2378,10 +2389,10 @@ function tick(t){
   if (w.kind !== "boss" && waveT > DATA.waves.wave_seconds && waveI < WAVES.length - 1) startWave(waveI + 1);
   // 안전장치: 보스 파도인데 보스도 적도 없이 게임 시간 12초가 흐르면 (보스가 격파 처리 없이 사라진 경우) 멈춰 있지 않고 다음으로 넘긴다
   if (w.kind === "boss" && !boss && !finale && !live().length){ stuckT += dt; if (stuckT > 12){ stuckT = 0; if (waveI < WAVES.length - 1) startWave(waveI + 1); else { running = false; win(); return; } } } else stuckT = 0;
-  if (boss){ bossT -= dt; const bs = live().filter(e => e.boss), sec = bossSeconds();   // 막대: 보스(갈라졌으면 둘 합) 체력 + 노랑 꼬리, 숫자: 남은 초
-    if (EB.c.innerHTML !== sec){ EB.c.innerHTML = sec; EB.c.classList.toggle("lr-last", bossT <= 10); }
+  if (boss){ bossT -= dt; const bs = live().filter(e => e.boss), sec = Math.ceil(Math.max(0, bossT));   // 막대: 보스(갈라졌으면 둘 합) 체력 + 노랑 꼬리, 숫자: 남은 초
+    if (EB.sec !== sec){ EB.sec = sec; EB.c.innerHTML = bossSeconds(); EB.c.classList.toggle("lr-last", bossT <= 10); }
     const w = (Math.max(0, bs.reduce((a, e) => a + e.hp, 0) / Math.max(1, bs.reduce((a, e) => a + e.max, 0))) * 100).toFixed(1) + "%"; if (EB.i.style.width !== w) EB.i.style.width = EB.u.style.width = w;
-    bossMechs(dt, T);
+    bossMechs(dt, T, bs);
     if (bossT <= 0 && !GOD){ lose("boss"); return; } }
   puddles = puddles.filter(p => p.until > T); walls = walls.filter(x => x.until > T); zones = zones.filter(z => z.until > T);
   if (peels.length) peels = peels.filter(q => { if (q.until > T) return true; endFx(q.e); return false; });
@@ -2463,7 +2474,9 @@ function tick(t){
   if (!boss && n !== EB.n){ EB.n = n; EB.c.innerHTML = `${n}<small>/60</small>`; EB.i.style.width = EB.u.style.width = Math.min(100, n / 60 * 100) + "%"; EB.i.className = n >= 45 ? "hi" : n >= 30 ? "mid" : ""; }
   if (n > run.maxN){ run.maxN = n; if (n > STAR_N && !run.lost2){ run.lost2 = true; if (!SPECIAL) FX.label(360, 150, L("★ 놓침 · 적이 30마리를 넘었어요", "★ lost · over 30 enemies"), "info"); } }
   if (run.time > STAR_T && !run.lost3){ run.lost3 = true; if (!SPECIAL) FX.label(360, 150, L("★ 놓침 · 7분이 지났어요", "★ lost · past 7 minutes"), "info"); }
-  const warn = n >= 45; $("ebar").classList.toggle("warn", warn && !boss); $("danger").classList.toggle("on", warn);
+  const warn = n >= 45;
+  if (warn !== dangerOn) $("danger").classList.toggle("on", warn);
+  if (EB.warn !== (warn && !boss)){ EB.warn = warn && !boss; EB.el.classList.toggle("warn", EB.warn); }
   if ((warn || (boss && bossT<=10)) && running && musicOn && !NOMUSIC && !document.hidden && !stingTimer){
     const now=performance.now();
     if(!run.heartbeat || now>=run.heartbeat){
