@@ -62,6 +62,7 @@ window.Marquee=(()=>{
   #load.mq-open .mq-wing+ .mq-wing{translate:102% 0}
   #load .mq-back{position:relative;border:2px solid #ffcf72;border-radius:1em;background:#3d201a;color:#fff3cc;padding:.5em 1em;font:inherit}
   @media(prefers-reduced-motion:no-preference){
+    #load.mq-close{background:transparent}
     #load.mq-close .mq-wing{animation:mq-in-left .16s ease-out}
     #load.mq-close .mq-wing+ .mq-wing{animation:mq-in-right .16s ease-out}
     #load.mq-close .mq-body{animation:mq-fade-in .17s ease-out}
