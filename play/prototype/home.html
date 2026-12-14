@@ -286,6 +286,7 @@ body.tall .dock{top:calc(1086px + var(--e3)*1px)}
 .lr-poster>span{position:absolute;bottom:0;z-index:3;font:32px Jua;color:var(--cream);-webkit-text-stroke:5px var(--ink);paint-order:stroke;text-shadow:0 3px var(--ink)}
 .lr-debut .dock{left:58px;right:58px}
 .lr-debut #play{height:142px;gap:3px}
+.wc-continue #play .tcost{display:none}
 .lr-debut #play .sh{font-size:57px}
 .lr-debut #play .sub{font:26px Jua;color:#fff0bb}
 #play .sh{font-size:50px}
@@ -406,7 +407,9 @@ function fit(){
 }
 fit(); addEventListener("resize", fit);
 const play = document.getElementById("play");
-const debut = SAVE.tutOn() && !SAVE.runs;
+const savedBattle=SAVE.battle();
+const debut = (SAVE.tutOn() || SAVE.firstPending()) && !SAVE.runs;
+if(savedBattle) document.body.classList.add("wc-continue");
 if (debut){
   document.body.classList.add("lr-debut");
   document.querySelector(".lr-poster img").src = "../mockups/rubberhose/cut/lucky_C_1.png";
@@ -414,13 +417,14 @@ if (debut){
   document.querySelector(".lr-language").onclick = () => { SAVE.pref("lang", L("en", "ko")); location.reload(); };
   play.querySelector(".sh").textContent = L("무료로 시작", "PLAY FOR FREE");
 }
+if(savedBattle) play.querySelector(".sh").textContent=L("이어서 하기","RESUME");
 play.addEventListener("pointerdown", () => play.classList.add("down"));
 ["pointerup", "pointerleave"].forEach(e => play.addEventListener(e, () => play.classList.remove("down")));
 play.addEventListener("click", () => {
   if (document.body.classList.contains("lr-leaving")) return;
-  if (!SAVE.tutOn() && SAVE.tix().n < 1){ TIX.open(); return; }
+  if (!savedBattle && !SAVE.firstPending() && !SAVE.tutOn() && SAVE.tix().n < 1){ TIX.open(); return; }
   SND.play("lever", .6); SND.stop(); document.body.classList.add("lr-leaving");
-  setTimeout(() => location.href = SAVE.tutOn() ? "battle.html?mode=easy&floor=1&learn=1" : "battle.html", 170);
+  setTimeout(() => location.href = savedBattle ? SAVE.battleURL(savedBattle) : SAVE.tutOn() || SAVE.firstPending() ? "battle.html?mode=easy&floor=1&learn=1" : "battle.html", 170);
 });
 addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // 웹 뒤로 가기에서도 티켓과 첫 판 상태를 새로 읽는다
 // CREW (영웅 강화)와 칩 숫자는 진짜로 연다

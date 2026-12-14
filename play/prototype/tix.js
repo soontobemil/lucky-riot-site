@@ -64,7 +64,7 @@
     const t = SAVE.tix(), n = document.getElementById("tixN"), tm = document.getElementById("tixT"); if (!n) return;
     n.textContent = t.n; tm.innerHTML = t.full ? "" : `<svg><use href="#u-clock"/></svg>${UI.mmss(t.next)}`;   // 다음 1장까지 남은 시간 (30분마다 1장)
     document.getElementById("tixCur").classList.toggle("empty", t.n < 1);
-    const pl = document.getElementById("play"); if (pl){ pl.classList.toggle("notix", !SAVE.tutOn() && t.n < 1); const tc = pl.querySelector(".tcost"); if (tc) tc.innerHTML = SAVE.tutOn() ? L("무료", "FREE") : t.n < 1 ? `<svg><use href="#u-clock"/></svg>${UI.mmss(t.next)}` : `<svg><use href="#u-tix"/></svg>1`; }   // 티켓이 없으면 PULL 이 흐려지고 다음 장까지 시간을 보여 준다
+    const pl = document.getElementById("play"); if (pl){ pl.classList.toggle("notix", !SAVE.battle() && !SAVE.firstPending() && !SAVE.tutOn() && t.n < 1); const tc = pl.querySelector(".tcost"); if (tc) tc.innerHTML = SAVE.tutOn() ? L("무료", "FREE") : t.n < 1 ? `<svg><use href="#u-clock"/></svg>${UI.mmss(t.next)}` : `<svg><use href="#u-tix"/></svg>1`; }   // 티켓이 없으면 PULL 이 흐려지고 다음 장까지 시간을 보여 준다
     // 창이 열려 있는 동안 티켓이 찼으면 창을 다시 그린다 (0장일 때 연 창이 '채우기'에 머물러 있지 않게)
     if (shown && t.n !== shownN){ shownN = t.n; const pn = document.querySelector(".u-pnl .pn"); if (pn && pn.querySelector(".tix")) pn.innerHTML = pn.innerHTML.replace(/<div class="tix">[\s\S]*$/, body()); }
     if (shown){ const c = document.getElementById("tixLeft"), b = document.getElementById("tixBar"); if (c) c.textContent = UI.mmss(t.next); if (b) b.style.width = (1 - t.next / SAVE.TIX.per) * 100 + "%"; }

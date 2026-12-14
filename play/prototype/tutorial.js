@@ -131,7 +131,9 @@
       lay.classList.remove("on"); if (force?.id === HERO) force = null;
       closePop();
       if (REHEARSAL){ running = false; location.replace("home.html?from=battle"); return; }
-      SAVE.tutDone(); run.lesson = true; Venue.terrain(waveI); drawAM(); drawInfo(); UI.hap("light");
+      run.lesson = true; Venue.terrain(waveI);
+      SAVE.batch(()=>{ SAVE.tutDone(true); WaveSave.queue(); });
+      drawAM(); drawInfo(); UI.hap("light");
     }
     function skip(){ finish(); }
     TUT.ev = (e, d = {}) => {

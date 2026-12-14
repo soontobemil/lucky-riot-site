@@ -41,8 +41,19 @@
       if (!d.team || !in_.length) mine.filter(id => !in_.includes(id)).slice(0, TEAM_N - in_.length).forEach(id => t.push(id)); });
     if (JSON.stringify(t) !== JSON.stringify(d.team)){ d.team = t; } return t; };
   addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // 브라우저 뒤로 가기로 예전 화면이 살아나면 최신 기록으로 다시 연다
+  let stale=false;
+  // 다른 탭이 전투를 정산하거나 이어받으면 오래된 판이 보상이나 저장본을 다시 쓰지 못하게 한다.
+  if (WEB) addEventListener("storage", event=>{
+    if(event.key!==KEY || storage!=="saved" || event.newValue===null) return;
+    const next=parse(event.newValue);
+    if(next && (next.battle?.rev!==d.battle?.rev || next.runs!==d.runs || next.fbox!==d.fbox)){
+      stale=true;
+      location.reload();
+    }
+  });
   let hold = 0, dirty = false;   // SAVE.batch 안에서는 쓰기를 모았다가 끝에 한 번만 (모두 받기가 저장을 수십 번 앱으로 보내지 않게)
   function persist(o){
+    if(stale) return false;
     const s = JSON.stringify(o);
     let ok = false;
     try {
@@ -381,10 +392,35 @@
   SAVE.freshUnlock = ids => TEST || unl().includes("*") ? [] : ids.filter(id => !d.unl.includes(id));   // 아직 소개 안 한 것
   SAVE.markUnlock = ids => { if (TEST) return; const u = unl(); ids.forEach(id => { if (!u.includes(id)) u.push(id); }); write(); };
   // ----- 처음 안내(튜토리얼): 첫 판에서 한 번. 끝나거나 건너뛰면 tut = 1. 그 뒤 홈에서 첫 럭키박스 공짜 한 번 (fbox) -----
+  // 전투와 티켓은 같은 저장본에 쓴다. 안내가 끝나도 정산 전에는 첫 판을 소진하지 않는다.
   SAVE.tutOn = () => !TEST && !d.tut;
-  SAVE.tutDone = () => { if (TEST || d.tut) return; d.tut = 1; delete d.tutForce; write(); };
-  SAVE.firstBoxReady = () => !TEST && !!d.tut && !d.fbox;
-  SAVE.claimFirstBox = pool => { if (!SAVE.firstBoxReady()) return null; const out = SAVE.openBox(1, pool, 0); if (out){ d.fbox = 1; write(); } return out; };
+  SAVE.firstPending = () => !TEST && !!d.firstBattle && !d.runs;
+  SAVE.battle = () => {
+    const b=d.battle;
+    if(TEST || !b || b.v!==1 || b.runs!==d.runs || (b.daily && b.daily!==day())) return null;
+    if(!["easy","normal","hard","devil"].includes(b.mode) || !Number.isInteger(b.floor) || b.floor<1 || b.floor>6 ||
+       !Number.isInteger(b.wave) || b.wave<1 || b.wave>(b.endless?200:20) || !Array.isArray(b.board) || b.board.length!==18) return null;
+    return b;
+  };
+  SAVE.battleURL = b => b.daily ? "battle.html?daily=1" :
+    `battle.html?mode=${b.mode}&floor=${b.floor}${b.endless?"&endless=1":""}`;
+  SAVE.saveBattle = record => {
+    if(TEST) return;
+    d.battle={...record, v:1, runs:d.runs, daily:record.daily ? day() : ""};
+    write();
+  };
+  SAVE.closeBattle = () => {
+    if(TEST) return;
+    delete d.battle; delete d.firstBattle; write();
+  };
+  SAVE.tutDone = (inPlay=false) => { if (TEST || d.tut) return; if(inPlay && !d.runs) d.firstBattle=1; d.tut = 1; delete d.tutForce; write(); };
+  SAVE.firstBoxReady = () => !TEST && !!d.tut && !d.fbox && !SAVE.firstPending();
+  SAVE.claimFirstBox = pool => SAVE.batch(() => {
+    if (!SAVE.firstBoxReady()) return null;
+    const out = SAVE.openBox(1, pool, 0);
+    if (out){ d.fbox = 1; write(); }
+    return out;
+  });
   // ----- 업적: 한 번 받는 칩 보상. v = 지금 값, n = 목표 -----
   const anyClear = n => MODES.some(m => SAVE.cleared(m, n));
   SAVE.ACH = [
@@ -435,7 +471,7 @@
     days: () => { d.daily.last = d.daily.last ? day(-1) : ""; d.daily.next = 0; delete d.tixBuy;   // 어제 받은 걸로: 연속 출석이 이어져 2~7일째 선물도 볼 수 있다. 티켓 채우기 횟수도 새로
        d.offer = ""; d.offerNext = 0; d.mis.day = ""; d.mis.next = 0; d.dch = {}; write(); },                 // 하루 지난 걸로 (매일 선물·미션·특가 다시)
     jar: () => { d.jar = NOW() - SAVE.JAR.cap * SAVE.JAR.per; write(); },                 // 저금통 가득
-    tut: () => { d.tut = 0; d.fbox = 0; d.tutForce = 1; write(); },   // tutForce: 판을 해 본 기록이어도 다음 판에 처음 안내가 뜨게                                            // 처음 안내·첫 상자 다시
+    tut: () => { delete d.battle; delete d.firstBattle; d.tut = 0; d.fbox = 0; d.tutForce = 1; write(); },   // tutForce: 판을 해 본 기록이어도 다음 판에 처음 안내가 뜨게                                            // 처음 안내·첫 상자 다시
     reset: () => { const pref = d.pref; d = blank(); d.pref = pref; d.wipe = 1; write(); },   // wipe: 앱이 iCloud 사본도 빈 기록으로 덮게 (안 그러면 예전 기록이 되살아난다)
     dump: () => JSON.parse(JSON.stringify(d)),
   };

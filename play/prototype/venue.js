@@ -210,5 +210,5 @@ const Venue = (() => {
     if(FLOOR_N===1 || waveT>4 || (waveI>0 && ![3,4].includes(FLOOR_N))) return false;
     show(FTAG(FLOOR_N),rule(FLOOR_N)); return true;
   }
-  return {entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase};
+  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase};
 })();

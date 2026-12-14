@@ -8,6 +8,7 @@
 <link href="fonts/fonts.css" rel="stylesheet">
 <script src="data.js"></script>
 <script src="save.js"></script>
+<script src="checkpoint.js"></script>
 <script src="ui.js"></script>
 <script src="attackart.js"></script>
 <script src="skillart.js"></script>
@@ -22,6 +23,7 @@
 <script src="rig.js"></script>
 <script src="victory.js"></script>
 <script src="recap.js"></script>
+<script src="gift.js"></script>
 <script src="scenery.js"></script>
 <script src="venue.js"></script>
 <script src="awakening.js"></script>
@@ -30,7 +32,9 @@
 <script src="tactics.js"></script>
 <script src="evolution.js"></script>
 <script src="combos.js"></script>
+<script src="plans.js"></script>
 <script src="merge.js"></script>
+<script src="lever.js"></script>
 <link href="mob.css" rel="stylesheet"><script src="mob.js"></script>
 <script src="mobfoley.js"></script><script src="bossfoley.js"></script><script src="bossprops.js"></script><script src="bossmotion.js"></script>
 <script src="bosscast.js"></script>
@@ -705,6 +709,12 @@ html[lang=en] .prize.ch b{font-family:'Lilita One',sans-serif;font-size:24px;let
 #pause .pconf p{font-size:22px;color:#4f4234;line-height:1.45;text-align:center}
 .pconf .row{display:flex;gap:14px;margin-top:10px}
 #pause .pconf .btn{width:240px;height:88px}
+#pause #wc-later{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  margin-top:7px;min-height:108px;width:100%;border-radius:22px;border:5px solid var(--ink);background:#ffd16f;
+  box-shadow:0 7px var(--ink),inset 0 4px #ffeaba;font:31px/1.12 Jua;color:var(--ink)}
+#pause #wc-later small{font-size:22px;color:#57301b}
+#pause #wc-later[hidden]{display:none}
+#pause #wc-later:active{translate:0 4px;box-shadow:0 3px var(--ink)}
 #pause .pconf .btn .sh{font-size:30px;color:var(--cream);--sw:5px;position:relative}
 html:not([lang=en]) #pause .pconf .btn.ko .sh{font-family:Jua,sans-serif;font-size:31px;--sw:5px}
 #pull .plate .cost.no b{color:#ff9a7a}
@@ -949,6 +959,8 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
 <link href="gallery.css" rel="stylesheet">
 <link href="victory.css" rel="stylesheet">
 <link href="recap.css" rel="stylesheet">
+<link href="gift.css" rel="stylesheet">
+<link href="lever.css" rel="stylesheet">
 <link href="entrance.css" rel="stylesheet"></head><body>
 <div id="safe"></div>
 <!-- 전투 그림 아이콘: 토큰 · 강화 · 부적 11개 · 멈춤 창 (모두 먹선 + 칠, 이모지 대신) -->
@@ -1003,8 +1015,9 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
     <use href="#vn-gold" stroke="#975107" stroke-width="43"/>
     <use href="#vn-gold" stroke="#ffcb36" stroke-width="36"/>
     <use href="#vn-gold" stroke="#fff7ad" stroke-width="15" stroke-dasharray="2 32"/>
-    <use href="#st-arc" stroke="#193731" stroke-width="21"/>
-    <use href="#st-arc" stroke="#7cffca" stroke-width="12"/>
+    <use href="#st-arc" stroke="#103630" stroke-width="25"/>
+    <use href="#st-arc" stroke="#50efa1" stroke-width="16"/>
+    <use href="#st-arc" stroke="#f3fff6" stroke-width="5" stroke-dasharray="16 17"/>
   </svg>
   <div id="st-read" hidden aria-live="polite"></div>
   <div id="banner"></div>
@@ -1025,8 +1038,10 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
     <div id="machine"><span id="paw"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16" rx="6" ry="5" fill="#1d1712"/><circle cx="5" cy="10" r="2.6" fill="#1d1712"/><circle cx="9.5" cy="5.5" r="2.6" fill="#1d1712"/><circle cx="14.5" cy="5.5" r="2.6" fill="#1d1712"/><circle cx="19" cy="10" r="2.6" fill="#1d1712"/></svg><span class="b-ko" data-en="HOLD">고정</span></span></div>
     <div class="tray"><div class="bet-col"><div class="pill" id="tokens"><svg class="c"><use href="#tk"/></svg><span class="sh" id="tok">60</span></div><div id="betBtn"><span class="b-ko" data-en="BET">판돈</span><b>×1</b></div></div><div id="charms"></div>
       <div class="btn" id="upBtn"><span class="dot"></span><svg class="ic"><use href="#ic-up"/></svg><span class="sh out b-ko" data-en="UPGRADE">강화</span></div></div></div>
-  <div id="pull"><div class="lv"><i class="rod"><b class="knob"></b></i></div>
-    <div class="plate"><span class="shine"></span><span class="sure b-ko" data-en="EPIC+">에픽+</span><span class="pl b-ko" data-en="PULL">당기기</span><span class="cost" id="cost"><svg><use href="#tk"/></svg><b>5</b></span></div></div>
+  <div id="pull" role="button" tabindex="0" data-tap-exact><div class="lv"><i class="rod"><b class="knob"></b></i></div>
+    <div class="plate"><span class="shine"></span><span class="sure b-ko" data-en="EPIC+">에픽+</span><span class="pl b-ko" data-en="PULL">당기기</span><span class="cost" id="cost"><svg><use href="#tk"/></svg><b>5</b></span>
+      <div class="lv-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11V9Q4 6 7 6H20L16 2M20 13V15Q20 18 17 18H4L8 22"/></svg><span data-en="HOLD">길게</span><b data-en="LET GO">떼면 정지</b></div>
+    </div></div>
   <div id="debug"><button id="dbTog">시험</button><button id="dbJack">잭팟</button><button id="dbEpic">에픽</button><button id="dbLeg">레전더리</button><button id="dbWave">다음 파도</button><button id="dbBoss">보스로</button><button id="dbTok">토큰 +100</button><button id="dbTok2">+1000</button><button id="dbLuck">행운 가득</button><button id="dbKill">적 지우기</button><button id="dbCharm">부적</button><button id="dbGod">무적 OFF</button><button id="dbWin">승리</button><button id="dbLose">패배</button><button id="dbJuice">손맛 ON</button></div>
   <div id="upPanel"><div class="hd"><b class="b-ko" data-en="Upgrade">강화</b><span id="st-wallet"></span><span id="st-fielded" class="b-ko"></span><div id="upClose">✕</div></div><div id="upRows"></div><div id="st-legend"></div></div>
   <div id="danger"></div>
@@ -1037,7 +1052,7 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
       <div class="prize big epic" id="chPull"><span class="rib b-ko" data-en="EPIC+">에픽+</span><div class="art"><img src="../mockups/rubberhose/cut_s/hero_crown_1.png" alt=""></div><b data-en="Summon Epic+">에픽 이상 소환</b><span id="jpOdds"></span></div>
     </div>
   </div>
-  <div class="modal" id="charm"><div class="rays"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Lucky Charm!">행운 부적!</span><small data-en="Pick one · lasts the whole run">하나 골라요 · 이번 판 끝까지 효과</small></div><div id="st-paths" hidden><button type="button" class="b-ko" data-path="0"></button><button type="button" class="b-ko" data-path="1"></button></div><div class="cards" id="charmCards"></div><div id="st-terms" class="b-ko"></div></div>
+  <div class="modal" id="charm"><div class="rays"></div><div class="sign"><div class="bl t"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="bl b"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="sh b-ko" data-en="Lucky Charm!">행운 부적!</span><small data-en="Pick one · lasts the whole run">하나 골라요 · 이번 판 끝까지 효과</small></div><div id="st-paths" hidden><button type="button" class="b-ko" data-path="0"></button><button type="button" class="b-ko" data-path="1"></button><button type="button" class="b-ko" data-path="2"></button></div><div class="cards" id="charmCards"></div><div id="st-terms" class="b-ko"></div></div>
   <div class="modal" id="odds" style="gap:12px;padding:16px"><div class="sheet" id="oddsSheet"></div><div class="btn" id="oddsClose" style="width:240px;height:80px"><span class="sh out b-ko" style="font-size:40px" data-en="OK">확인</span></div></div>
   <div class="modal on start" id="overlay"><div class="rays"></div><div class="wrain"></div><div class="sign fsign"><span class="sh b-ko" id="bTitle"></span><small id="bSub"></small></div><div class="brief" id="brief"></div><h1 class="b-ko" data-en="Lucky Riot">럭키 라이엇</h1><p data-en="PULL → 3 of a kind summons that hero!<br>Up to <b>3 of the same hero</b> share one spot.<br>Tap a full spot to <b>MERGE</b> → 1 random hero of the next tier.<br>Drag a spot to move the whole squad. Sound on!">당기기 → 세 칸이 같은 캐릭터면 소환!<br>한 자리에 같은 캐릭터가 <b>3명까지</b> 모여요.<br>3명이 모인 자리를 누르면 <b>합치기</b> → 다음 등급 영웅 1명 (셋 중 무작위).<br>자리를 끌면 통째로 옮겨요. 소리를 켜 주세요.</p><div class="ecard" id="ecard"></div>
     <div class="obtns"><div class="btn ld" id="start"><i class="ldb"></i><span class="sh out b-ko" data-en="START">시작</span><span class="tk1"><svg><use href="#u-tix"/></svg>1</span></div><div class="btn" id="home"><span class="bi"><svg><use href="#ic-home"/></svg><span class="sh out b-ko" data-en="HOME">홈</span></span></div></div></div>
@@ -1046,7 +1061,9 @@ body.crowd .sc-scene *,#game:has(.modal.on) .sc-scene *{animation-play-state:pau
     <div class="pcard"><div class="prun" id="pRun"></div><div class="pstats" id="pStats"></div><div class="pstar b-ko" id="pStar"></div><div class="pchar" id="pChar"></div>
       <div id="pHow"></div></div>
     <div class="pbtns"><div class="btn" id="pHome"><span class="bi"><svg><use href="#ic-home"/></svg><span class="sh out b-ko" data-en="HOME">홈</span></span></div><div class="btn" id="pResume"><span class="bi"><svg><use href="#ic-play"/></svg><span class="sh out b-ko" data-en="RESUME">계속</span></span></div></div>
-    <div class="pconf" id="pConf"><div class="bx"><b data-en="Quit this run?">그만할까요?</b><p data-en="The run ends here as a loss.<br>You still get chips for the waves you cleared.">이번 판은 여기서 패배로 끝나요.<br>넘긴 파도만큼 칩은 받아요.</p>
+    <div class="pconf" id="pConf"><div class="bx"><b data-en="Return home?">홈으로 갈까요?</b>
+      <button type="button" id="wc-later" data-tap-exact hidden></button>
+      <p data-en="Quitting counts as a loss.<br>You keep chips for cleared waves.">그만두면 패배로 기록돼요.<br>넘긴 파도만큼 칩은 받아요.</p>
       <div class="row"><div class="btn ko" id="pNo" style="--c:var(--felt)"><span class="sh out" data-en="Keep going">계속하기</span></div><div class="btn ko" id="pQuit" style="--c:var(--brick)"><span class="sh out" data-en="Quit">그만두기</span></div></div></div></div>
   </div>
   <div id="bigflash"></div>
@@ -1124,8 +1141,8 @@ const IMG = PRE.small, ART = id => IMG(byId[id].art);
 RIG.small = true;
 const ARTBIG = id => "../mockups/rubberhose/" + byId[id].art;   // 레전더리 컷인처럼 크게 보일 땐 원본
 // 시작 카드에 있는 동안 전투에 나올 그림·음악을 전부 받아서 풀어 둔다 (preload.js). 다 될 때까지 START 는 막대가 차오르며 기다린다
-const LESSON = QS.has("learn") && !SPECIAL && !TEST_HASH && MODE.id === "easy" && FLOOR_N === 1;
-const REHEARSAL = LESSON && (QS.get("learn") === "practice" || !SAVE.tutOn());   // 설정에서 안내만 다시 볼 때는 티켓, 보상, 진행 기록이 없는 별도 연습
+const LESSON = QS.has("learn") && (QS.get("learn")==="practice" || !SAVE.battle()) && !SPECIAL && !TEST_HASH && MODE.id === "easy" && FLOOR_N === 1;
+const REHEARSAL = LESSON && (QS.get("learn") === "practice" || (!SAVE.tutOn() && !SAVE.firstPending()));   // 설정에서 안내만 다시 볼 때는 티켓, 보상, 진행 기록이 없는 별도 연습
 if (LESSON){
   document.body.classList.add("lr-learn");
   document.getElementById("overlay").dataset.wait = L("첫 무대 준비 중", "Setting the stage");
@@ -1401,7 +1418,7 @@ function togglePop(i){
   const s = slots[i], sym = byId[s.id], canMerge = s.units.length === 3 && s.r < 4, sell = sellVal(s);
   const NUM = t => t.replace(/×\d+(?:\.\d+)?|[+\-]\d+(?:\.\d+)?%?|\d+(?:\.\d+)?(?:%|초|s\b)/g, m => `<em>${m}</em>`);   // 숫자만 색을 달리해 눈에 띄게
   const row = (c, tag, o, nm) => `<p class="${c}"><i>${tag}</i>${nm ? `<b>${NM(o)}</b>` : ""}${NUM(L(o.desc, o.desc_en))}</p>`;
-  const skill = (s.r===4 ? `<p class="st-evolve">${Evolution.describe(s)}</p>` : "") + Combos.detail(s)
+  const skill = (s.r===4 ? `<p class="st-evolve">${Evolution.describe(s)}</p>` : "") + Combos.detail(s) + Plans.detail(s)
     + row("at", L("공격", "ATTACK"), sym.attack)
     + (s.r >= 2 && sym.epic ? row("ep", L("스킬", "SKILL"), sym.epic, 1) : "") + (s.r >= 4 && sym.legendary ? row("lg", L("궁극기", "ULTIMATE"), sym.legendary, 1) : "")
     + (s.r < 2 ? `<p class="nt">${L("스킬은 에픽 영웅부터 생겨요", "Skills start at Epic heroes")}</p>` : "")
@@ -1425,6 +1442,7 @@ function togglePop(i){
 function merge(i){
   const s = slots[i]; if (!s || s.units.length < 3 || s.r >= 4) return; closePop();
   const {combo,reward}=MergePanel.start(s.r+1), candidates=MergePanel.pool(s.r+1); run.merges = (run.merges || 0) + 1;
+  run.merging=(run.merging||0)+1;
   const R = run, pts = s.units.map((_, k) => portraitPos(i, k)), c = gpos(slotEls[i]), nr = s.r + 1;
   slots[i] = null; drawSlot(i); breakPig(s, c);
   // 셋이 빙글 돌며 가운데로 빨려 들어간다 → 흰 섬광 + 빛기둥 + MERGE! → 한 단계 위 하나가 튀어나온다
@@ -1434,6 +1452,7 @@ function merge(i){
     setTimeout(() => f.remove(), 270); FX.sparkle(p.x, p.y, 3); });
   SFX.pick_up(); window.SFXP?.play("slide", .5, {rate: 1.5}); setTimeout(() => {
     if (run !== R || R.paid) return;
+    R.merging--;
     hitstop(60 + nr * 15); if (nr >= 2) punch(1.02 + nr * .006); if (nr >= 2) screenFlash(RGLOW(nr), .3);   // 손맛: 셋이 부딪히는 순간 잠깐 멈추고 판이 통 커졌다 돌아온다
     FX.flash(c.x, c.y); FX.pillar(c.x, c.y + 60, RGLOW(nr), 70 + nr * 14); FX.ring(c.x, c.y, 70 + nr * 20, RGLOW(nr)); FX.sparkle(c.x, c.y, 6 + nr * 3);
     FX.pow(c.x, c.y - 30, combo > 1 ? L(`콤보 ×${combo}!`, `COMBO ×${combo}!`) : PWD("MERGE!"), combo > 1 ? "#f6d27c" : RGLOW(nr), 1 + nr * .12 + (combo > 1 ? .15 : 0));
@@ -1479,7 +1498,8 @@ for (let i = 0; i < 3; i++){ const d = document.createElement("div"); d.classNam
 // 행운 상자로 얻은(가진) 영웅만 나온다. 그 등급에 가진 영웅이 없으면(그럴 일 없게 시작 영웅을 등급마다 줌) 전부에서
 const GR = id => RIDX[byId[id].grade], HEROES = r => { const all = SYM.filter(s => GR(s.id) === r), mine = all.filter(s => SAVE.inTeam(s.id)); return mine.length ? mine : all.slice(0, 3); };   // 출전 명단 (등급마다 3명까지, save.js team)
 const pickHero = (r,h=HEROES(r)) => h[Math.random() * h.length | 0].id;
-const MINE = SYM.filter(s => SAVE.inTeam(s.id)), randSym = () => MINE[Math.random() * MINE.length | 0].id;   // 릴이 도는 동안 보이는 그림: 출전 영웅만 (확률과 무관)
+let MINE = SYM.filter(s => SAVE.inTeam(s.id));
+const randSym = () => MINE[Math.random() * MINE.length | 0].id;   // 릴이 도는 동안 보이는 그림: 출전 영웅만 (확률과 무관)
 const CLS = {melee: L("근접", "Melee"), archer: L("궁수", "Archer"), mage: L("마법사", "Mage")};
 // ===== 릴: 그림 띠(8칸)를 실제로 굴린다. 멈출 땐 2칸 이상 앞 칸에 결과 그림을 넣고 부드럽게 감속해서 그 칸에 선다 =====
 const CELLS = 8, backOut = x => { const c = 1.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }, outCubic = x => 1 - Math.pow(1 - x, 3), inOut = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
@@ -1590,6 +1610,7 @@ async function pull(){
   }
   else jackpot();
   drawLuck(); await W(150); spinning = false; $("pull").classList.remove("busy");
+  return res;
 }
 // ===== 행운 부적: 파도 5(미니보스)·10(보스)·15(미니보스)를 넘기면 3장 중 1장. 이번 판 끝까지 =====
 // ic: 부적 그림(위 svg symbol) · big: 카드의 큰 숫자 · s: 큰 숫자 밑 한 줄 · d: 눌렀을 때 전체 설명
@@ -1614,7 +1635,7 @@ const FATES = [
 ];
 const TYEN = {atk: L("공격력", "ATTACK"), eco: L("토큰", "TOKENS"), luck: L("행운", "LUCK"), chips: L("칩", "CHIPS")}, TYC = {atk: ["#ef8a6a", "#b03d2c"], eco: ["#f8da8a", "#e0a83c"], chips: ["#f4b0a0", "#b03d2c"], luck: ["#9fd38a", "#4b7a52"]};
 const CHW = [5, 10, 15];                                                   // 부적을 주는 파도 (미니보스 5·15, 보스 10)
-const chVar = c => `--a:${TYC[c.ty][0]};--b:${TYC[c.ty][1]}`, chIco = c => `<svg><use href="#${c.ic}"/></svg>`, chOf = id => CHARMS.find(x => x.id === id) || FATES.find(x=>x.id===id);
+const chVar = c => `--a:${TYC[c.ty][0]};--b:${TYC[c.ty][1]}`, chIco = c => `<svg><use href="#${c.ic}"/></svg>`, chOf = id => CHARMS.find(x => x.id === id) || FATES.find(x=>x.id===id) || Plans.list.find(x=>x.id===id);
 const has = id => !!run.charms?.includes(id);
 const AUTO = /bot|test/.test(TEST_HASH);   // 자동 시험은 화면 없이 바로 아무거나 고른다
 // 받침의 부적 자리 3개: 얻은 부적(메달) + 아직 빈 자리(어느 파도에서 주는지)
@@ -1640,22 +1661,26 @@ function offerCharm(tag, after){
   const show = () => {
     if (run !== R0 || run.paid) return;                                                                          // 판이 끝났거나 새 판이 시작됨
     if (game.querySelector(".modal.on")) return setTimeout(show, 300);   // 잭팟·멈춤·확률 창이 끝난 뒤에
-    running = false; closePop(); $("upPanel").classList.remove("on"); SFX.rare_shine(4); buzz([30, 40, 30]);
+    stopLever(); running = false; closePop(); $("upPanel").classList.remove("on"); SFX.rare_shine(4); buzz([30, 40, 30]);
     const paths=$("st-paths"), choices=FATES.filter(c=>!has(c.id));
-    paths.hidden=!CHW.some(w=>tag==="w"+w) || !choices.length;
+    const strategies=Plans.cards(tag);
+    paths.hidden=!CHW.some(w=>tag==="w"+w);
     const rate=contract=>(100*rarityTable(0,0,contract).find(([r])=>r===4)[1]).toFixed(2)+"%";
-    const draw=alt=>{
+    const draw=index=>{
+      const alt=index===1, strategy=index===2;
       paths.querySelectorAll("button").forEach((button,n)=>{
-        button.textContent=n?L("운명 선택","Fortune"):L("행운 부적","Charms");
-        button.setAttribute("aria-pressed",String(!!n===alt));
-        button.onclick=()=>{if(!$("charmCards").dataset.lock){SFX.ui_press();draw(!!n);}};
+        button.textContent=[L("행운 부적","Charms"),L("운명 선택","Fortune"),L("전략 선택","Strategy")][n];
+        button.hidden=n===1?!choices.length:n===2?!strategies.length:false;
+        button.setAttribute("aria-pressed",String(n===index));
+        button.onclick=()=>{if(!$("charmCards").dataset.lock){SFX.ui_press();draw(n);}};
       });
-      $("charm").querySelector(".sign .sh").textContent=alt?L("운명 선택","Fortune"):L("행운 부적!","Lucky Charm!");
-      $("charm").querySelector(".sign small").textContent=paths.hidden?L("하나를 골라요","Choose one"):L("두 목록을 통틀어 하나만 선택","Pick one from either list");
-      $("charmCards").innerHTML=(alt?choices:pool).map(c=>`<div class="prize ch ${c.ty}" data-id="${c.id}" data-tap-exact><span class="rib b-ko">${TYEN[c.ty]}</span><div class="med">${chIco(c)}</div><b>${L(c.ko,c.en)}</b><em class="big">${c.big}</em><span class="sub">${L(c.s,c.s_en)}</span></div>`).join("");
-      $("st-terms").textContent=alt && !has("contract")?L("황금 계약 · 일반 소환 시 레전더리 ","Gold Pact · Legend on a standard summon ")+rate(false)+" → "+rate(true):L("선택한 효과는 이번 판에만 적용돼요","Effects last for this run only");
+      $("charm").querySelector(".sign .sh").textContent=strategy?L("전략 선택","Strategy"):alt?L("운명 선택","Fortune"):L("행운 부적!","Lucky Charm!");
+      $("charm").querySelector(".sign small").textContent=paths.hidden?L("하나를 골라요","Choose one"):L("모든 목록에서 하나만 선택","Pick one from any tab");
+      $("charmCards").innerHTML=(strategy?strategies:alt?choices:pool).map(c=>`<div class="prize ch ${c.ty}" data-id="${c.id}" data-tap-exact><span class="rib b-ko">${strategy?Plans.ribbon(c.id):TYEN[c.ty]}</span><div class="med">${strategy?`<img class="sp-hero" src="${ART(c.hero)}" alt="">`:chIco(c)}</div><b>${L(c.ko,c.en)}</b><em class="big">${c.big}</em><span class="sub">${L(c.s,c.s_en)}</span></div>`).join("");
+      $("st-terms").textContent=strategy?L("이번 판에만 적용 · 부적을 눌러 효과 확인","This run only · Tap a badge to review"):alt && !has("contract")?L("황금 계약 · 일반 소환 시 레전더리 ","Gold Pact · Legend on a standard summon ")+rate(false)+" → "+rate(true):L("선택한 효과는 이번 판에만 적용돼요","Effects last for this run only");
     };
-    draw(false);
+    const choosingBuild=run.training || Plans.list.some(c=>has(c.id));
+    draw(strategies.length && choosingBuild ? 2 : 0);
     $("charm").classList.add("on");
     $("charmCards").onclick = e => { const el = e.target.closest(".prize"); if (!el || $("charmCards").dataset.lock) return; $("charmCards").dataset.lock = 1;
       const c = chOf(el.dataset.id); el.classList.add("picked"); [...$("charmCards").children].forEach(x => x !== el && x.classList.add("gone"));
@@ -1746,8 +1771,9 @@ function positionBoss(en, q){
   en.el.style.translate = q.x + "px " + y + "px";
   en.aimY = y + (10 - 32 * size) * en.scale;
 }
-function startWave(i){
-  if (i > 0 && ECO.wave_bonus) addTokens(ECO.wave_bonus * (DR.wb || 1), {x: 360, y: 120});   // 파도 보너스
+function startWave(i, restoring=false){
+  if(!restoring && i>0) Plans.wave();
+  if (!restoring && i > 0 && ECO.wave_bonus) addTokens(ECO.wave_bonus * (DR.wb || 1), {x: 360, y: 120});   // 파도 보너스
   waveI = i; const w = WAVES[i]; waveT = 0; Venue.wave(i,w); $("wave").textContent = w.wave + WTOT(); closePop();
   // 초반에는 영웅을 모을 시간을 주고, 후반에는 성장한 팀에 맞게 적 체력을 올린다.
   // 20파도 배율을 고정한 뒤 무한 모드의 기존 성장률만 적용한다.
@@ -1766,13 +1792,14 @@ function startWave(i){
     music("boss"); buzz([60, 40, 120]); spawnLeft = 0; ebarMode(boss);
   } else {
     spawnList = FLOOR_N > 1 ? w.spawn.concat(FLOOR.enemies) : w.spawn; spawnLeft = Math.round(w.count * CNT(i)); spawnT = 0; if (track !== "battle") music("battle");   // 2층부터 그 층 적이 섞인다
-    if (w.kind === "mini"){ makeEnemy("gold_chip",Venue.entry()); banner(L("미니 보스", "MINI BOSS"), L("금칩이 나타났다!", "Gold Chip incoming!")); SFX.boss(); UI.hap("heavy"); FX.shake(game, 6, 240); spawnList = w.also; spawnLeft = Math.round(w.also_count * CNT(i)); }
+    if (w.kind === "mini"){ if(!restoring) makeEnemy("gold_chip",Venue.entry()); banner(L("미니 보스", "MINI BOSS"), L("금칩이 나타났다!", "Gold Chip incoming!")); SFX.boss(); UI.hap("heavy"); FX.shake(game, 6, 240); spawnList = w.also; spawnLeft = Math.round(w.also_count * CNT(i)); }
     else if (i === 0){ if (!run.training) banner(DCH ? L("일일 도전", "Daily Run") : ENDLESS ? L("무한 모드", "Endless") : `${FTAG(FLOOR_N)} ${NM(FLOOR)}`, DCH ? L(DCH.ko + " · " + DCH.tx, DCH.en + " · " + DCH.tx_en) : ENDLESS ? `${FTAG(FLOOR_N)} ${NM(FLOOR)}` : L(MODE.ko, MODE.en)); SFX.wave_bell(); }   // 무한·일일: 첫 간판에 모드 이름 (일일은 오늘 규칙까지)
     else if (ENDLESS && i === 20){ banner(L("무한 구간!", "ENDLESS ZONE!"), L("이제 파도마다 적이 세져요", "Foes get tougher every wave")); SFX.boss(); FX.shake(game, 5, 220); UI.hap("heavy"); }
     else { $("wave").animate([{color:"#ffd477",transform:"scale(1.18)"},{transform:"none"}],{duration:420}); SFX.wave_bell(); }
     planSpecials(w);
     spawnGap = Math.min(w.gap ?? 1, (DATA.waves.wave_seconds - 1) / Math.max(1, spawnLeft));   // 파도 20초 안에 적이 다 나오게 (예전엔 간격이 길어 20초에 끊겨 뒤쪽 적이 안 나왔다)
   }
+  if(!restoring && i>0) WaveSave.queue();
 }
 // 패배 판정과 같은 집계. 숫자가 바뀔 때만 표시를 갱신한다.
 const EB = {el: $("ebar"), c: $("ecount"), i: $("ebar").querySelector("i"), u: $("ebar").querySelector("u"),
@@ -1844,6 +1871,7 @@ function mobSound(en,kind){
     if(kind==="death") SFX.chip_fall(); else SFX.hit();
   }
 }
+const showDamage=SAVE.pref("damageText")!==0;
 function damage(en, dmg, kind = "", src = SRC){
   if (en.dead || run.paid) return; if (dmg?.crit && !kind) kind = "crit"; dmg = +dmg * (kind==="link"?1:Venue.bonus(en)) * en.vuln * (1 + (en.sour || 0) * .02) * (en.markT > GT ? (en.bullseye ? 1.32 : 1.25) : 1) * (en.wine > GT ? 1.2 : 1) * (en.rage ? 1.2 : 1);   // 레몬 신맛 한 겹마다 +2% (영구) · 다트 표식 +25% · 포도주 웅덩이 +20%
   if (en.inv > 0 && dmg > 0){ const t = performance.now(); if (!(t - en._blk < 350)){ en._blk = t; const p = epos(en); FX.num(p.x, en.boss && p.y < 220 ? en.aimY + 104 : p.y - 30 * en.scale, L("막기", "BLOCK"), "blk"); } return; }   // 보스 기술: 무적
@@ -1860,7 +1888,7 @@ function damage(en, dmg, kind = "", src = SRC){
     }
   }
   if (dmg > 0 && kind !== "link" && en.link && en.linkT > GT && !en.link.dead) damage(en.link, dmg * (Stage.awake("heart") ? .75 : .6), "link", src);   // 큐피드 붉은 실: 이어진 적도 60% 같이 아프다
-  if (dmg > 0){
+  if (showDamage && dmg > 0){
     if (!kind) en.pendingDamage = (en.pendingDamage || 0) + dmg;
     if (kind || !en.nextNumber || GT >= en.nextNumber || en.hp <= 0){
       const p = epos(en), amount = kind ? dmg : en.pendingDamage;
@@ -1895,7 +1923,9 @@ function kill(en){
   if (en.trait === "lucky"){ const n = Math.round(pullCost() / bet); addTokens(n,p,true); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`무료 당기기! +${n}`, `Free pull! +${n}`), "legendary"); FX.ring(p.x,p.y,49,"#6ddf87"); SFX.rare_shine(4); }
   if (en.loot){ addTokens(en.loot,p,true); FX.label(lx(p.x), Math.max(150, p.y - 70), L(`훔친 토큰 되찾음 +${en.loot}`, `Loot back +${en.loot}`), "epic"); }
   if (en.trait === "split" && !en.small) [-14, 14].forEach(o => makeEnemy("dice", {gate:en.gate,dir:en.dir,s: en.s + o, hp: ENE.dice.hp * .35, scale: .62, reward: 1, small: true}));
-  if (en.trait === "mini"){ run.minis++; banner(L("격파!", "CLEAR!"), L("+25 토큰", "+25 tokens")); const tag = "w" + (en.wave || WAVES[waveI].wave), R = run; setTimeout(() => run === R && offerCharm(tag), 1100); }
+  if (en.trait === "mini"){ run.minis++; banner(L("격파!", "CLEAR!"), L("+25 토큰", "+25 tokens")); const tag = "w" + (en.wave || WAVES[waveI].wave), R = run;
+    R.waitCharm=(R.waitCharm||0)+1;
+    setTimeout(() => run === R && offerCharm(tag,()=>{R.waitCharm--; WaveSave.queue();}), 1100); }
   if (en.boss) CastStage.forget(en);
   if (en.boss && en.tele) clearTarget(en);          // 경고 중에 쓰러지면 묶일 자리 표시도 지운다
   if (en.boss && en.split && !en.half) return splitBoss(en, p);                        // 악마 모드: 둘로 갈라진다
@@ -1968,7 +1998,7 @@ FX.pow = () => {};   // 만화 글자(BOP! WHIP! UPPERCUT! …)는 판을 가려
 // 느린 화면: ms 동안 게임 시간이 f 배로 흐른다 (보스를 쓰러뜨린 순간). 손맛 끔이면 안 함
 function slowmo(ms, f){ if (!FX.juice) return; slowUntil = performance.now() + ms; slowF = f; }
 // 판이 통 커졌다 돌아온다 (scale 속성이라 흔들기 translate 와 안 부딪힌다)
-function punch(k = 1.03, ms = 220){ if (FX.juice) $("arena").animate([{scale: "1"}, {scale: String(k), offset: .3}, {scale: "1"}], {duration: ms, easing: "ease-out"}); }
+function punch(k = 1.03, ms = 220){ if (FX.juice && FX.camera) $("arena").animate([{scale: "1"}, {scale: String(k), offset: .3}, {scale: "1"}], {duration: ms, easing: "ease-out"}); }
 function hitstop(ms){ if (!FX.juice) return; const t = performance.now(); if (t - stopLast < 250) return; stopLast = t; stopUntil = Math.max(stopUntil, t + ms); }   // 0.25초에 한 번까지
 // 캐릭터별 맞는 순간 (data/symbols.json impact). 만화 글자(JAB! ZAP! …)는 치명타일 때만 뜬다. 스킬은 cast() 가 띄운다
 function impact(s, k, p){
@@ -1983,7 +2013,7 @@ function impact(s, k, p){
   if (!dense && im.power === 3) FX.shake(game, 4, 150);
 }
 // 치명타: 일반 8% → 레전더리 16%. 피해 ×2, 숫자가 크고 노랗게, 그 영웅의 만화 글자
-const CRIT = s => .08 + s.r * .02 + Combos.crit(s) + (Stage.luck(s.cell) ? .05 : 0);
+const CRIT = s => .08 + s.r * .02 + Combos.crit(s) + (s.r<4 && has("deadeye") ? .18 : 0) + (Stage.luck(s.cell) ? .05 : 0);
 // 공격 몸짓: 근접은 적 쪽으로 훅 들어갔다 돌아오고(베기 자국), 원거리·마법은 쏘는 순간 살짝 뒤로 밀린다
 function lunge(u, c, t, melee){ if (!FX.juice || !u.el || FX.reduced || (dense && !melee)) return; const dx = t.x - c.x, dy = t.y - c.y, d = Math.hypot(dx, dy) || 1, m = (melee ? Math.min(30, d * .35) : -9) * Math.min(1,(u.rig?.h || 90)/90);
   u.el.animate([{translate: "0 0"}, {translate: `${(dx / d * m).toFixed(1)}px ${(dy / d * m * .6).toFixed(1)}px`, offset: melee ? .3 : .25}, {translate: "0 0"}], {duration: melee ? 280 : 220, easing: "cubic-bezier(.2,.9,.3,1)"}); }
@@ -2012,7 +2042,7 @@ function checkSyn(){ const on = new Set(slots.filter(Boolean).map(x => x.id)), a
   if (act.size) run.duo = true;
   if (!run.trio && new Set([...on].map(id=>byId[id].class)).size === 3) run.trio = true;
   synOn = act; Combos.check(); slots.forEach((x, i) => { const v = !!x && act.has(x.id), el = slotEls[i]; if (el._syn !== v){ el._syn = v; el.classList.toggle("syn", v); } }); }
-const strikePower = s => BOTPW * Stage.multiplier(s) * Combos.power(s) * (has("deal")?1.2:1) * (synOn.has(s.id) ? SYN_MUL : 1) * (1 + (s.ct || 0) * .05) * (s.rowB || 1) * (s.crownUntil > GT ? 2 : 1) * (wishUntil > GT ? 1.25 : 1) * byId[s.id].attack.dmg * RAR[s.r].mult * (1 + LV.atk * UP.atk.per_level) * SAVE.mul(s.id) * (has("cls_" + byId[s.id].class) ? 1.4 : 1);
+const strikePower = s => BOTPW * Stage.multiplier(s) * Combos.power(s) * Plans.power(s) * (has("deal")?1.2:1) * (synOn.has(s.id) ? SYN_MUL : 1) * (1 + (s.ct || 0) * .05) * (s.rowB || 1) * (s.crownUntil > GT ? 2 : 1) * (wishUntil > GT ? 1.25 : 1) * byId[s.id].attack.dmg * RAR[s.r].mult * (1 + LV.atk * UP.atk.per_level) * SAVE.mul(s.id) * (has("cls_" + byId[s.id].class) ? 1.4 : 1);
 const RB = s => { SRC = s.id; const v = strikePower(s);
   return s.crit ? Object.assign(new Number(v * 2), {crit: true}) : v; };
 // 배수를 곱해도 치명타 표시가 남게 (그냥 곱하면 숫자 객체가 풀려서 큰 노랑 숫자가 안 뜬다)
@@ -2351,11 +2381,15 @@ function drawPaw(){ $("cab").classList.toggle("paw", pawOn); }
 // 황금 거위: 빈 칸에 알을 낳는다. 빈 칸이 없으면 토큰 10
 const EGG_T = 6;
 function layEgg(from){ const free = slots.map((s, k) => s || eggs.some(e => e.i === k) ? -1 : k).filter(k => k >= 0); if (!free.length){ addTokens(10, from); return; }
-  const i = rnd(free), q = gpos(slotEls[i]), el = document.createElement("div"); el.className = "egg"; el.style.left = q.x + "px"; el.style.top = q.y + 40 + "px"; game.appendChild(el);
+  const golden=Stage.awake("goose");
+  eggAt(rnd(free),golden,GT+(golden?3:EGG_T),from);
+}
+function eggAt(i,golden,t,from){
+  const q = gpos(slotEls[i]), el = document.createElement("div"); el.className = "egg"; el.style.left = q.x + "px"; el.style.top = q.y + 40 + "px"; game.appendChild(el);
+  eggs.push({i,el,golden,t}); if(!from) return;
   el.animate([{transform: `translate(${from.x - q.x}px,${from.y - q.y - 40}px) scale(.5)`}, {transform: `translate(${(from.x - q.x) / 2}px,${(from.y - q.y) / 2 - 140}px) scale(.9)`, offset: .5}, {transform: "none"}], {duration: 520, easing: "ease-in"});
   setTimeout(() => { FX.dust(q.x, q.y + 60); FX.sparkle(q.x, q.y + 30, 5); FX.label(q.x, q.y - 40, L("황금알!", "Golden egg!"), "epic"); }, 520);
-  const golden=Stage.awake("goose");
-  eggs.push({i,el,golden,t:GT+(golden?3:EGG_T)}); }
+}
 // 알이 깬다: 일반 45% · 레어 40% · 에픽 13% · 유니크 2%. 그 자리가 비어 있으면 거기 선다
 function hatch(e){ const q = gpos(slotEls[e.i]); if(e.golden) addTokens(2,q); e.el.remove(); FX.poof(q.x, q.y + 40, 6, 1.2); FX.burst(q.x, q.y + 20, "#f6d27c", 10); FX.pow(q.x, q.y - 40, PWD("HATCH!"), "#f6d27c", 1.1);
   const x = Math.random(), r = x < .02 ? 3 : x < .15 ? 2 : x < .55 ? 1 : 0; summon(pickHero(r), r, {x: q.x, y: q.y + 40}, e.i); }
@@ -2382,7 +2416,6 @@ function skullGhost(p){ const sk = slots.find(x => x && x.id === "skull"); if (!
 
 // ===== 보스 기술 (data/enemies.json bosses[].mech): every초마다 하나. warn초 전에 머리 위 ! + 글자로 미리 알린다 =====
 // summon 졸개 부름 · freeze 영웅 자리 묶음 · haste 둘레 적 빠르게 · heal 체력 회복 · shield 무적 · steal 토큰 가져감. 악마 모드는 split(갈라짐)이 더해진다
-const MECH_TX = {summon: ["졸개 호출!", "SUMMON!"], freeze: ["빨간 칸을 비워요!", "Clear the red tile!"], haste: ["빙글빙글!", "SPIN UP!"], heal: ["더블! 회복", "DOUBLES!"], shield: ["문 잠근다!", "LOCKDOWN!"], steal: ["하우스 몫!", "HOUSE CUT!"]};
 const MECH_C = {summon: "#e0a83c", freeze: "#e0574a", haste: "#ff6a2a", heal: "#7ab55c", shield: "#7ec8ff", steal: "#f6d27c"};
 function armBoss(en, b, art, tint){ en.bid = b.id; BossMotion.prepare(en); en.mech = b.mech || null; en.mT = b.mech ? b.mech.every * .6 : 0; en.art = art; en.tint = tint; en.split = !!TWIST; }   // 첫 기술은 조금 일찍
 // 2단계: 체력이 절반 아래로 내려가면 분노. 기술이 빨라지고 걸음도 빨라지지만 받는 피해가 20% 는다 (damage)
@@ -2449,6 +2482,7 @@ function crowd(){
 // GT: 게임 시계(초). 배속·멈춤을 따라간다. 기절·웅덩이·저주·벽처럼 '몇 초 동안'은 모두 이 시계로 잰다 (벽시계로 재면 ×2 배속에서 두 배로 길어진다)
 let GT = 0;
 function tick(t){
+  if(run.saveWave && running) WaveSave.store();
   MergePanel.tick(t);
   if (!running || t < stopUntil){ last = t; return; }   // 멈칫 동안 게임 시간도 멈춤
   const dt = Math.min(.05, (t - last) / 1000) * SPEED * (t < slowUntil ? slowF : 1); last = t; GT += dt; const T = GT, w = WAVES[waveI];
@@ -2529,6 +2563,7 @@ function tick(t){
         if (!compact || !k) lunge(u, c, tp, melee); if (AttackArt.direct(s.id) && (!dense || !k)) FX.strike(s.id,o,tp,1+s.r*.08);
         if (s.id==="cherry" && u.ramp>=.599) flourish(s.id,o);
         ATK[sym.fx.basic](i, k, sc, best, o); if (s.r >= 2) EPIC[s.id](i, k, s, best, o);
+        Plans.strike(s,k,best);
         if(s.r===4 && run.legendRank>=3)Evolution.attack(i,k,s,best,o);
       };
       hitMs ? setTimeout(go, hitMs) : go();   // 손맛: 움츠렸다가 때리는 순간에 쏜다
@@ -2571,7 +2606,7 @@ function nextBet(){
   FX.label(g.x - 40, g.y - 96, bet === 1 ? L("판돈 ×1 · 보통", "Bet ×1 · normal") : bet === 2 ? L("판돈 ×2 · 절반은 한 등급 위", "Bet ×2 · 50% one tier up") : L("판돈 ×3 · 늘 한 등급 위", "Bet ×3 · always one tier up"), bet === 3 ? "legendary" : bet === 2 ? "epic" : "info");
 }
 function jackpot(){
-  running = false; SFX.jackpot(); stinger(); buzz([40, 60, 40, 60, 120]); $("machine").classList.add("gold"); $("jp").classList.add("on"); result(L("777 잭팟!", "777 Jackpot!"), "#f6d27c", UI.lang() !== "en");
+  stopLever(); running = false; SFX.jackpot(); stinger(); buzz([40, 60, 40, 60, 120]); $("machine").classList.add("gold"); $("jp").classList.add("on"); result(L("777 잭팟!", "777 Jackpot!"), "#f6d27c", UI.lang() !== "en");
   bigWin(4, true);   // 카지노 연출: 창 위로 번쩍 + 동전 분수 + 흔들림 + heavy·success
   const rain = $("rain"); rain.innerHTML = "";
   for (let i = 0; i < 40; i++){ const d = document.createElement("div"); d.className = "drop"; d.style.left = Math.random() * 720 + "px"; d.style.animationDuration = 1.2 + Math.random() * 1.5 + "s"; d.style.animationDelay = Math.random() * 1.2 + "s"; rain.appendChild(d); }
@@ -2747,7 +2782,14 @@ function deny(){ const el = $("pull"); SFX.ui_deny(); buzz(60); el.classList.rem
 let overlayMode = "start";
 // 판이 끝나면 칩을 준다 (홈 CREW 에서 영웅 레벨업에 쓴다)
 function pay(won){
-  if (REHEARSAL || run.paid) return; run.paid = true;
+  if (REHEARSAL || run.paid) return;
+  run.paid=true;
+  SAVE.batch(()=>{
+    if(!DEVQ) SAVE.closeBattle();
+    settleRun(won);
+  });
+}
+function settleRun(won){
   const wave = WAVES[waveI].wave, cleared = won ? wave : wave - 1, before = ENDLESS ? SAVE.inf(INFK) : SAVE.fl(MODE.id, FLOOR_N).best;
   const stars = SPECIAL ? [false, false, false] : [won, won && run.maxN <= STAR_N, won && run.time <= STAR_T], wasOpen = FLOOR_N < 6 && SAVE.floorOpen(MODE.id, FLOOR_N + 1);
   const newStars = SPECIAL ? [] : SAVE.finish(MODE.id, FLOOR_N, wave, stars);   // 무한·일일은 층 기록·별을 건드리지 않는다
@@ -2782,7 +2824,7 @@ function drawBossClock(){
   const b = live().filter(e => e.boss && e.mech).reduce((a, x) => !a || x.mT < a.mT ? x : a, null);
   if (!b?.tele && Venue.phaseHint()) return;
   if (!b) return;
-  const k = b.mech.kind, text = b.tele ? MECH_TX[k] : CAST_NAME[k];
+  const k = b.mech.kind, text = b.tele && k==="freeze" ? ["빨간 칸을 비워요!", "Clear the red tile!"] : CAST_NAME[k];
   const label = b.tele ? L("기술 임박", "INCOMING") : focusE?.boss ? L("집중 공격", "FOCUSED") : L("보스 탭 · 집중 공격", "Tap boss to focus");
   const sec = Math.max(0, Math.ceil(b.mT));
   const el = $("info"), html = `<span class="lr-alert lr-cast${b.tele ? " urgent" : ""}"><b>${label}</b>${L(...text)}<i>${sec}${L("초", "s")}</i></span>`;
@@ -2837,7 +2879,7 @@ const mmssT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const BULBS = n => `<div class="bl t">${"<i></i>".repeat(n)}</div><div class="bl b">${"<i></i>".repeat(n)}</div>`;
 // 결과 카드: 전구 간판(Busted!/You Win!) · 왜 끝났나(그림) · 파도/처치/시간 · 별 · 칩. 버튼은 HOME + AGAIN(티켓 1)/NEXT
 // why: "crowd" 적 60마리 · "boss" 보스 시간 초과
-function endScreen(won, why = ""){ running = false; overlayMode = "end"; ["pause", "odds", "charm", "jp", "upPanel"].forEach(id => $(id).classList.remove("on")); $("machine").classList.remove("gold"); setDuck(false); closePop();   // 끝 화면 뒤에 다른 창이 남아 있지 않게 (마지막 보스 직후에 멈춤·확률·잭팟이 열린 경우)
+function endScreen(won, why = ""){ stopLever(); running = false; overlayMode = "end"; ["pause", "odds", "charm", "jp", "upPanel"].forEach(id => $(id).classList.remove("on")); $("machine").classList.remove("gold"); setDuck(false); closePop();   // 끝 화면 뒤에 다른 창이 남아 있지 않게 (마지막 보스 직후에 멈춤·확률·잭팟이 열린 경우)
   MergePanel.reset();
   run.why = why; const o = $("overlay"), wave = WAVES[waveI].wave;
   o.classList.add("end", won ? "win" : "lose");
@@ -2853,6 +2895,7 @@ function endScreen(won, why = ""){ running = false; overlayMode = "end"; ["pause
     <div class="why"><span class="ar">${art}</span><b>${line}</b></div>
     <div class="estats"><div><span>${L("파도", "Wave")}</span><b>${wave}<small>${WTOT()}</small></b></div><div><span>${L("처치", "Defeated")}</span><b>${run.kills || 0}</b></div><div><span>${L("시간", "Time")}</span><b>${mmssT(run.time)}</b></div></div>
     ${Recap.html(wave, why)}${rewardHTML()}`;
+  FirstGift.bind($("ecard"));
   Recap.bind($("ecard"));
   if(won) Tactics.encore();
   $("start").querySelector(".sh").textContent = NEXT ? L(`다음 ${FTAG(FLOOR_N + 1)}`, `NEXT ${FTAG(FLOOR_N + 1)}`) : L("다시", "AGAIN"); $("start").classList.toggle("tix", !NEXT); o.classList.add("on");
@@ -2863,8 +2906,10 @@ function lose(why){ SFX.lose(); UI.hap("error"); music(null); pay(false); endScr
 function win(){ SFX.win(); UI.hap("success"); music("win"); pay(true); endScreen(true);
   const rain = $("overlay").querySelector(".wrain"); rain.innerHTML = "";
   for (let i = 0; i < 36; i++){ const d = document.createElement("div"); d.className = "drop"; d.style.left = Math.random() * 720 + "px"; d.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; d.style.animationDelay = Math.random() * 1.8 + "s"; rain.appendChild(d); } }
-function reset(tutorial = false){
+function reset(tutorial = false, saved=null){
+  stopLever();
   amBusy=false; MergePanel.reset();
+  if(run.training) MINE = SYM.filter(s => SAVE.inTeam(s.id));   // 첫 선물에서 바꾼 명단을 다시 도전 릴 그림에도 반영
   delete $("charmCards").dataset.lock; $("charm").classList.remove("on");
   CastStage.reset();
   stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig,.mb-out,.enemy.boss").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target"));
@@ -2875,6 +2920,7 @@ function reset(tutorial = false){
   run = {costume:Combos.costumeOn(), hits:{}, awakened:0, lamps:Array(18).fill(0), legendRank:0, minis: 0, bosses: 0, fresh: [], paid: false, charms: [], offered: [], time: 0, maxN: 0, dmg: {}, spSeen: {}}; NEXT = null; drawCharms();
   slotEls.forEach((_,i)=>Stage.tile(i)); $("upPanel").classList.remove("on");
   tokens = DR.tok ?? ECO.start_tokens; pullN = 0; bet = 1; drawBet(); cost = pullCost(); luck = 0; LV = {atk:0, spd:0, luck:0}; drawTok(true); drawLuck(); drawUp(); synOn.clear();
+  if(saved){ WaveSave.restore(saved); return; }
   run.training = tutorial; crowd(); startWave(0); drawInfo();
 }
 if (LESSON) addEventListener("pointerdown", () => {
@@ -2888,16 +2934,7 @@ $("ecard").addEventListener("pointerup", e => {
   stopStinger(); bgm.pause(); location.href = "home.html?from=battle&missions=1";
 });
 $("home").addEventListener("click", () => { stopStinger(); bgm.pause(); setTimeout(() => location.href = "home.html?from=battle", 120); });
-$("pull").addEventListener("click", () => { if (!leverDrag) pull(); leverDrag = false; });
-// 레버를 아래로 끌어도 돌린다, 릴 창을 눌러도 돌린다 (한 손으로 아무 데나)
-let leverY = null, leverDrag = false, leverK = 0; const ROD = $("pull").querySelector(".rod");
-const leverSet = k => { leverK = k; ROD.style.transform = k ? `scaleY(${(1 - k * 1.5).toFixed(3)})` : ""; ROD.style.animation = k ? "none" : ""; };   // k 0~1: 막대가 위 → 아래로 넘어간다
-$("pull").addEventListener("pointerdown", e => { leverY = e.clientY; leverDrag = false; leverK = 0; try { $("pull").setPointerCapture(e.pointerId); } catch (x) {} });
-$("pull").addEventListener("pointermove", e => { if (leverY == null) return; const k = Math.max(0, Math.min(1, (e.clientY - leverY) / (120 * SCALE)));
-  if (k > .06) leverDrag = true; if (leverK < .4 && k >= .4) UI.hap("select"); leverSet(k);
-  if (k >= .7){ leverY = null; leverSet(0); pull(); } });   // 끝까지 안 내려도 70% 에서 돌린다 (yank 동작이 이어서 나머지를 내린다)
-["pointerup", "pointercancel"].forEach(ev => $("pull").addEventListener(ev, () => { const k = leverK; leverY = null; leverSet(0);
-  if (k > .06 && FX.juice) ROD.animate([{transform: `scaleY(${1 - k * 1.5})`}, {transform: "scaleY(1.08)", offset: .6}, {transform: "none"}], {duration: 260, easing: "ease-out"}); }));   // 덜 당기고 놓으면 튕겨 올라감
+const stopLever=bindLever($("pull"));
 $("machine").addEventListener("click", () => pull());
 $("upBtn").addEventListener("click", () => { if (window.TUT?.on) return;   // 처음 안내 동안은 강화 창을 열지 않는다
   closePop(); drawUp(); $("upPanel").classList.add("on"); tutEv("upopen"); });
@@ -2909,9 +2946,24 @@ function noTix(){ overlayMode = "notix"; const o = $("overlay"), t = SAVE.tix();
 $("start").addEventListener("click", () => { if (!$("overlay").classList.contains("on")) return;
   if (overlayMode === "notix"){ location.href = "home.html?from=battle"; return; }
   if (!READY){ FX.ui_deny?.($("start")); return; }   // 그림을 아직 받는 중
-  const tut = overlayMode !== "pause" && !(NEXT && overlayMode === "end") && (SAVE.tutOn() || REHEARSAL);   // 맨 처음 판: 처음 안내 · 티켓 안 씀 · 적 체력 보정
-  if (overlayMode !== "pause" && !(NEXT && overlayMode === "end") && !tut && !SAVE.useTix()){ noTix(); return; }
-  if (NEXT && overlayMode === "end"){ SAVE.select(MODE.id, FLOOR_N + 1); location.href = NEXT; return; } audio(); $("overlay").classList.remove("end", "win", "lose", "start"); const resume = overlayMode === "pause"; if (!resume){ reset(tut); track = null; } $("overlay").classList.remove("on"); running = true; music(resume && track ? track : "battle"); if (tut) window.TUT?.start?.(); });
+  if(NEXT && overlayMode==="end"){ SAVE.select(MODE.id,FLOOR_N+1); location.href=NEXT; return; }
+  const resume=overlayMode==="pause", saved=overlayMode==="start" ? WaveSave.match() : null;
+  const tut=!resume && !saved && (SAVE.tutOn() || SAVE.firstPending() || REHEARSAL);
+  audio();
+  if(!resume){
+    const started=SAVE.batch(()=>{
+      if(!tut && !saved && !SAVE.useTix()) return false;
+      reset(tut,saved);
+      if(!saved && !tut) WaveSave.queue();
+      return true;
+    });
+    if(!started){ noTix(); return; }
+  }
+  $("overlay").classList.remove("end","win","lose","start","on");
+  running=true;
+  music(resume && track ? track : boss ? "boss" : "battle");
+  if(tut) window.TUT?.start?.();
+});
 // 홈에서 무료 연습을 선택했을 때만 시작 카드를 건너뛴다. 유료 입장은 항상 직접 확인한다.
 if (LESSON) addEventListener("DOMContentLoaded", async () => {
   await PRELOAD;
@@ -2924,6 +2976,7 @@ const HOWS = {pull: ["hw-pull", "PULL", "같은 그림 3개<br>= 영웅", "Match
 const HOWK = {pull: "당기기", merge: "합치기", move: "옮기기", danger: "위험"};
 const howHTML = ks => `<div class="how">${ks.map(k => { const [ic, t, ko, en] = HOWS[k]; return `<div><i><svg><use href="#${ic}"/></svg></i><b class="b-ko">${L(HOWK[k], t)}</b><span>${L(ko, en)}</span></div>`; }).join("")}</div>`;
 $("pHow").innerHTML = howHTML(["pull", "merge", "move", "danger"]);
+$("pHow").querySelector("span").innerHTML=L("길게 눌러 연속<br>떼면 정지","Hold to repeat<br>Let go to stop");
 // 시작 전 카드 채우기
 { const b = BOSS[FLOOR.boss], art = b.art, got = SAVE.fl(MODE.id, FLOOR_N).s;
   $("bTitle").textContent = SPECIAL ? (DCH ? L("일일 도전", "Daily Challenge") : L("무한 모드", "Endless")) : `${FTAG(FLOOR_N)} ${NM(FLOOR)}`;
@@ -2944,7 +2997,7 @@ function battleFeedback(host, state){
   if (button) button.dataset.note = [FTAG(FLOOR_N), L("파도 ", "Wave ") + WAVES[waveI].wave, state].join(" · ");
 }
 function openPause(silent){ if (!running || $("pause").classList.contains("on")) return; if (!silent){ audio(); SFX.ui_press(); }
-  running = false; closePop(); setDuck(true); const n = live().filter(e => !e.boss).length, left = STAR_T - run.time;
+  stopLever(); running = false; closePop(); setDuck(true); const n = live().filter(e => !e.boss).length, left = STAR_T - run.time;
   $("pRun").innerHTML = `<img src="../mockups/rubberhose/cut/em_${MODE.id}_1.png" alt=""><div><b class="b-ko">${DCH ? L("일일 도전 · ", "Daily · ") : ENDLESS ? L("무한 · ", "Endless · ") : ""}${FTAG(FLOOR_N)} ${L(FLOOR.ko, FLOOR.name)}</b><small class="b-ko">${L(MODE.ko + " · 파도 ", MODE.id.toUpperCase() + " · WAVE ")}${WAVES[waveI].wave}${WTOT()}</small></div>`;
   $("pStats").innerHTML = `<div class="${n >= 45 ? "lost" : ""}"><span>${L("적 · 60이면 패배", "Foes · lose at 60")}</span><b>${n}<small>/60</small></b></div>
     <div><span>${L("시간", "Time")}</span><b>${mmssT(run.time)}</b></div>
@@ -2963,7 +3016,22 @@ function closePause(){ $("pause").classList.remove("on"); setDuck(false); runnin
 $("help").onclick = () => openPause();
 $("info").onclick = () => openPause();   // 위 별 띠를 누르면 멈춤 창에서 별 설명을 본다
 $("pResume").onclick = () => { SFX.ui_press(); closePause(); };
-$("pHome").onclick = () => { SFX.ui_press(); $("pConf").classList.add("on"); };
+$("pHome").onclick = () => {
+  SFX.ui_press();
+  const saved=WaveSave.match(), later=$("wc-later");
+  later.hidden=!saved || SAVE.storage==="off";
+  if(!later.hidden){
+    const wave=saved.wave;
+    later.innerHTML=L("홈으로 · 나중에 계속","Home · Resume later")+
+      `<small>${L(`${wave}파도 저장 지점부터 · 티켓 소모 없음`,`Wave ${wave} checkpoint · No ticket needed`)}</small>`;
+  }
+  $("pConf").classList.add("on");
+};
+$("wc-later").onclick=()=>{
+  if(run.paid || !SAVE.battle()) return;
+  SFX.ui_press(); stopStinger(); bgm.pause();
+  location.replace("home.html?from=battle");
+};
 $("pNo").onclick = () => { SFX.ui_press(); $("pConf").classList.remove("on"); };
 $("pQuit").onclick = () => { SFX.ui_press(); pay(false); bgm.pause(); setTimeout(() => location.href = "home.html?from=battle", 120); };
 [$("pResume"), $("pHome"), $("pNo"), $("pQuit")].forEach(b => press(b));
@@ -2992,7 +3060,17 @@ $("dbEpic").onclick = () => { force = "epic"; pull(); };
 $("dbLeg").onclick = () => { force = "leg"; pull(); };
 $("dbWave").onclick = () => { if (boss){ enemies.filter(e => e.boss).forEach(e => { e.dead = true; e.el.remove(); enemies.splice(enemies.indexOf(e), 1); }); boss = null; ebarMode(null); } if (waveI < WAVES.length - 1) startWave(waveI + 1); else if (running){ running = false; win(); } };   // 마지막 파도에서 누르면 그대로 멈춰 있지 않고 승리
 tokens = DR.tok ?? ECO.start_tokens; LV = {atk:0, spd:0, luck:0}; luck = 0; drawLuck();
-drawTok(true); drawCharms(); $("start").classList.toggle("tix", !SAVE.tutOn());   // 시작 카드: START 위 티켓 1장 딱지 (처음 안내 판은 공짜)
+drawTok(true); drawCharms();
+{
+  const saved=WaveSave.match(), prev=SAVE.battle();
+  $("start").classList.toggle("tix", !saved && !SAVE.tutOn() && !SAVE.firstPending() && !REHEARSAL);
+  if(saved){
+    $("bSub").textContent=L(`${saved.wave}파도부터 계속 · 티켓 소모 없음`,`Wave ${saved.wave} · Resume without a ticket`);
+    $("start").querySelector(".sh").textContent=L("이어하기","RESUME");
+  }else if(prev && !REHEARSAL && !DEVQ){
+    $("bSub").textContent=L(`시작하면 기존 ${prev.wave}파도 기록을 덮어써요`,`Starting replaces your Wave ${prev.wave} save`);
+  }
+}   // 시작 카드: START 위 티켓 1장 딱지 (처음 안내 판은 공짜)
 music("intro");   // 시작 카드에서는 홈 곡을 이어서 (앱은 바로 나고, 브라우저는 첫 터치 뒤)
 
 // ===== 확률 시험: battle.html#oddstest (돌리기 함수를 그대로 N번 불러 세어 본다) =====

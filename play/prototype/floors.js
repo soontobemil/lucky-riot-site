@@ -154,7 +154,11 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
       db.style.display = SPOPEN() && !SAVE.dch().done ? "" : "none"; }
     const plate = document.querySelectorAll(".plate .sh"); if (plate.length === 2){ plate[0].textContent = TAG(mode, floor); plate[1].textContent = L(fl.ko, fl.name.toUpperCase()); plate.forEach(p => p.className = "sh" + UI.kf(p.textContent)); }
     const sub = document.querySelector("#play .sub");
-    if (sub) sub.textContent = SAVE.tutOn() ? L("첫 판은 티켓 없이 · 적 체력 감소", "First run · No ticket · Lower enemy HP") : `${TAG(mode, floor)} · ${FN(fl)}`;
+    const last=SAVE.battle();
+    if (sub && last){
+      const place=last.daily?L("일일","Daily"):last.endless?L("무한","Endless"):TAG(last.mode,last.floor);
+      sub.textContent=L(`${place} · ${last.wave}파도 · 티켓 소모 없음`,`${place} · Wave ${last.wave} · No ticket`);
+    }else if (sub) sub.textContent = SAVE.tutOn() || SAVE.firstPending() ? L("첫 판은 티켓 없이 · 적 체력 감소", "First run · No ticket · Lower enemy HP") : `${TAG(mode, floor)} · ${FN(fl)}`;
     const sn = document.getElementById("starN"); if (sn){ sn.textContent = total(); const of = sn.nextElementSibling; if (of) of.textContent = "/" + SAVE.STARS_MAX; }
   }
   el.addEventListener("click", e => {

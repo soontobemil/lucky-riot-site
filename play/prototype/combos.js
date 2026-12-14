@@ -5,14 +5,19 @@ const Combos = (() => {
     {id:"jack", heroes:["seven","bar","cherry"], color:"#855327", title:["슈퍼 잭팟","Super Jackpot"], desc:["세 영웅 치명타 확률 +6%p","The trio gains 6 points of crit chance"]},
     {id:"hex", heroes:["skull","blackcat"], color:"#74458d", title:["죽음의 저주","Death Hex"], desc:["6초마다 체력 1위 적이 2초간 받는 피해 +12%","Every 6s, the healthiest foe takes +12% damage for 2s"]},
     {id:"royal", heroes:["crown","trumpet"], color:"#25687b", title:["왕실 행진","Royal March"], desc:["모든 영웅 공격 속도 +6%","All heroes attack 6% faster"]},
-    {id:"gold", heroes:["diamond","piggy"], color:"#35624b", title:["황금 경제","Gold Rush"], desc:["한 파도에 한 번 토큰 +3","Gain 3 tokens once per wave"]}
+    {id:"gold", heroes:["diamond","piggy"], color:"#35624b", title:["황금 경제","Gold Rush"], desc:["한 파도에 한 번 토큰 +3","Gain 3 tokens once per wave"]},
+    {id:"volley", heroes:["heart","lemon","cherry"], color:"#a73268", title:["하트 연사","Heart Volley"], desc:["세 영웅 피해 +22%","These three deal +22% damage"]},
+    {id:"brass", heroes:["bar","bell","clover"], color:"#8d5123", title:["황금 종","Golden Chime"], desc:["세 영웅 피해 +20%","These three deal +20% damage"]},
+    {id:"disco", heroes:["soda","jukebox"], color:"#2b687c", title:["거품 무도회","Bubble Disco"], desc:["두 영웅 치명타 확률 +12%p","Both gain 12 points of crit chance"]}
   ];
   const symbols=Object.fromEntries(DATA.symbols.symbols.map(s=>[s.id,s]));
   const name=r=>L(...r.title), effect=r=>L(...r.desc);
   const ready=r=>SAVE.comboStatus(r.id)===1;
   const active=id=>run.ensembles?.active.has(id);
-  const power=s=>active("fruit") && recipes[0].heroes.includes(s.id) ? 1.15 : 1;
-  const crit=s=>active("jack") && recipes[1].heroes.includes(s.id) ? .06 : 0;
+  const byRecipe=Object.fromEntries(recipes.map(r=>[r.id,r]));
+  const member=(id,s)=>active(id) && byRecipe[id].heroes.includes(s.id);
+  const power=s=>(member("fruit",s)?1.15:1)*(member("volley",s)?1.22:1)*(member("brass",s)?1.2:1);
+  const crit=s=>member("jack",s) ? .06 : member("disco",s) ? .12 : 0;
   const tempo=()=>active("royal") ? 1.06 : 1;
   const present=list=>new Set(list.filter(s=>s?.units.some(u=>!u.hidden)).map(s=>s.id));
   function lost(rest){

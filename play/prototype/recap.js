@@ -20,7 +20,7 @@ const Recap = (() => {
       return L("보스의 길목에 가장 강한 영웅을 끌어다 놓으세요.", "Drag your strongest hero into range of the boss.");
     }
     if (why !== "crowd") return "";
-    if (slots.some(s => s && s.r < 4 && s.units.length >= 3))
+    if (slots.some(s => s && s.r < 4 && s.units.length >= 3 && Plans.group(s)===1))
       return L("같은 영웅이 3명 모였어요. 합쳐서 더 높은 등급을 뽑으세요.", "A trio was ready. Merge it for a higher-tier hero.");
     if (boost("spd")) return L(`토큰 ${tokens}개가 남았어요. 공격 속도를 올려 적을 줄이세요.`, `${tokens} tokens left. Upgrade SPEED to thin the crowd.`);
     if (!slots.some(Boolean)) return L("당기기로 영웅을 소환해 적을 막으세요.", "Pull to summon heroes and hold off the crowd.");

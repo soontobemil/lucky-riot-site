@@ -11,6 +11,8 @@ const MergePanel=(()=>{
     const pairs=[...after].filter(id=>duo(id,before)&&!duo(id,after)&&
       (!candidates.length||candidates.some(h=>!byId[id].synergy.includes(h.id))));
     const lost=Combos.lost(rest);
+    const group=Math.max(...indices.map(i=>Plans.group(slots[i])));
+    if(group>1)lost.push(L("3인조 ×","Trio ×")+group);
     if(pairs.length)lost.unshift(L("짝 +12%","Duo +12%")+" · "+pairs.map(id=>NM(byId[id])).join(", "));
     return lost;
   }

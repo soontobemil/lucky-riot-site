@@ -88,6 +88,8 @@
         <div><span class="ic">${IC.music}</span><span class="k">${L("음악 곡", "Music track")}</span><span class="pf-trk"><i data-bgm="-1"><svg><use href="#i-back"/></svg></i><span class="fit">${bgmName()}</span><i data-bgm="1"><svg><use href="#i-back"/></svg></i></span></div>
         <div><span class="ic">${IC.vib}</span><span class="k">${L("진동", "Vibration")}<small>${L("레버 · 합치기 · 뽑기 손맛", "Lever, merges and pulls")}</small></span>${UI.toggle(SAVE.pref("vib") !== 0, 'data-k="vib"')}</div>
         <div><span class="ic">${IC.sfx}</span><span class="k">${L("효과음", "Sound effects")}<small>${L("릴 · 공격 · 단추 소리", "Reels, hits and buttons")}</small></span>${UI.toggle(sfx, 'data-k="sfx"')}</div>
+        <div><span class="ic"><svg viewBox="0 0 40 40" fill="#97dac6" stroke="#201b14" stroke-width="3.5" stroke-linecap="round"><rect x="10" y="10" width="20" height="20" rx="4"/><path d="M5 10L2 17L6 23L3 30M35 10L38 17L34 23L37 30" fill="none"/></svg></span><span class="k">${L("화면 흔들림", "Screen shake")}<small>${L("전투 중 흔들림과 순간 확대","Battle shake and zoom")}</small></span>${UI.toggle(SAVE.pref("screenShake")!==0, 'data-k="screenShake"')}</div>
+        <div><span class="ic"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#f6d27c" stroke="#201b14" stroke-width="3.5"/><path d="M16 11L13 29M26 11L23 29M11 16H30M10 24H29" stroke="#201b14" stroke-width="3.5" stroke-linecap="round"/></svg></span><span class="k">${L("피해 숫자","Damage numbers")}<small>${L("회복·방어 표시는 유지해요","Healing and blocks stay visible")}</small></span>${UI.toggle(SAVE.pref("damageText")!==0, 'data-k="damageText"')}</div>
         <div><span class="ic"><svg><use href="#i-scroll"/></svg></span><span class="k">${L("게임 방법 다시 보기", "How to play")}<small>${L("처음 안내를 연습 판으로 다시 해 봐요", "Replay the first-run tutorial")}</small></span>${UI.btn({t: L("보기", "Play"), color: "green", size: "s", data: 'data-tut="1"'})}</div>
       </div>
       ${UI.feedback()}
@@ -113,6 +115,7 @@
     const t = e.target.closest(".u-tog");
     if (t){ const on = !t.classList.contains("on"); t.classList.toggle("on", on);
       if (t.dataset.k === "music") window.SND?.setMusic(on);
+      if (["screenShake","damageText"].includes(t.dataset.k)) SAVE.pref(t.dataset.k,on?1:0);
       if (t.dataset.k === "vib"){ SAVE.pref("vib", on ? 1 : 0); if (on) UI.hap("medium"); }
       if (t.dataset.k === "sfx"){ SAVE.pref("sfx", on ? 1 : 0); if (on) window.SND?.tone(880, .06, "triangle", .12); }
       return; }

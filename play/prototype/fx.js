@@ -493,12 +493,16 @@
       C.sparkle(L, x, y - 10, 3); },
     // 피해 숫자. kind: "" | "crit"(크게, 금→빨강, 뒤에 별) | "huge" | "heal" | "blk"
     num(L, x, y, text, kind = ""){
+      // 밀집전에는 치명타·큰 피해 표시에도 상한을 둔다. 방어·회복 신호는 보존한다.
+      if (PMAX <= 220 && kind !== "heal" && kind !== "blk"){
+        const limit = PMAX <= 110 ? 9 : 15;
+        if (L.nm.length >= limit + (kind === "huge" ? 3 : kind === "crit" ? 2 : 0)) return;
+      }
       if (PMAX <= 220 && (kind === "crit" || kind === "huge")){
         const size = kind === "huge" ? 1.35 : 1;
         if (L.nm.some(n => n.big >= size && n.t < 300 && Math.abs(n.x - x) < 102 && Math.abs(n.y - y) < 88)) return;
       }
       if (PMAX <= 220 && (!kind || kind === "link")){
-        if (L.nm.length >= (PMAX <= 110 ? 10 : 18)) return;
         if (L.nm.some(n => n.t < 180 && Math.abs(n.x - x) < 54 && Math.abs(n.y - y) < 40)) return;
       }
       const st = NK[kind] || NK[""], i = nNext++ % NMAX; if (nOwn[i]) nOwn[i].dead = 1; numTile(i, String(text) + (kind === "crit" ? "!" : ""), st);
@@ -681,9 +685,11 @@
     }
     gone(d,1220);
   }
+  const screenShake=window.SAVE?.pref?.("screenShake")!==0;
   let powLast = 0, shakeUntil = 0, shakeEl = null;
   const FX = {
     signature: seal, get reduced(){ return reduced.matches; },
+    get camera(){ return !reduced.matches && screenShake; },
     juice: !location.search.includes("nojuice"),   // ?nojuice = 손맛 효과 끄기 (전후 비교)
     // 자동 시험용(봇 등): true 면 아무것도 만들지도 그리지도 않는다 (캔버스·rAF·DOM 없음). 총알·운석의 onHit 만 setTimeout 으로 제때 부른다
     lite: false,
@@ -695,7 +701,7 @@
       const el = mk("fx-pow", x + (Math.random() * 30 - 15), y, {"--c": color, "--f": f + "px", "--d": d + "px", "--r": (Math.random() * 16 - 8).toFixed(1) + "deg"});
       el.innerHTML = `<i></i><s></s><b class="${/[가-힣]/.test(word) ? "ko" : ""}">${word}</b>`; gone(el, 640); },
     // 화면 흔들림: 요소의 translate만 흔든다 (transform은 건드리지 않음). 약한 흔들림이 강한 것을 덮지 않는다.
-    shake(el, px = 5, ms = 180){ if (!FX.juice || FX.lite || reduced.matches || !el) return; const t = performance.now();
+    shake(el, px = 5, ms = 180){ if (!FX.juice || FX.lite || !FX.camera || !el) return; const t = performance.now();
       if (t < shakeUntil && el === shakeEl && px <= (shakeEl._px || 0)) return; shakeUntil = t + ms; shakeEl = el; el._px = px;
       const k = []; for (let i = 0; i <= 6; i++){ const d = px * (1 - i / 6); k.push({translate: i === 6 ? "0 0" : `${(Math.random() * 2 - 1) * d}px ${(Math.random() * 2 - 1) * d}px`}); }
       el._shk?.cancel(); const a = el._shk = el.animate(k, {duration: ms, easing: "linear"}); a.id = "shake"; a.onfinish = () => { el._px = 0; }; },

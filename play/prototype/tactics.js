@@ -129,7 +129,7 @@ const Tactics=(()=>{
     return list.sort((a,b)=>b.gain-a.gain).slice(0,2);
   }
   function clean(){
-    slotEls.forEach(el=>el.classList.remove("st-guide","st-guide-from","st-tile"));
+    slotEls.forEach(el=>el.classList.remove("st-guide","st-guide-from","st-tile","lv-partner"));
     $("st-links")?.remove();
   }
   function suggest(j){
@@ -139,17 +139,20 @@ const Tactics=(()=>{
   function guide(i,j){
     clean();if(window.TUT?.on)return;
     if(i===j)choices(i).forEach(({j})=>suggest(j));
-    const s=slots[i], a=slotEls[j], lines=[];
+    const s=slots[i], a=slotEls[j], lines=[], pairs=[];
     slotEls.forEach((el,k)=>{
       if(j===k)return;
       const v=slots[k===i?j:k];if(!v)return;
       const adj=Math.abs(k%6-j%6)<=1 && Math.abs(Math.floor(k/6)-Math.floor(j/6))<=1;
-      const ids=[s.id,v.id];
+      const ids=[s.id,v.id], duo=byId[s.id].synergy?.includes(v.id);
       const active=(adj && (ids.includes("trumpet") || (ids.includes("clover")&&Stage.awake("clover")))) ||
-        (Math.floor(k/6)===Math.floor(j/6) && ids.includes("crown")) || byId[s.id].synergy?.includes(v.id);
-      if(active)lines.push(`M${a.offsetLeft+45} ${a.offsetTop+103}L${el.offsetLeft+45} ${el.offsetTop+103}`);
+        (Math.floor(k/6)===Math.floor(j/6) && ids.includes("crown")) || duo;
+      if(!active)return;
+      if(duo)el.classList.add("lv-partner");
+      (duo?pairs:lines).push(`M${a.offsetLeft+45} ${a.offsetTop+103}L${el.offsetLeft+45} ${el.offsetTop+103}`);
     });
-    if(lines.length)field.insertAdjacentHTML("afterbegin",`<svg id="st-links" viewBox="0 0 546 468" aria-hidden="true"><path d="${lines.join("")}"/></svg>`);
+    if(lines.length || pairs.length)field.insertAdjacentHTML("afterbegin",`<svg id="st-links" viewBox="0 0 546 468" aria-hidden="true">
+      <path class="lv-glow" d="${lines.join("")+pairs.join("")}"/><path class="lv-aura" d="${lines.join("")}"/><path class="lv-pair" d="${pairs.join("")}"/></svg>`);
   }
   function coaching(hint){
     if (window.TUT?.on || waveI!==2 || waveT<DATA.waves.wave_seconds-4 || selected>=0 || press0 || $("upPanel").classList.contains("on"))return false;
