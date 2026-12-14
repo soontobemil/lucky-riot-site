@@ -28,7 +28,7 @@ const Recap = (() => {
   }
 
   // 양쪽 모두 피해를 올리는 출전 가능한 짝 중 패배 원인에 해당하는 피해가 컸던 조합을 추천한다.
-  function duo(why){
+  function bestPair(why){
     const team = SAVE.team();
     const damage = id => {
       const all = run.dmg[id] || 0, boss = run.bossDmg?.[id] || 0;
@@ -41,7 +41,10 @@ const Recap = (() => {
           pairs.push({ids:[id,partner], score:damage(id) + damage(partner)});
       }
     }
-    const best = pairs.sort((a,b) => b.score - a.score)[0];
+    return pairs.sort((a,b) => b.score - a.score)[0];
+  }
+  function duo(why){
+    const best=bestPair(why);
     if (!best) return "";
     const pct = Math.round((SYN_MUL - 1) * 100);
     return `<div class="rr-duo">${best.ids.map(id=>`<img src="${ART(id)}" alt="">`).join("")}
@@ -91,5 +94,5 @@ const Recap = (() => {
     close.onclick = () => show(false);
     panel.onkeydown = e => { if (e.key === "Escape") show(false); };
   }
-  return {html,bind};
+  return {html,bind,bestPair,duo};
 })();

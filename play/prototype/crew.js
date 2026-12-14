@@ -916,6 +916,6 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
       later(() => pow(W / 2, 80, L("용!", "DRAGON!"), "#ff8a3a", 1.2), ms + 80); later(() => shake(a, 8, 300), ms * .4); return 1200; },
   };
 
-  window.CREW = {open(){ draw(); SC.open(); }, home};
+  window.CREW = {open(id){ draw(); SC.open(); if(typeof id==='string' && byId[id])openHero(id); }, home};
   home();
 })();

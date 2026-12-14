@@ -132,7 +132,7 @@
     setTeam(id, on){ const t = teamFix(), D = syms(), g = D.find(x => x.id === id)?.grade; if (!g || !SAVE.owns(id)) return "no";
       const same = t.filter(x => D.find(y => y.id === x)?.grade === g);
       if (on){ if (t.includes(id)) return "ok"; if (same.length >= TEAM_N) return "full"; d.team = [...t, id]; }
-      else { if (!t.includes(id)) return "ok"; if (same.length <= 1) return "last"; d.team = t.filter(x => x !== id); }
+      else { if (!t.includes(id)) return "ok"; if (same.length <= 1) return "last"; d.team = t.filter(x => x !== id); if(id===d.firstHero)delete d.debut; }
       write(); return "ok"; },
     owns: id => TEST || d.own.includes(id),                       // 자동 시험은 모두 가진 걸로 (예전 균형 그대로)
     mine: id => d.cards[id] || 0,                                  // 이 영웅 이름이 적힌 카드
@@ -414,11 +414,22 @@
     delete d.battle; delete d.firstBattle; write();
   };
   SAVE.tutDone = (inPlay=false) => { if (TEST || d.tut) return; if(inPlay && !d.runs) d.firstBattle=1; d.tut = 1; delete d.tutForce; write(); };
+  // 첫 선물의 등급은 그대로 추첨하고, 동의한 경우에만 해당 등급의 첫 영웅을 지정한다.
+  SAVE.debutHero = () => d.debut && d.firstHero && SAVE.inTeam(d.firstHero) ? d.firstHero : null;
+  SAVE.debutChoice = id => !!id && d.firstHero===id && !d.debutUsed && SAVE.owns(id);
+  SAVE.debut = (id,on) => {
+    if(!SAVE.debutChoice(id) || (on && !SAVE.inTeam(id))) return false;
+    d.debut=!!on;write();return true;
+  };
+  SAVE.debutDone = id => {
+    if(!id || d.firstHero!==id || !d.debut) return;
+    delete d.debut;d.debutUsed=true;write();
+  };
   SAVE.firstBoxReady = () => !TEST && !!d.tut && !d.fbox && !SAVE.firstPending();
   SAVE.claimFirstBox = pool => SAVE.batch(() => {
     if (!SAVE.firstBoxReady()) return null;
     const out = SAVE.openBox(1, pool, 0);
-    if (out){ d.fbox = 1; write(); }
+    if (out){ d.fbox = 1; if(out[0]?.fresh)d.firstHero=out[0].id; write(); }
     return out;
   });
   // ----- 업적: 한 번 받는 칩 보상. v = 지금 값, n = 목표 -----

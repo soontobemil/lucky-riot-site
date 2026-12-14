@@ -1,11 +1,11 @@
 // 첫 무대용 셀 애니메이션. 정적인 잉크·채색은 작은 캔버스에 한 번만 그린다.
 window.DebutScene=(()=>{
   const mounted=new WeakMap();
-  function mount(host){
+  function mount(host,lobby=false){
     if(!host) return;
     if(mounted.has(host)) return mounted.get(host);
     const canvas=document.createElement("canvas");
-    const W=680,H=610,scale=Math.min(1.5,Math.max(1,(devicePixelRatio||1)*.55));
+    const W=680,H=610,scale=Math.min(lobby?1:1.5,Math.max(1,(devicePixelRatio||1)*.55));
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     canvas.width=Math.round(W*scale); canvas.height=Math.round(H*scale);
     canvas.style.cssText="width:100%;height:100%;display:block;pointer-events:none";
@@ -440,7 +440,8 @@ window.DebutScene=(()=>{
       ellipse(307,511,213,20,"#130b1766");
       ellipse(215,514,101,12,"#160e13a8");
       ellipse(399,514,86,13,"#160e13a8");
-      lucky(t);boxer(t);cherries(t);magic(t);
+      lucky(t);
+      if(!lobby){boxer(t);cherries(t);magic(t);}
       for(const [x,y,s,d] of [[103,63,18,0],[595,155,24,1.23],[71,341,15,2.04],[555,252,10,2.86],[120,104,11,3.11],[533,66,12,3.67],[615,332,17,4.32],[40,225,10,5.71]]){
         twinkle(x,y,s*(motion.matches ? .77 : pulse(t,d,.74)));
       }
@@ -452,11 +453,11 @@ window.DebutScene=(()=>{
       if(stopped||document.hidden||motion.matches) return;
       if(!host.isConnected){dispose();return}
       if(start==null)start=now;
-      if(now-last>=32){
+      if(now-last>=(lobby?40:32) && (!lobby || !document.querySelector('.u-pnl.on,.u-scr.on,#floors.on'))){
         const t=((now-start)%6600)/1000;
         paint(t);last=now;
         for(const [key,at] of [["pull",1.15],["land",3.16],["hit",4.03]]){
-          if(t>=at&&prev<at&&t-at<.15)host.dispatchEvent(new CustomEvent("lr-scene",{detail:key}));
+          if(!lobby&&t>=at&&prev<at&&t-at<.15)host.dispatchEvent(new CustomEvent("lr-scene",{detail:key}));
         }
         prev=t;
       }

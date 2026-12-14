@@ -1,7 +1,7 @@
 // 파도 경계에서 전투에 필요한 값만 보존한다. DOM, 투사체, 효과 큐는 새로 만든다.
 const WaveSave = (() => {
   const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o[k]!=null).map(k=>[k,o[k]]));
-  const stats="training lesson hits awakened firstAwake lamps legendRank minis bosses fresh charms offered time maxN dmg bossDmg spSeen kills merges ults duo trio lost2 lost3 ultHint".split(" ");
+  const stats="debutUsed training lesson hits awakened firstAwake lamps legendRank minis bosses fresh charms offered time maxN dmg bossDmg spSeen kills merges ults duo trio lost2 lost3 ultHint".split(" ");
   const group="id r aim pinned ct stunUntil crownUntil fanUntil".split(" ");
   const unit="cd sk n ramp".split(" ");
   const foe="type s gate dir wave max hp sp reward small scale shield shieldMax vault hT s0 lap frozen stun vuln sour markT".split(" ");

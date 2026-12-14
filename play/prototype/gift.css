@@ -5,9 +5,6 @@
 .fg-open img,.fg-open svg{height:53px;width:60px;object-fit:contain;pointer-events:none}
 .fg-card:focus{outline:none}
 .fg-card{display:grid;justify-items:center;text-align:center;gap:12px;font:28px/1.2 Jua,sans-serif;word-break:keep-all}
-.fg-stage{width:100%;height:310px;position:relative;border:5px solid var(--ink);border-radius:28px;background:radial-gradient(ellipse at 50% 88%,#291810 0 13%,transparent 14%),repeating-conic-gradient(from 10deg at 50% 85%,#47245233 0 14deg,transparent 14deg 28deg),radial-gradient(ellipse at 50% 73%,#ffdf84,#ab4f37 67%,#4d2029);overflow:hidden;box-shadow:inset 0 0 0 4px var(--gold-lt)}
-.fg-stage img{width:92%;height:93%;object-fit:contain;margin-top:5px}
-.fg-stage span{position:absolute;bottom:16px;left:16px;padding:9px 17px;border-radius:16px;border:4px solid var(--ink);color:#fff9df;-webkit-text-stroke:5px var(--ink);paint-order:stroke;font-size:27px}
 .fg-card h2,.fg-card b{font-weight:400}
 .fg-card h2{font-size:44px;line-height:1.05}
 .fg-skill{font-size:24px;color:#71431b}
@@ -17,5 +14,23 @@
 .fg-choices button{padding:8px 3px 12px;background:#fff3d9;font-size:22px}
 .fg-choices img{display:block;margin:auto auto 4px;width:80px;height:82px;object-fit:contain;pointer-events:none}
 .fg-card .fg-next{background:linear-gradient(#437c5a,#164231);color:var(--cream);width:100%;font-size:32px;margin-top:10px;min-height:96px}
-@media(prefers-reduced-motion:no-preference){.fg-stage img{animation:fg-reveal .36s cubic-bezier(.15,.75,.31,1.25)}}
-@keyframes fg-reveal{from{transform:translateY(36px) scale(.65);opacity:0}}
+.fg-card .fg-stage{width:100%;height:222px;position:relative;overflow:hidden;isolation:isolate;padding:0;display:block;background:radial-gradient(ellipse at 73% 92%,#221124 0 10%,transparent 11%),repeating-conic-gradient(from 0deg at 50% 80%,#ffffff0c 0 8deg,transparent 9deg 19deg),linear-gradient(#321d42,#a84c38 80%,#483133 81%)}
+.fg-stage>*{position:absolute;pointer-events:none}
+.fg-star{left:6%;width:40%;bottom:21px;display:grid;place-items:center;font-style:normal}
+.fg-stage .fg-foe{right:10%;bottom:31px;width:150px;height:135px;object-fit:contain}
+.fg-stage canvas{width:100%;height:100%;inset:0}
+.fg-stage :is(span,b){font:22px "Lilita One",Jua;color:#fff1c9;background:#21151a;padding:3px 13px;border-radius:14px}
+.fg-stage span{top:4px;left:5px}
+.fg-stage b{bottom:6px;right:7px}
+.fg-choices button{position:relative;padding:14px 3px 9px}
+.fg-choices button.fg-good,.fg-cast[aria-pressed=true]{border-color:#276944;box-shadow:inset 0 0 0 3px #7cb77b,0 4px #191416;background:#e5f4ca}
+.fg-card .fg-choices small,.fg-cast small{display:block;color:#235837;font:600 21px/1.16 "Riot Text",Jua}
+.fg-card .fg-choices small.fg-lost{color:#972c17}
+.fg-choices strong{position:absolute;top:0;right:0;background:#21664b;color:#fff3c5;padding:2px 7px;font:20px "Lilita One",Jua;border-radius:12px}
+.fg-action .fg-undo{font:25px Jua;min-height:72px;background:#ffefc9}
+.fg-action .fg-cast{min-height:92px;padding:8px;font-size:26px}
+.fg-cast small{margin-top:4px;color:#3c3824}
+.fg-card{gap:9px}
+.fg-action{padding-block:12px}
+.fg-odds{font:26px Jua;text-align:center;color:#ffe8a8;background:#302027;padding:10px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){.fg-star .rig *{animation:none!important}}

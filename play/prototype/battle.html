@@ -764,7 +764,9 @@ html:not([lang=en]) #pause .pconf .btn.ko .sh{font-family:Jua,sans-serif;font-si
 /* 그림을 받는 동안: START 아래에 막대가 차오르고 글자는 흐리다 */
 #start .ldb{display:none;position:absolute;left:14px;right:14px;bottom:9px;height:10px;border-radius:999px;background:rgba(29,23,18,.45);overflow:hidden;z-index:1}
 #start .ldb::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--ld,0%);background:var(--gold-lt);transition:width .15s linear}
-#start.ld .ldb{display:block} #start.ld>.sh{opacity:.55}
+#start.ld .ldb{display:block} #start.ld>.sh{visibility:hidden}
+#start.ld:before{content:attr(data-loading);position:absolute;inset:0;display:grid;place-items:center;font:35px Jua;color:#fff5d5}
+#start.ld .tk1{visibility:hidden}
 #start::before{inset:5px 5px auto 5px}
 .rcoin{left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:4px solid var(--ink);background:radial-gradient(circle at 36% 30%,#fff6cf,#f6d27c 38%,#e0a83c 72%);pointer-events:none;z-index:3;will-change:transform}
 /* ===== 카지노 스타일 덧칠 (홈 화면들과 맞춤): 금테 검은 알약 · 카지노 칩 단추 · 금테 펠트 판 ===== */
@@ -1162,12 +1164,31 @@ const SCORE = DEVIL ? ["lr_velvet", "lr_velvet"] : FLOOR_N % 2 ? ["lr_clover","l
 const MID_BOSS = FLOOR.boss === "dealer" ? "b07" : "dealer";
 const laterArt = [...PRE.battle(DATA, [], DEVIL), ...[MID_BOSS,FLOOR.boss].map(BossMotion.sheet)];
 if(!LESSON && QS.has("learn")) ["sfx","cues","bosscore"].forEach(PRE.audioPack);
-const PRELOAD = PRE.load(LESSON ? PRE.lesson(DATA) : laterArt, k => {
+// 입장 직후에 쓰는 층, 팀, 적만 기다린다. 저장된 보스전은 해당 보스 시트도 미리 읽는다.
+function openingArt(){
+  if(LESSON)return PRE.lesson(DATA);
+  const save=SAVE.battle();
+  const saved=save?.mode===MODE.id&&save.floor===FLOOR_N&&!!save.daily===!!DCH&&save.endless===ENDLESS?save:null;
+  const wave=WAVES[(saved?.wave||1)-1]||WAVES[0];
+  const roster=new Set(SAVE.team());
+  for(const s of saved?.board||[])if(byId[s?.id])roster.add(s.id);
+  const types=new Set([...(wave.spawn||[]),...(FLOOR_N>1?FLOOR.enemies:[])]);
+  for(const e of [...(Array.isArray(saved?.foes)?saved.foes:[]),...(Array.isArray(saved?.spQ)?saved.spQ:[])])if(ENE[e?.type])types.add(e.type);
+  const first=[DEVIL?"art/devil.webp":"art/tower.webp",IMG(BOSS[FLOOR.boss].art),...Array.from(roster,ART),...Array.from(types,Mob.sheet)];
+  if(wave.kind==="boss")first.push(BossMotion.sheet(wave.wave===10?MID_BOSS:FLOOR.boss));
+  return first;
+}
+const PRELOAD = PRE.load(openingArt(), k => {
   const b = document.getElementById("start");
+  if(b)b.dataset.loading=L("준비 중","Loading…");
   if(b) b.style.setProperty("--ld",Math.round(k * 100) + "%");
   if(LESSON) window.Marquee?.progress(k);
 })
-  .then(() => { READY = true; document.getElementById("start")?.classList.remove("ld"); });
+  .then(() => {
+    READY=true;
+    document.getElementById("start")?.classList.remove("ld");
+    if(!LESSON && !TEST_HASH)setTimeout(()=>PRE.load(laterArt,null,2),650);
+  });
 const RBG = r => RAR[r].color === "rainbow" ? "linear-gradient(90deg,#e0574a,#e0a83c,#7ab55c,#4f8fd0,#8a5cc8)" : RAR[r].color;
 const RGLOW = r => RAR[r].color === "rainbow" ? "#f6d27c" : RAR[r].color;
 const $ = id => document.getElementById(id), game = $("game"); FX.use(game);
@@ -1581,6 +1602,9 @@ function faces(res){
   return [{id:a}, {id:b}, {id:c}];
 }
 function result(text, color, ko){ $("result").innerHTML = `<span class="${ko ? "ko" : ""}" style="color:${color || "#fbf4e4"}">${text}</span>`; clearTimeout(result.t); result.t = setTimeout(() => $("result").innerHTML = "", 1400); }   // 빨리 돌려도 앞 결과의 타이머가 새 글자를 지우지 않게
+function debutPick(){
+  return run.training || run.debutUsed || REHEARSAL || SPECIAL || DEVQ ? null : SAVE.debutHero();
+}
 async function pull(){
   audio(); if (spinning || !running || finale || (window.TUT?.on && !window.TUT.allowPull)) return;
   if (tokens < cost){ deny(); return; }
@@ -1590,6 +1614,8 @@ async function pull(){
   SFX.lever_pull(); buzz(20); UI.hap("medium"); $("pull").classList.remove("yank"); void $("pull").offsetWidth; $("pull").classList.add("yank"); $("lucky").classList.remove("shake"); void $("lucky").offsetWidth; $("lucky").classList.add("shake");
   let res = rollPull();
   if (pawOn && (res.kind === "two" || res.kind === "miss")){ pawOn = false; drawPaw(); const {r, up} = betUp(rollRarity()); res = {kind: "match", id: pickHero(r), r, up, paw: true}; }   // 행운 고양이가 빗나갈 릴을 붙잡아 소환으로
+  const guest=debutPick();
+  if(guest && res.kind==="match" && res.r===GR(guest)){ res.id=guest; res.debut=true; }
   const fs = faces(res), big = res.kind === "jackpot" || (res.kind === "match" && res.r >= 2);
   if (res.lucky) $("machine").classList.add("gold");
   reels.forEach((_, i) => startSpin(i));
@@ -1613,7 +1639,11 @@ async function pull(){
     if (res.r >= 2) bigWin(res.r);   // 에픽 이상: BIG/MEGA WIN 연출 (레전더리는 컷인이 간판 대신)
     if (res.paw){ const g = gpos(reels[2]); FX.pow(g.x, g.y - 40, PWD("MEOW!"), "#f6d27c", 1.2); FX.sparkle(g.x, g.y, 8); FX.label(g.x - 120, g.y - 120, L("냥! 고양이가 릴을 붙잡았어요", "Paw hold! The cat caught the reel"), "epic"); }
     if (res.up){ const g = gpos(reels[1]); FX.label(g.x - 110, g.y - 150, L(`판돈 ×${B} · 한 등급 위!`, `Bet ×${B} · tier up!`), "legendary"); }
-    summon(res.id, res.r, gpos(reels[1]), window.TUT?.on ? 9 : -1);
+    const landed=summon(res.id, res.r, gpos(reels[1]), window.TUT?.on ? 9 : -1);
+    if(landed && res.debut){
+      run.debutUsed=res.id;
+      FX.label(360,680,L(NM(byId[res.id])+" 첫 출전!",NM(byId[res.id])+" debuts!"),"legendary");
+    }
   } else if (res.kind === "two" || res.kind === "miss"){
     const two = res.kind === "two", back = two ? (has("horse") ? paid : paid >> 1) : 0;
     const gain = Math.min(PULL.luck_max - luck, (two && !has("horse") ? 1 : 2) * B);
@@ -1734,6 +1764,7 @@ function summon(id, r, from, pref = -1){
     }
     meet(id,p); tutEv("land",{id,i:at});
   },520);
+  return true;
 }
 
 // ===== 적·파도 =====
@@ -2750,9 +2781,11 @@ function oddsSheet(){
     table.forEach(row => row[1] = boosted.get(row[0]) || 0);
   }
   const chips = t => `<div class="chips">${t.map(([r, p], i) => `<div class="chip" style="background:${RBG(r)};transition-delay:${.5 + i * .12}s"><span class="n b-ko">${RN(r)}</span>${num(p)}</div>`).join("")}</div>`;
+  const coming=debutPick();
   $("oddsSheet").innerHTML = `
   <div class="ohead"><span class="bulbs t"></span><h2 class="b-ko">${L("확률", "Odds")}</h2><span class="bulbs b"></span><span class="lv b-ko">${L(UP.luck.ko + " 레벨 ", "LUCK Lv.")}${LV.luck}</span></div>
   <div class="obody">
+    ${coming?`<div class="fg-odds">${L(`첫 ${RN(GR(coming))} 소환은 ${NM(byId[coming])} · 등급 확률은 동일`,`First ${RN(GR(coming))} match → ${NM(byId[coming])} · Tier odds unchanged`)}</div>`:""}
     <section class="osec"><h3>${full ? L("다음 뽑기 · 행운 가득", "Next pull · Full luck") : pawOn ? L("다음 뽑기 · 고양이 고정", "Next pull · Paw hold") : L("다음 뽑기", "Next pull")}</h3>
       <div class="split">${kinds.map(([k, c]) => `<i style="background:${c}" data-w="${P[k] * 100}"></i>`).join("")}</div>
       ${kinds.map(([k, c, mr, t, sub]) => `<div class="prow${k === "jackpot" ? " jp" : ""}">${mr}<span class="dot" style="background:${c}"></span><span class="tx">${t}<small>${sub}</small></span>${num(P[k])}</div>`).join("")}
@@ -2807,7 +2840,7 @@ function pay(won){
   if (REHEARSAL || run.paid) return;
   run.paid=true;
   SAVE.batch(()=>{
-    if(!DEVQ) SAVE.closeBattle();
+    if(!DEVQ){ SAVE.debutDone(run.debutUsed); SAVE.closeBattle(); }
     settleRun(won);
   });
 }
@@ -2917,7 +2950,7 @@ function endScreen(won, why = ""){ stopLever(); running = false; overlayMode = "
     <div class="why"><span class="ar">${art}</span><b>${line}</b></div>
     <div class="estats"><div><span>${L("파도", "Wave")}</span><b>${wave}<small>${WTOT()}</small></b></div><div><span>${L("처치", "Defeated")}</span><b>${run.kills || 0}</b></div><div><span>${L("시간", "Time")}</span><b>${mmssT(run.time)}</b></div></div>
     ${Recap.html(wave, why)}${rewardHTML()}`;
-  FirstGift.bind($("ecard"));
+  FirstGift.bind($("ecard"),why);
   Recap.bind($("ecard"));
   if(won) Tactics.encore();
   $("start").querySelector(".sh").textContent = NEXT ? L(`다음 ${FTAG(FLOOR_N + 1)}`, `NEXT ${FTAG(FLOOR_N + 1)}`) : L("다시", "AGAIN"); $("start").classList.toggle("tix", !NEXT); o.classList.add("on");

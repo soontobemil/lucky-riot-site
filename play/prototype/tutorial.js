@@ -312,7 +312,9 @@
 .u-pnl .fb-open .glv{position:absolute;right:34px;bottom:-46px;width:104px;z-index:4;pointer-events:none;transform:rotate(-30deg);animation:fb-tap .9s ease-in-out infinite}
 @keyframes fb-tap{50%{transform:rotate(-30deg) translate(-8px,-14px)}}
 .u-pnl .fb-open{animation:fb-pulse 1s ease-in-out infinite}
-@keyframes fb-pulse{50%{transform:scale(1.04)}}
+@keyframes fb-pulse{50%{box-shadow:0 0 0 6px #f0b83d99,0 0 26px #efbf63}}
+.u-pnl .fb-open{border-radius:34px}
+@media(prefers-reduced-motion:reduce){.u-pnl .fb-open,.u-pnl .fb-open .glv,.u-pnl .fb-stage img,.fb-spk{animation:none!important}}
 .u-pnl .fb-flash{position:absolute;inset:-40px;border-radius:40px;background:#fff;opacity:0;pointer-events:none;z-index:9;transition:opacity .25s}
 `;
     const stl = document.createElement("style"); stl.textContent = css; document.head.appendChild(stl);
@@ -330,7 +332,7 @@
       const p = UI.panel({color: "#6b3f8f", icon: "i-gift", t, onclose: () => {
         if (fresh.length){ SAVE.markUnlock(fresh.map(f => f.id)); TUT.unlocks = []; }
         // 여는 중 닫으면 흔들림만 건너뛰고 이미 받은 카드를 바로 공개한다.
-        if (reward){ window.BOX.open(); window.BOX.show(reward); }
+        if (reward) FirstGift.home(reward[0]);
       }, body: `<div class="fb-hd${UI.kf(hd)}">${jump(hd)}</div>
         <div class="fb-sub">${L("럭키박스 하나를 공짜로 열어 드려요. 새 영웅이 나올지도!", "This Lucky Box is on the house. A new hero might be inside!")}</div>
         <div class="fb-stage">${spk}<img src="luckybox.png" alt=""><span class="fb-stamp${UI.kf(L("무료!", "FREE!"))}">${L("무료!", "FREE!")}</span></div>

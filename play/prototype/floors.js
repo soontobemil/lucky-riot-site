@@ -159,6 +159,7 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
       const place=last.daily?L("일일","Daily"):last.endless?L("무한","Endless"):TAG(last.mode,last.floor);
       sub.textContent=L(`${place} · ${last.wave}파도 · 티켓 소모 없음`,`${place} · Wave ${last.wave} · No ticket`);
     }else if (sub) sub.textContent = SAVE.tutOn() || SAVE.firstPending() ? L("첫판은 무료예요", "Your first run is free") : `${TAG(mode, floor)} · ${FN(fl)}`;
+    window.Lobby?.refresh();
     const sn = document.getElementById("starN"); if (sn){ sn.textContent = total(); const of = sn.nextElementSibling; if (of) of.textContent = "/" + SAVE.STARS_MAX; }
   }
   el.addEventListener("click", e => {

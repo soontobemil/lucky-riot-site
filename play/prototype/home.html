@@ -409,10 +409,8 @@ homeKey(play);
 homeKey(document.getElementById("gear"),L("설정","Settings"));
 const debut = (SAVE.tutOn() || SAVE.firstPending()) && !SAVE.runs;
 if(savedBattle) document.body.classList.add("wc-continue");
-if(!debut) document.querySelectorAll("img[data-reel]").forEach(el=>el.src=el.dataset.reel);
-if (debut){
-  document.body.classList.add("lr-debut");
-  const cast=document.querySelector(".lr-cast");
+
+{
   const curtain=`<path fill="url(#lr-folds)" d="M0 0H350Q273 184 58 399Q31 516 69 892L0 910Z"/>
     <path fill="none" stroke="#3d111b" stroke-width="18" d="M340 0Q276 182 50 398Q36 605 68 890"/>
     <path fill="none" stroke="#eba752" stroke-width="6" d="M345 0Q281 187 55 403Q41 610 73 895"/>
@@ -424,6 +422,10 @@ if (debut){
   document.querySelector(".carpet").insertAdjacentHTML("afterend",`<svg class="lr-proscenium" aria-hidden="true" viewBox="0 0 720 910" preserveAspectRatio="none">
     <defs><linearGradient id="lr-folds" x2=".17" y2="0" spreadMethod="repeat"><stop stop-color="#300d19"/><stop offset=".53" stop-color="#a72a25"/><stop offset=".75" stop-color="#762027"/><stop offset="1" stop-color="#300d19"/></linearGradient></defs>
     ${curtain}<g transform="translate(720 0) scale(-1 1)">${curtain}</g></svg>`);
+}
+if (debut){
+  document.body.classList.add("lr-debut");
+  const cast=document.querySelector(".lr-cast");
   cast.addEventListener("lr-scene",event=>window.MarqueeSound?.scene(event.detail));
   document.querySelector(".lr-language").onclick = () => { SAVE.pref("lang", L("en", "ko")); location.reload(); };
   play.querySelector(".sh").textContent = L("첫 전투 시작", "START WAVE 1");
@@ -436,7 +438,7 @@ play.addEventListener("click", () => {
   if (!savedBattle && !SAVE.firstPending() && !SAVE.tutOn() && SAVE.tix().n < 1){ TIX.open(); return; }
   if(!debut || !window.MarqueeSound?.confirm()) SND.play("lever", .6);
   SND.stop(); document.body.classList.add("lr-leaving");
-  if((SAVE.tutOn()||SAVE.firstPending())&&!savedBattle) window.Marquee?.close(L("첫 파도 준비 중","Preparing wave one"));
+  window.Marquee?.close(savedBattle?L("전투를 불러오는 중","Returning to battle"):debut?L("첫 파도 준비 중","Preparing wave one"):L("무대 준비 중","Setting the stage"));
   setTimeout(() => location.href = savedBattle ? SAVE.battleURL(savedBattle) : SAVE.tutOn() || SAVE.firstPending() ? "battle.html?mode=easy&floor=1&learn=1" : "battle.html", 170);
 });
 addEventListener("pageshow", e => { if (e.persisted) location.reload(); });   // 웹 뒤로 가기에서도 티켓과 첫 판 상태를 새로 읽는다
@@ -471,6 +473,7 @@ document.getElementById("passKey").addEventListener("click", () => PASS.open());
 <script src="store.js"></script>
 <script src="venue.js"></script>
 <script src="floors.js"></script>
+<script src="gift.js"></script>
 <script src="tutorial.js"></script>
 <script src="settings.js"></script>
 <script src="unlock.js"></script>
@@ -479,6 +482,8 @@ document.getElementById("passKey").addEventListener("click", () => PASS.open());
 // 홈의 큰 기계에서 레버와 릴 창을 눌러도 PULL 과 같다 (몸통의 CREW·SHOP 단추는 그대로)
 document.querySelector(".mach")?.addEventListener("click", e => { if (e.target.closest(".arm,.hwin")) document.getElementById("play")?.click(); });
 </script>
+<link rel="stylesheet" href="gift.css"><link rel="stylesheet" href="lobby.css">
+<script src="lobby.js"></script>
 <script src="loader.js" onerror="window.Marquee?.dismiss()"></script>
 
 </body></html>

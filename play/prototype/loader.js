@@ -1,7 +1,8 @@
 // 커튼은 처음부터 표시한다. 홈의 보이지 않는 화면이나 음악을 기다리지 않는다.
 (() => {
   const debut=document.body.classList.contains("lr-debut");
-  const visible=debut ? [] : [...new Set([...document.querySelectorAll(".topbar img,.mach img,.dock img")].map(im=>im.getAttribute("src")).filter(Boolean))];
+  const visible=debut ? [] : [...new Set([...document.querySelectorAll(".topbar img,.dock img,.nh-stage img")].map(im=>im.getAttribute("src")).filter(Boolean))];
+  if(!debut && window.Lobby)visible.push(...Lobby.assets());
   const curtain=window.Marquee;
   const text=window.L ? L("무대 준비 중","Setting the stage") : "";
   curtain?.label(text);
