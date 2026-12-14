@@ -106,7 +106,7 @@ window.BossMotion=(()=>{
   }
   function animate(en,mode,duration){
     const hit=mode==="hit", now=performance.now();
-    if(hit && (en.dead || now<en.nextRecoil))return false;
+    if(hit && (en.dead || now<en.nextRecoil || en.el.classList.contains("bx-hit")))return false;
     cancelAnimationFrame(en.motionFrame);
     const el=en.el, img=en.pieces;
     if(!enabled() || !img?.naturalWidth || !el.isConnected)return false;

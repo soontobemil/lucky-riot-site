@@ -1878,8 +1878,8 @@ function startWave(i, restoring=false){
     const hp = SHOW ? Raid.base : Math.round((w.wave % 20 === 0 ? BOSS.house.hp : BOSS.dealer.hp) * (1 + DATA.waves.hp_growth * waveI) * FHP);   // 1층은 예전 세기, 위층일수록 세짐
     const art = b.art, tint = "none";
     boss = makeEnemy("chip_red", {boss: true, hp, scale: 2.1, speed: .45, reward: 60, art, tint}); armBoss(boss, b, art, tint);
-    bossIntro(b);
-    music("boss"); buzz([60, 40, 120]); spawnLeft = 0; ebarMode(boss);
+    ebarMode(boss);bossIntro(b);
+    music("boss"); buzz([60, 40, 120]); spawnLeft = 0;
   } else {
     spawnList = FLOOR_N > 1 ? w.spawn.concat(FLOOR.enemies) : w.spawn; spawnLeft = Math.round(w.count * CNT(i)); spawnT = 0; if (track !== "battle") music("battle");   // 2층부터 그 층 적이 섞인다
     if (w.kind === "mini"){ if(!restoring) makeEnemy("gold_chip",Venue.entry()); banner(L("미니 보스", "MINI BOSS"), L("금칩이 나타났다!", "Gold Chip incoming!")); SFX.boss(); UI.hap("heavy"); FX.shake(game, 6, 240); spawnList = w.also; spawnLeft = Math.round(w.also_count * CNT(i)); }
