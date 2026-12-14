@@ -63,8 +63,10 @@ const Recap = (() => {
     const [hero,top] = data[0];
     const rows = data.map(([id,value],i) => {
       const boss = run.bossDmg?.[id] || 0;
+      const earned=run.fame?.find(x=>x.id===id);
+      const points=earned?`<em class="ac-points">${L("숙련","Mastery")} +${earned.gain}</em>`:"";
       return `<li><span>${i+1}</span><img src="${ART(id)}" alt=""><div>
-        <div class="rr-line"><b>${NM(byId[id])}</b>${number(value)}</div>
+        <div class="rr-line"><b>${NM(byId[id])}${points}</b>${number(value)}</div>
         <div class="rr-bar"><i style="width:${value/top*100}%"></i></div>
         <div class="rr-line">${boss ? L("보스 피해 ", "Boss DMG ") + number(boss) : ""}<span>${share(value)}</span></div>
       </div></li>`;
@@ -96,5 +98,18 @@ const Recap = (() => {
     close.onclick = () => show(false);
     panel.onkeydown = e => { if (e.key === "Escape") show(false); };
   }
-  return {html,bind,bestPair,duo};
+  function fit(o){
+    const card=o.querySelector(".ecard"),footer=o.querySelector(".lr-feedback")||o.querySelector(".obtns");
+    o.classList.remove("rr-tight");
+    const limit=o.getBoundingClientRect(),margin=30*limit.width/o.offsetWidth;
+    const crowded=()=>footer.getBoundingClientRect().bottom>limit.bottom-margin ||
+      card.querySelector(".sign").getBoundingClientRect().top<limit.top+margin;
+    if(!crowded())return;
+    o.classList.add("rr-tight");
+    if(crowded() && o.classList.contains("win")){
+      const tip=card.querySelector(".rr-duo"),list=card.querySelector(".rr-details ol");
+      if(tip && list)list.before(tip);
+    }
+  }
+  return {html,bind,bestPair,duo,fit};
 })();

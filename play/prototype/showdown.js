@@ -97,6 +97,7 @@ const Raid=(()=>{
     if(won && mvp && window.Victory){
       const rig=Victory.make(mvp[0],63);
       Tactics.outfit({id:mvp[0],r:GR(mvp[0])},rig);
+      Costume.dress(mvp[0],rig);
       $("ecard").querySelector(".wk-mvp img").replaceWith(rig.el);
       Victory.play(mvp[0],rig,300);
     }

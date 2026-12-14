@@ -43,3 +43,14 @@
 .rr-bar{height:16px;background:#dfcfb3;border-radius:10px;overflow:hidden;margin:6px 0}
 .rr-bar i{display:block;height:100%;min-width:2px;border-radius:10px;background:#3e7b60}
 .rr-details li:first-child i{background:var(--brick)}
+
+#overlay.end.rr-tight .ecard{gap:7px;padding-bottom:14px}
+#overlay.end.rr-tight .ecard .erwd{padding:6px 10px}
+#overlay.end.rr-tight .rwd{margin-top:0}
+#overlay.end.rr-tight .st i{font-size:62px}
+#overlay.end.rr-tight .rr-open img{height:67px;width:67px}
+#overlay.end.rr-tight .rr-duo{line-height:1.08}
+#overlay.end.rr-tight .ep{line-height:1}
+#overlay.end.rr-tight .eprog{gap:5px}
+#overlay.end.rr-tight .estats>div{padding:4px 6px}
+#overlay.end:has(.rr-details:not([hidden])) .rcoin{display:none}

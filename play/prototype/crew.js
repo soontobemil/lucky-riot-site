@@ -457,6 +457,7 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
         <div class="pg">${cur + 1} / ${ORDER.length}</div></div></div>
       <div class="hn${UI.kf(nm)}${nm.length > 12 ? " sm" : ""}"><svg class="hst l"><use href="#u-star"/></svg>${nm}<svg class="hst r"><use href="#u-star"/></svg></div>
       <div class="hs"></div>
+      ${own?Mastery.entry(s.id):""}
       <div class="u-card sk"><div class="skh"><span class="skn${UI.kf(skn)}">${skn}</span>${UI.tag(L("스킬", "SKILL"), CLS[s.class][2])}</div>
         <div class="skd">${L(a.desc, a.desc_en)}</div>
         <div class="cw-awake${UI.kf(Awakening.trait(s.id))}"><b>${L(`각성 · 공격 ${Awakening.goal}회`,`Awaken · ${Awakening.goal} attacks`)}</b>${Awakening.trait(s.id)}</div>
@@ -465,6 +466,7 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
     if(own) GrowthAura.paint(hb.querySelector(".stg"),s.id);
     const replay = own && window.Victory && window.RIG && Victory.ids.includes(s.id);
     big = replay ? Victory.make(s.id,280) : makeHero(s,300);
+    if(own)Costume.dress(s.id,big);
     hb.querySelector(".bob").appendChild(big.el);
     if(replay){
       const rig = big;
@@ -570,6 +572,14 @@ body.tall #crewhero .hf{padding-bottom:calc(18px + var(--sb)*1px)}
   hb.addEventListener("pointercancel", () => { sx = null; });
   hb.addEventListener("click", e => {
     if (swiped){ swiped = false; return; }
+    const outfit=e.target.closest("[data-ac-hero]");
+    if(outfit){
+      const id=outfit.dataset.acHero;
+      return Mastery.open(id,()=>{
+        if(id!==ORDER[cur].id || !big)return;
+        Costume.dress(id,big);outfit.outerHTML=Mastery.entry(id);
+      });
+    }
     if (e.target.closest("[data-team]")) return teamTap();
     const demo = e.target.closest("[data-demo]");
     if (demo && A){ stopArena(); startArena(ORDER[cur],demo.dataset.demo); return; }

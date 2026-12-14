@@ -195,6 +195,7 @@ const Tactics=(()=>{
       const spot=document.createElement("div"), rig=Victory.make(id,i?78:110);
       spot.className="vc-spot";
       outfit({id,r:GR(id)},rig);
+      if(!DCH)Costume.dress(id,rig);
       if(i)rig.face(i===1?1:-1);
       spot.appendChild(rig.el);stage.appendChild(spot);
       return rig;

@@ -47,7 +47,8 @@
     if(event.key!==KEY || storage!=="saved" || event.newValue===null) return;
     const next=parse(event.newValue);
     if(next && (next.battle?.rev!==d.battle?.rev || next.runs!==d.runs || next.fbox!==d.fbox ||
-        (next.wk?.totalBoss||0)!==(d.wk?.totalBoss||0) || (next.wk?.bossPaid?.length||0)!==(d.wk?.bossPaid?.length||0))){
+        (next.wk?.totalBoss||0)!==(d.wk?.totalBoss||0) || (next.wk?.bossPaid?.length||0)!==(d.wk?.bossPaid?.length||0) ||
+        JSON.stringify(next.look)!==JSON.stringify(d.look) || next.pref?.confetti!==d.pref?.confetti)){
       stale=true;
       location.reload();
     }
@@ -327,6 +328,39 @@
   SAVE.SET = .05;
   SAVE.setOf = id => { const D = window.DATA?.symbols?.symbols; if (TEST || !D) return 0; const g = D.find(s => s.id === id)?.grade;
     return g && D.filter(s => s.grade === g).every(s => d.own.includes(s.id)) ? SAVE.SET : 0; };
+  // 영웅 숙련은 외형만 해금한다. 일반·무한 전투의 정산에서 영웅별로 최대 세 번 인정한다.
+  SAVE.MARKS=[0,3,9,21];
+  SAVE.mastery=id=>{
+    const max=SAVE.MARKS[3], pts=Math.max(0,Math.min(max,d.fame?.[id]||0));
+    const rank=SAVE.MARKS.filter(n=>n<=pts).length-1;
+    const choice=d.look?.[id], auto=choice==null;
+    return {pts,rank,max,auto,next:SAVE.MARKS[rank+1]||max,worn:auto?rank:Math.min(choice,rank)};
+  };
+  SAVE.look=(id,rank)=>{
+    if(TEST || !SAVE.owns(id) || !syms().some(s=>s.id===id))return false;
+    if(rank!==null && (!Number.isInteger(rank) || rank<0 || rank>SAVE.mastery(id).rank))return false;
+    d.look=d.look||{};
+    if(rank===null)delete d.look[id];else d.look[id]=rank;
+    write();return true;
+  };
+  SAVE.applause=(hits,boss,awakeAt)=>{
+    if(TEST || !(awakeAt>0))return [];
+    const tally=[];
+    for(const s of syms()){
+      const id=s.id;
+      if(!SAVE.owns(id))continue;
+      const h=hits?.[id]||0, star=h>=awakeAt, focus=boss?.[id]>0;
+      if(h<1 && !focus)continue;
+      const prev=SAVE.mastery(id);
+      const pts=Math.min(prev.max,prev.pts+(h>0?1:0)+(star?1:0)+(focus?1:0));
+      if(pts===prev.pts)continue;
+      (d.fame??={})[id]=pts;
+      const rank=SAVE.mastery(id).rank;
+      tally.push({id,pts,gain:pts-prev.pts,rank,promoted:rank>prev.rank});
+    }
+    if(tally.length)write();
+    return tally;
+  };
   // ----- 별 합계: 난이도 4개 (쉬움·보통·어려움·악마) × 6층 × 별 3 = 72 -----
   const MODES = ["easy", "normal", "hard", "devil"], FLS = [1, 2, 3, 4, 5, 6];
   // 일일 도전: 같은 날짜에 같은 층, 같은 레벨과 대여 명단. 이기면 하루 한 번 칩 (battle.html ?daily=1)

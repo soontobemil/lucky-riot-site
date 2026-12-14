@@ -23,6 +23,8 @@
 
 <script src="rig.js"></script>
 <script src="victory.js"></script>
+<link rel="stylesheet" href="costumes.css">
+<script src="costumes.js"></script>
 <script src="recap.js"></script>
 <script src="gift.js"></script>
 <script src="scenery.js"></script>
@@ -1386,6 +1388,7 @@ function drawSlot(i, popIdx = -1, how = "land"){   // how: land(소환·털썩) 
     el.appendChild(d); u.el = d; u.rig = rig;
   });
   drawBadge(i);
+  Costume.tile(el,s);
   if(s.r===4) Evolution.paint(i,s,el);
 }
 // 자리 배지: 다이아는 모은 캐럿, 돼지 저금통은 저금한 토큰, 오렌지는 이어 친 수
@@ -2805,10 +2808,21 @@ function bulbFrame(el, R, gap = 32){
 const frames = () => { bulbFrame($("cab"), 34, 34); bulbFrame($("machine"), 20, 30); };
 frames(); addEventListener("resize", frames);   // 긴 화면(tall)에선 기계 높이가 바뀌므로 다시 단다
 // 결과 화면: 별이 하나씩 박히며 딩·고리·반짝(얻은 별만), 그다음 칩 숫자가 오른다 (별이 없으면 0.45초 뒤 바로)
-function rewardFX(){ const w = run.reward, o = $("overlay"); if (!w) return; let t0 = 450;
-  o.querySelectorAll(".st").forEach((el, i) => { const d = 550 + i * 280; t0 = d + 300; if (!w.stars[i]) return;
-    setTimeout(() => { if (!o.classList.contains("on")) return; SFX.star(i); UI.hap(i === 2 ? "success" : "light"); const p = gpos(el.querySelector("i")); FX.burst(p.x, p.y, "#f6d27c", 10, 85); }, d); });
-  const n = $("rwdN"); if (n) setTimeout(() => $("overlay").classList.contains("on") && countUp(n, w.chips), t0); }   // 빨리 다시 하기를 눌렀으면 칩 세기·동전·소리는 건너뛴다
+function rewardFX(){
+  const w=run.reward,o=$("overlay"),n=$("rwdN");
+  if(!w || FX.reduced)return;
+  const active=()=>run.reward===w && o.classList.contains("end") && !o.querySelector(".rr-details:not([hidden])");
+  o.querySelectorAll(".st").forEach((el,i)=>{
+    if(!w.stars[i])return;
+    setTimeout(()=>{
+      if(!active() || !el.isConnected)return;
+      SFX.star(i);UI.hap(i===2?"success":"light");
+      const p=gpos(el.querySelector("i"));
+      FX.burst(p.x,p.y,"#f6d27c",8,65);
+    },300+i*240);
+  });
+  if(n && w.chips>0)countUp(n,w.chips);
+}
 // 동전이 사방에서 칩 아이콘으로 날아든다 (결과 창 안에 붙임). 닿을 때마다 칩이 통 튀고 딸랑
 function flyCoins(to, k, D){ if (!FX.juice || !to) return; const o = $("overlay"), or = o.getBoundingClientRect(), sc = or.width / o.offsetWidth, tr = to.getBoundingClientRect();
   const tx = (tr.left + tr.width / 2 - or.left) / sc, ty = (tr.top + tr.height / 2 - or.top) / sc;
@@ -2816,7 +2830,10 @@ function flyCoins(to, k, D){ if (!FX.juice || !to) return; const o = $("overlay"
     c.className = "rcoin"; c.style.cssText = `position:absolute;left:${tx}px;top:${ty}px`; o.appendChild(c);
     const dl = i / k * D * .8, a1 = c.animate([{transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(1.1)`, opacity: 0}, {opacity: 1, offset: .2}, {transform: "translate(0,0) scale(.6)", opacity: 1}],
       {duration: 420, delay: dl, easing: "cubic-bezier(.5,0,.9,.5)", fill: "both"});
-    a1.onfinish = () => { c.remove(); bump(to); SFX.coin_get(); }; }
+    a1.onfinish = () => {
+      c.remove();
+      if(to.isConnected && o.classList.contains("end") && !to.closest("[inert]")){bump(to);SFX.coin_get();}
+    }; }
 }
 
 // ===== 강화 =====
@@ -2938,6 +2955,7 @@ function settleRun(won){
   const p0 = SAVE.pass(), x0 = SAVE.xp;
   SAVE.batch(() => {
     SAVE.endRun(chips,wave,won);
+    if(!DEVQ && !AUTO && !DCH)run.fame=SAVE.applause(run.hits,run.bossDmg,Awakening.goal);
     if(!DEVQ && !AUTO && run.totalBoss>0)run.showResult=SAVE.scoreBoss(run.totalBoss);
     Combos.finish(won);
     SAVE.addStats({runs:1, merges:run.merges, kills:run.kills, duos:run.duo ? 1 : 0, trio:run.trio ? 1 : 0,
@@ -2996,7 +3014,7 @@ function rewardHTML(){ const w = run.reward; if (!w) return "";
   const st = w.stars[0] ? `<span class="stars3">${w.stars.map((x, i) => `<span class="st ${x ? "on" : ""}${w.newStars.includes(i) ? " new" : ""}" style="animation-delay:${.25 + i * .28}s;--d2:${.55 + i * .28}s"><i>★</i><small>${STAR_TX[i]}</small></span>`).join("")}</span>` : "";
   const ex = [run.minis + run.bosses ? `${L("보스", "Bosses")} ${run.minis + run.bosses}` : "", w.fresh ? `<em>${L("새 영웅", "New heroes")} ${w.fresh}</em>` : "", w.gx > 1 ? `<em>${L("골드 패스 칩·경험치 2배", "Gold Pass 2× chips and XP")}</em>` : "", w.daily ? `<em>${L("일일 도전 보상 +" + w.daily, "Daily bonus +" + w.daily)}</em>` : "", w.best ? `<em>${L("최고 기록!", "New best!")}</em>` : "",
     w.unlocked ? `<em>${FTAG(FLOOR_N + 1)} ${L(FLOORS[FLOOR_N].ko + " 열림!", FLOORS[FLOOR_N].name + " unlocked!")}</em>` : ""].filter(Boolean).join(" · ");
-  return st + `<div class="erwd"><span class="rwd"><span class="chip"></span><b class="sh" id="rwdN">+0</b><small>${L("칩", "chips")}</small></span>
+  return st + `<div class="erwd"><span class="rwd"><span class="chip"></span><b class="sh" id="rwdN">+${w.chips}</b><small>${L("칩", "chips")}</small></span>
     ${ex ? `<span class="rwd2">${ex}</span>` : ""}</div>${progHTML(w)}`; }
 // 결과 화면 아래: 패스와 플레이어 레벨 막대가 이번 판 경험치만큼 차오른다 + 다음에 할 일 한 줄 (올릴 영웅 · 받을 미션)
 function progHTML(w){ if (!w.p1) return "";
@@ -3008,9 +3026,9 @@ function progHTML(w){ if (!w.p1) return "";
     ${row("x", L("레벨 ", "Lv.") + w.x1.lv, xUp ? 0 : w.x0.have / w.x0.need, w.x1.have / w.x1.need, xUp, xUp ? L("레벨 상승!", "LEVEL UP!") : L("경험치 +" + w.xp, "+" + w.xp + " XP"))}
     ${ready || (next ? `<span class="enext">${next}</span>` : "")}</div>`; }
 // 칩 숫자가 딸깍딸깍 오른다 (딸깍 소리는 55ms에 한 번까지). 그동안 동전이 칩으로 날아든다
-function countUp(el, n){ const t0 = performance.now(), D = Math.min(1400, 800 + n * 3); let shown = -1, tickT = 0;
+function countUp(el, n){ const t0 = performance.now(), D = Math.min(740, 480 + n * 1.8); let shown = -1, tickT = 0;
   flyCoins(el.parentElement.querySelector(".chip"), Math.min(12, 3 + Math.floor(n / 25)), D);
-  (function f(t){ if (!$("overlay").classList.contains("on")){ el.textContent = "+" + n; return; } const k = Math.min(1, (t - t0) / D), v = Math.round(n * (1 - Math.pow(1 - k, 3)));
+  (function f(t){ if (!el.isConnected || el.closest("[inert]") || !$("overlay").classList.contains("end")){el.textContent="+"+n;return;} const k = Math.min(1, (t - t0) / D), v = Math.max(1,Math.round(n * (1 - Math.pow(1 - k, 3))));
     if (v !== shown){ shown = v; el.textContent = "+" + v; if (t - tickT > 55){ tickT = t; SFX.tick(); } }
     if (k < 1) requestAnimationFrame(f); else { SFX.coin_in(); UI.hap("rigid"); bump(el); } })(t0); }
 const mmssT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -3033,17 +3051,18 @@ function endScreen(won, why = ""){ stopLever(); running = false; overlayMode = "
   $("ecard").innerHTML = `<div class="sign">${BULBS(9)}<span class="sh b-ko">${won ? L("승리!", "You Win!") : ENDLESS && run.reward?.best ? L("신기록!", "New Best!") : L("도전 종료", "Run over")}</span></div>
     <div class="why"><span class="ar">${art}</span><b>${line}</b></div>
     <div class="estats"><div><span>${L("파도", "Wave")}</span><b>${wave}<small>${WTOT()}</small></b></div><div><span>${L("처치", "Defeated")}</span><b>${run.kills || 0}</b></div><div><span>${L("시간", "Time")}</span><b>${mmssT(run.time)}</b></div></div>
-    ${Recap.html(wave, why)}${rewardHTML()}${Raid.receipt()}`;
+    ${Recap.html(wave, why)}${rewardHTML()}${Costume.receipts()}`;
   FirstGift.bind($("ecard"),why);
   Recap.bind($("ecard"));
   if(won) Tactics.encore();
   $("start").querySelector(".sh").textContent = NEXT ? L(`다음 ${FTAG(FLOOR_N + 1)}`, `NEXT ${FTAG(FLOOR_N + 1)}`) : L("다시", "AGAIN"); $("start").classList.toggle("tix", !NEXT); o.classList.add("on");
   battleFeedback(o, won ? L("승리", "Win") : L("도전 종료", "Run over"));
-  rewardFX(); }
+  Recap.fit(o);rewardFX(); }
 function lose(why){ SFX.lose(); UI.hap("error"); music(null); pay(false); endScreen(false, why);
   setTimeout(() => { if (overlayMode === "end" && !track) music("intro"); }, 2600); }   // 진 화면에서도 잠시 뒤 홈 곡이 조용히 이어진다
 function win(){ SFX.win(); UI.hap("success"); music("win"); pay(true); endScreen(true);
   const rain = $("overlay").querySelector(".wrain"); rain.innerHTML = "";
+  if(Costume.rain(rain))return;
   for (let i = 0; i < 36; i++){ const d = document.createElement("div"); d.className = "drop"; d.style.left = Math.random() * 720 + "px"; d.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; d.style.animationDelay = Math.random() * 1.8 + "s"; rain.appendChild(d); } }
 function reset(tutorial = false, saved=null){
   DayPlay.reset();
@@ -3083,6 +3102,8 @@ const press = el => { el.addEventListener("pointerdown", () => { audio(); el.cla
 press($("pull")); press($("start")); press($("upBtn")); press($("home")); press($("amBtn")); $("amBtn").addEventListener("pointerup", mergeAll); press($("betBtn")); $("betBtn").addEventListener("pointerup", nextBet); $("ultBtn").addEventListener("pointerup", () => { slotEls.forEach((el, i) => el.classList.contains("ultr") && tapUlt(i)); });
 $("luck").addEventListener("pointerup", () => { audio(); SFX.ui_press(); banner(L(`행운 ${luck}/${PULL.luck_max}`, `LUCK ${luck}/${PULL.luck_max}`), DR.common?L("행운 가득 · 다음 당기기는 일반 영웅 3명","Full Luck · Next pull summons a common trio"):L(`꽝 +${bet * 2} · 두 칸 일치 +${bet * (has("horse") ? 2 : 1)}<br>가득 차면 다음 당기기는 에픽 이상 확정`, `Miss +${bet * 2} · two of a kind +${bet * (has("horse") ? 2 : 1)}<br>When full, the next pull is EPIC or better`), 3600); });   // 손가락을 뗄 때 (WKWebView 에서 click 이 글자 위 탭을 놓치는 일이 있었다)
 $("ecard").addEventListener("pointerup", e => {
+  const trophy=e.target.closest("[data-ac-won]");
+  if(trophy){stopStinger();bgm.pause();location.href="home.html?from=battle&outfit="+encodeURIComponent(trophy.dataset.acWon);return;}
   if(e.target.closest("[data-wk-view]")){
     stopStinger();bgm.pause();location.href=Raid.home;return;
   }

@@ -30,7 +30,9 @@
     }
     curtain?.open();
     if(!debut){
-      if(new URLSearchParams(location.search).has("showdown"))window.Playbill?.open();
+      const target=new URLSearchParams(location.search);
+      if(target.has("showdown"))window.Playbill?.open();
+      else if(target.has("outfit"))window.Mastery?.open(target.get("outfit"));
       SND.music("lr_marquee",.28);
       setTimeout(()=>PRE.load(PRE.home(DATA),null,2),1200);
     }

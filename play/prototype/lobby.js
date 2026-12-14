@@ -74,6 +74,7 @@
         draw();slot.append(chip);
       }
     }
+    if(key==="growth")window.Mastery?.menu(slot);
     if(key==="goals")window.Playbill?.menu(slot);
     nav.querySelector('[data-nh="'+key+'"]').setAttribute("aria-expanded","true");
     nav.inert=stage.inert=true;
@@ -118,8 +119,9 @@
     const pick=team.includes(SAVE.debutHero())?SAVE.debutHero():team.slice().sort((a,b)=>SAVE.lv(b)-SAVE.lv(a))[0];
     const partner=hero(pick)?.synergy?.find(id=>id!==pick&&team.includes(id))||team.find(id=>id!==pick);
     const pair=[pick,partner].filter(Boolean);
-    if(lastTeam!==pair.join()){
-      lastTeam=pair.join();
+    const look=pair.map(id=>id+"-"+SAVE.mastery(id).worn).join();
+    if(lastTeam!==look){
+      lastTeam=look;
       const layer=find(".nh-cast");
       layer.replaceChildren();
       cast=pair.map((id,i)=>{
@@ -130,8 +132,12 @@
         const small=RIG.small;RIG.small=true;
         let rig;
         try{rig=Victory.make(id,height);}finally{RIG.small=small;}
+        Costume.dress(id,rig);
         rig.face(i?-1:1);button.append(rig.el);layer.append(button);
-        button.onclick=()=>{ UI.hap("light"); if(!reduced.matches)Victory.play(id,rig);else CREW.open(id); };
+        button.onclick=()=>{ UI.hap("light"); if(!reduced.matches){
+          Victory.play(id,rig);
+          const t=Costume.selected();if(t)Costume.burst(layer,t,true);
+        }else CREW.open(id); };
         return {id,rig};
       });
     }

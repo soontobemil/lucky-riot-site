@@ -28,7 +28,6 @@ window.Playbill=(()=>{
       <small>${n?L(`받을 보상 ${n}개`,`${n} ready to claim`):aim?fmt(s.total)+" / "+fmt(aim.n):L("목표 달성","All goals met")}</small></span>
       <strong>${L("60초 · 무료","60s · FREE")}</strong>`;
     entry.classList.toggle("wk-lit",!!n);entry.onclick=()=>open();slot.append(entry);
-    window.Mastery?.menu(slot);
   }
   function render(){
     const s=SAVE.showdown(),b=boss(s),goal=next(s)||s.goals[s.goals.length-1];
