@@ -1,0 +1,39 @@
+/* 합치기 카드와 전투판 아래 연속 보상. 판 위에는 터치 영역을 만들지 않는다. */
+#pop .mr-offer{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:4px;margin:6px 0 8px;container:mr-card / size;overflow-y:auto;touch-action:pan-y}
+#pop .mr-offer[hidden],#amBtn #mr-warning[hidden]{display:none}
+#pop .mr-deck{display:flex;justify-content:space-evenly;gap:5px;flex:1;min-height:72px;max-height:190px}
+.mr-rank,.mr-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1}
+.mr-rank{width:134px;flex:none;font:22px/1.05 Jua;color:#653616}
+.mr-rank b{font:400 23px/1 'Lilita One',Jua;padding:7px 10px;border-radius:12px;border:3px solid var(--ink);color:var(--cream);-webkit-text-stroke:4px var(--ink);paint-order:stroke}
+.mr-pick{flex:1;min-width:0;font:19px/1 Jua;word-break:normal;border:2px solid #b47d47;background:#fff7df;border-radius:14px;padding:3px 2px}
+.mr-pick img{width:100%;min-height:0;max-height:135px;object-fit:contain;flex:1}
+#mr-loss{font:20px/1.1 Jua;text-align:center;padding:5px;color:#fff4d0;background:#8f2f20;border-radius:9px}
+#amBtn #mr-warning{display:block;text-align:center;font:18px/1 Jua;color:#7e2216;-webkit-text-stroke:0}
+#mr-chain,#mr-chain *{pointer-events:none}
+#mr-chain{display:none;width:210px;height:76px;flex:none;position:relative;overflow:hidden;border:4px solid var(--ink);border-radius:22px;box-shadow:0 4px var(--ink),inset 0 0 0 2px #e0a83c;background:#291e18;color:var(--cream);font:22px/1 Jua;padding:7px 12px 10px}
+#mr-chain.on{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#mr-chain b{font-weight:400;color:#ffdd88}
+#mr-next{width:100%;display:flex;gap:5px;justify-content:center;align-items:center;font-size:21px}
+#mr-next::before{content:"";border-radius:50%;width:15px;height:15px;background:#f9c92e;border:2px solid #cf8520;box-shadow:inset 0 0 0 2px #ffefab}
+#mr-clock{font-family:"Lilita One",Jua}
+#mr-bar{position:absolute;inset:auto 0 0;height:8px;background:var(--mr-color);transform-origin:left}
+#act:has(#mr-chain.on){gap:16px}
+#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn{width:210px}
+#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn img{width:50px}
+#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn b{font-size:24px}
+
+.mr-title,.mr-tip{display:none;text-align:center;color:#6d3e21;font:23px/1.25 Jua}
+.mr-title{font-size:26px;color:#402410}
+@container mr-card (min-height:240px){
+  .mr-title,.mr-tip{display:block}
+  .mr-pick{font-size:21px;padding:6px 2px}
+}
+@container mr-card (max-height:117px){
+  #pop .mr-deck{min-height:42px}
+  .mr-pick{font-size:17px;gap:1px}
+  .mr-rank{font-size:17px;gap:1px}
+  .mr-rank b{font-size:19px;padding:3px 6px}
+  #mr-loss{font-size:17px;padding:3px}
+}
+#act:has(#mr-chain.on):has(#ultBtn.on) #amBtn{padding:0 8px;gap:3px;font-size:23px}
+#act:has(#mr-chain.on):has(#ultBtn.on) #amBtn svg{display:none}

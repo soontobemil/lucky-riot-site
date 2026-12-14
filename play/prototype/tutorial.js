@@ -91,6 +91,7 @@
       if (st === "merge"){
         const prompt = mergeOpen() ? L("합치기를 눌러요", "Tap MERGE") : L("체리 세 명을 눌러요", "Tap the three Cherries");
         bub.querySelector(".tt-tx b").textContent = prompt;
+        if (mergeOpen()) bub.querySelector(".tt-tx small").textContent = L("이번에는 레어 클로버가 100% 나와요", "This merge gives a Rare Clover (100%).");
       }
       Object.assign(hole.style, {left: r.l + "px", top: r.t + "px", width: r.r - r.l + "px", height: r.b - r.t + "px"});
       const B = [[0, 0, 720, r.t], [0, r.b, 720, H - r.b], [0, r.t, r.l, r.b - r.t], [r.r, r.t, 720 - r.r, r.b - r.t]];
@@ -130,7 +131,7 @@
       lay.classList.remove("on"); if (force?.id === HERO) force = null;
       closePop();
       if (REHEARSAL){ running = false; location.replace("home.html?from=battle"); return; }
-      SAVE.tutDone(); run.lesson = true; drawAM(); drawInfo(); UI.hap("light");
+      SAVE.tutDone(); run.lesson = true; Venue.terrain(waveI); drawAM(); drawInfo(); UI.hap("light");
     }
     function skip(){ finish(); }
     TUT.ev = (e, d = {}) => {

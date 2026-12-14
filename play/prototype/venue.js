@@ -38,7 +38,7 @@ const Venue = (() => {
   function terrain(i){
     boardPower.fill(0); active.length=0;
     const corner=[0,5,17,12][i%4];
-    if (!run.training){
+    if (!run.training || run.lesson){
       switch(FLOOR_N){
         case 1: boardPower[11]=12; break;
         case 2: boardPower[[1,16][Math.floor(i/3)%2]]=14; break;
@@ -210,5 +210,5 @@ const Venue = (() => {
     if(FLOOR_N===1 || waveT>4 || (waveI>0 && ![3,4].includes(FLOOR_N))) return false;
     show(FTAG(FLOOR_N),rule(FLOOR_N)); return true;
   }
-  return {entry:()=>({gate,dir}),rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase};
+  return {entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase};
 })();

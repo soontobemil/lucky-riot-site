@@ -154,7 +154,7 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
       db.style.display = SPOPEN() && !SAVE.dch().done ? "" : "none"; }
     const plate = document.querySelectorAll(".plate .sh"); if (plate.length === 2){ plate[0].textContent = TAG(mode, floor); plate[1].textContent = L(fl.ko, fl.name.toUpperCase()); plate.forEach(p => p.className = "sh" + UI.kf(p.textContent)); }
     const sub = document.querySelector("#play .sub");
-    if (sub) sub.textContent = SAVE.tutOn() ? L("첫 판은 티켓 없이!", "First run · No ticket needed") : `${TAG(mode, floor)} · ${FN(fl)}`;
+    if (sub) sub.textContent = SAVE.tutOn() ? L("첫 판은 티켓 없이 · 적 체력 감소", "First run · No ticket · Lower enemy HP") : `${TAG(mode, floor)} · ${FN(fl)}`;
     const sn = document.getElementById("starN"); if (sn){ sn.textContent = total(); const of = sn.nextElementSibling; if (of) of.textContent = "/" + SAVE.STARS_MAX; }
   }
   el.addEventListener("click", e => {

@@ -14,10 +14,15 @@ const Combos = (() => {
   const power=s=>active("fruit") && recipes[0].heroes.includes(s.id) ? 1.15 : 1;
   const crit=s=>active("jack") && recipes[1].heroes.includes(s.id) ? .06 : 0;
   const tempo=()=>active("royal") ? 1.06 : 1;
+  const present=list=>new Set(list.filter(s=>s?.units.some(u=>!u.hidden)).map(s=>s.id));
+  function lost(rest){
+    const before=present(slots), after=present(rest);
+    return recipes.filter(r=>r.heroes.every(id=>before.has(id)) && r.heroes.some(id=>!after.has(id))).map(name);
+  }
   function check(){
     if(run.paid) return;
     const state=run.ensembles ||= {active:new Set(),seen:new Set(),goldWave:-1,hexAt:0};
-    const fielded=new Set(slots.filter(s=>s?.units.some(u=>!u.hidden)).map(s=>s.id));
+    const fielded=present(slots);
     const fresh=[];
     for(const r of recipes){
       if(!r.heroes.every(id=>fielded.has(id))){state.active.delete(r.id); continue;}
@@ -106,5 +111,5 @@ const Combos = (() => {
     }
     UI.hap("light");
   }
-  return {check,finish,detail,power,crit,tempo,pending,shelf,handle,applyCostume,costumeOn};
+  return {lost,check,finish,detail,power,crit,tempo,pending,shelf,handle,applyCostume,costumeOn};
 })();

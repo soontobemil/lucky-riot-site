@@ -18,8 +18,21 @@ const Stage = (() => {
     node.style.setProperty("--charge",(hits(s.id)/goal*100)+"%");
     node.firstElementChild.textContent=awake(s.id)?L("각성 완료","Awakened"):L("각성 ","Awaken ")+hits(s.id)+"/"+goal;
   }
+  function guide(hint){
+    const first=run.firstAwake;
+    if(first && run.time<first.until) hint(L("각성 완료", "AWAKENED"), L(`${NM(byId[first.id])} · 눌러서 능력 확인`, `${NM(byId[first.id])} · Tap hero for details`));
+    else if(run.time<5) hint(L("배치", "MOVE"), L("영웅을 빛나는 칸에 끌어 놓으면 피해 +12%", "Drag a hero to the lit tile for +12% DMG"));
+    else if(run.time>=14 && run.time<20 && !LV.atk) hint(L("강화", "UPGRADE"), L("토큰으로 모든 영웅의 공격력을 올려요", "Spend tokens to power up all heroes"));
+    else if(run.time<40 && !first){
+      const lead=slots.reduce((a,s)=>s && (!a || hits(s.id)>hits(a.id)) ? s : a,null);
+      if(!lead) return false;
+      const name=NM(byId[lead.id]), n=hits(lead.id);
+      hint(L("각성","AWAKEN"), L(`${name} · 공격 ${n}/${goal}회 · 같은 영웅끼리 합산`, `${name} · ${n}/${goal} attacks · Shared by copies`));
+    } else return false;
+    return true;
+  }
   function salute(id,legend=false){
-    if(!FX.juice || FX.lite || !running || run.paid || run.training) return;
+    if(!FX.juice || FX.lite || !running || run.paid || window.TUT?.hold) return;
     const prior=$("st-stage");
     if((prior || spinning) && !legend) return;
     prior?.remove();
@@ -30,10 +43,11 @@ const Stage = (() => {
     $("cab").appendChild(el); setTimeout(()=>el.remove(),1560);
   }
   function countAttack(i,s){
-    if(run.training || !run.hits || awake(s.id)) return;
+    if(window.TUT?.hold || !run.hits || awake(s.id)) return;
     run.hits[s.id]=hits(s.id)+1;
     if(!awake(s.id)) return;
     run.awakened++;
+    if(run.lesson && run.awakened===1) run.firstAwake={id:s.id,until:run.time+4};
     slots.forEach((other,j)=>{if(other?.id===s.id) tile(j);});
     if(s.id==="crown" || s.id==="clover" || s.id==="trumpet") checkAura();
     const p=gpos(slotEls[i]);
@@ -221,5 +235,5 @@ const Stage = (() => {
       b.setAttribute("aria-disabled",String(locked));
     }
   }
-  return {lights,power,free,multiplier,grade,gradePct,maxGrade,canGrade,price,preview,hide,tile,glow,actions,empty,legendRow,wallet,coverage,aura,awake,trait,progress,countAttack,salute,crown,luck,tempo};
+  return {lights,power,free,multiplier,grade,gradePct,maxGrade,canGrade,price,preview,hide,tile,glow,actions,empty,legendRow,wallet,coverage,aura,awake,trait,progress,guide,countAttack,salute,crown,luck,tempo};
 })();
