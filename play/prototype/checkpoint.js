@@ -4,7 +4,7 @@ const WaveSave = (() => {
   const stats="debutUsed training lesson hits awakened firstAwake lamps legendRank minis bosses fresh charms offered planSeen time maxN dmg bossDmg breaks counters dodges spSeen kills merges ults duo trio lost2 lost3 ultHint".split(" ");
   const group="id r aim pinned ct stunUntil crownUntil fanUntil".split(" ");
   const unit="cd sk n ramp".split(" ");
-  const foe="type s gate dir wave max hp sp reward small scale shield shieldMax vault hT s0 lap frozen stun vuln sour markT".split(" ");
+  const foe="type ph s gate dir wave max hp sp reward small scale shield shieldMax vault hT s0 lap frozen stun vuln sour markT".split(" ");
   const copy=o=>JSON.parse(JSON.stringify(o));
   const eligible=()=>!DEVQ && !AUTO && !REHEARSAL && !run.paid && !finale && !window.TUT?.on;
   function store(){
@@ -15,7 +15,7 @@ const WaveSave = (() => {
     const board=slots.map(s=>s && {...pick(s,group), units:s.units.map(u=>pick(u,unit))});
     const foes=live().filter(e=>!e.boss).map(e=>pick(e,foe));
     const nests=eggs.map(({i,golden,t})=>({i,golden,t}));
-    SAVE.saveBattle(copy({rev:Date.now(),mode:MODE.id,floor:FLOOR_N,daily:!!DCH,endless:ENDLESS,
+    SAVE.saveBattle(copy({rev:Date.now(),mode:MODE.id,floor:FLOOR_N,daily:DCH?.day,deal:DayPlay.snapshot(),endless:ENDLESS,
       wave:waveI+1, board,foes,nests,state,LV,pullN,bet,tokens,luck,GT,paw,pawOn,speedI,
       spQ,spawnLeft,spawnT,waveT,spawned:Venue.spawned()}));
     run.saveWave=false;
@@ -29,6 +29,8 @@ const WaveSave = (() => {
     if(DEVQ || REHEARSAL) return null;
     const b=SAVE.battle();
     if(!b || b.mode!==MODE.id || b.floor!==FLOOR_N || !!b.daily!==!!DCH || b.endless!==ENDLESS) return null;
+    if(DCH && (!DayPlay.valid(b.deal) || (DR.common && b.bet!==1) ||
+        !b.board.every(s=>!s || DayPlay.member(s.id))))return null;
     const r=b.state;
     if(!r || (r.ensembles && !Array.isArray(r.ensembles.seen)) ||
       (r.firstAwake && !byId[r.firstAwake.id]) || !Array.isArray(r.charms) || !r.charms.every(chOf) || !Array.isArray(r.lamps) || r.lamps.length!==18 ||
@@ -62,6 +64,7 @@ const WaveSave = (() => {
       Object.assign(en,pick(e,foe));
       hpBar(en);
     }
+    DayPlay.restore(b.deal);
     checkSyn(); checkAura(); drawAM(); crowd(); updateEnemyBar(); drawInfo();
   }
   return {queue,store,match,restore};

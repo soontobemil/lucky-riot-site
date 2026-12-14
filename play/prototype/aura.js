@@ -23,7 +23,7 @@ const GrowthAura = (() => {
   const flash = {atk:"#ff8746",spd:"#77eaff",luck:"#86ff92"};
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   function paint(host, id, tier=0, team=0, burst=""){
-    const lv=SAVE.lv(id)-1+SAVE.star(id);
+    const lv=typeof DayPlay!=="undefined" && DCH ? DCH.level-1 : SAVE.lv(id)-1+SAVE.star(id);
     const prev=host.querySelector(".ga-halo");
     if(!(lv || tier || team)){prev?.remove();return;}
     const key=[lv,tier,team].join("-");

@@ -21,7 +21,7 @@ const Recap = (() => {
       return L("보스의 길목에 가장 강한 영웅을 끌어다 놓으세요.", "Drag your strongest hero into range of the boss.");
     }
     if (why !== "crowd") return "";
-    if (slots.some(s => s && s.r < 4 && s.units.length >= 3 && Plans.group(s)===1))
+    if (!DR.noMerge && slots.some(s => s && s.r < 4 && s.units.length >= 3 && Plans.group(s)===1))
       return L("같은 영웅이 3명 모였어요. 합쳐서 더 높은 등급을 뽑으세요.", "A trio was ready. Merge it for a higher-tier hero.");
     if (boost("spd")) return L(`토큰 ${tokens}개가 남았어요. 공격 속도를 올려 적을 줄이세요.`, `${tokens} tokens left. Upgrade SPEED to thin the crowd.`);
     if (!slots.some(Boolean)) return L("당기기로 영웅을 소환해 적을 막으세요.", "Pull to summon heroes and hold off the crowd.");
@@ -30,7 +30,7 @@ const Recap = (() => {
 
   // 양쪽 모두 피해를 올리는 출전 가능한 짝 중 패배 원인에 해당하는 피해가 컸던 조합을 추천한다.
   function bestPair(why){
-    const team = SAVE.team();
+    const team = DayPlay.team();
     const damage = id => {
       const all = run.dmg[id] || 0, boss = run.bossDmg?.[id] || 0;
       return why === "boss" ? boss : why === "crowd" ? all - boss : all;

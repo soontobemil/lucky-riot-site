@@ -13,7 +13,12 @@ const Plans=(()=>{
   ];
   function cards(tag){
     const n=CHW.findIndex(w=>tag==="w"+w);
-    return n<0?[]:list.slice(n*3,n*3+3).filter(c=>!has(c.id));
+    if(n<0)return [];
+    const choices=list.slice(n*3,n*3+3).filter(c=>DayPlay.allowed(c.id) && !has(c.id));
+    if(DR.common && n===2){
+      for(const c of list.slice(0,6))if(!has(c.id) && choices.length<3)choices.push(c);
+    }
+    return choices;
   }
   const ribbons={
     chorus:["3인조","TRIO"],deadeye:["치명타","CRIT"],reserve:["토큰","TOKENS"],
@@ -103,7 +108,7 @@ const Plans=(()=>{
       const n=interest();
       if(n){addTokens(n,{x:360,y:200});debut("reserve","+"+n);}
     }
-    if(has("parade") && summon(pickHero(0),0,{x:360,y:780})) debut("parade");
+    if(has("parade") && summon(pickHero(0,undefined,"parade"),0,{x:360,y:780})) debut("parade");
   }
   function strike(s,k,t,i,crit){
     const boosts=group(s);

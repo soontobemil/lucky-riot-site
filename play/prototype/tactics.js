@@ -21,7 +21,7 @@ const Tactics=(()=>{
       };
       return b;
     };
-    const pin=s.r<4 && button("st-pin",()=>{
+    const pin=!DR.noMerge && s.r<4 && button("st-pin",()=>{
       s.pinned=!s.pinned;mark(i);drawAM();
       FX.label(360,639,s.pinned?L("모두 합치기에서 제외","Skipped by Merge All"):L("모두 합치기에 포함","Included in Merge All"),"info");
     });
@@ -51,7 +51,7 @@ const Tactics=(()=>{
   function marquee(){
     const {n,used,total}=count(),sure=luck>=PULL.luck_max;
     const title=n?L(`${n}명 · ${used}/${total}칸`,`${n} ${n===1?"hero":"heroes"} · ${used}/${total} slots`):L("럭키 라이엇","Lucky Riot");
-    const txt=!sure?title:slots.some(s=>s?.id==="clover") ?
+    const txt=!sure?title:DR.common?L("행운 가득 · 일반 영웅 3명 확정","Full Luck · Next pull gives a trio"):slots.some(s=>s?.id==="clover") ?
       L("유지 시 클로버 ×2   ·   당기면 에픽+","Keep Clover ×2   ·   Pull for Epic+") :
       L("행운 가득   ·   다음 소환 에픽+ 확정","Full Luck   ·   Next pull guarantees Epic+");
     if($("mqt").textContent!==txt)$("mqt").textContent=txt;
@@ -60,7 +60,7 @@ const Tactics=(()=>{
   function capacity(hint){
     if (slots.some(s=>!s))return false;
     const open=slots.filter(s=>s.units.length<3);
-    if(!open.length)hint(L("만석","FULL"),L("소환은 토큰으로 전환 · 먼저 합쳐 보세요","Summons become tokens · Merge first"),true);
+    if(!open.length)hint(L("만석","FULL"),DR.noMerge?L("빈자리가 없으면 소환을 토큰으로 바꿔요","No room · New summons become tokens"):L("소환은 토큰으로 전환 · 먼저 합쳐 보세요","Summons become tokens · Merge first"),true);
     else {
       const ids=[...new Set(open.map(s=>s.id))];
       const art=ids.slice(0,4).map(id=>`<img src="${ART(id)}" alt="${NM(byId[id])}">`).join("");

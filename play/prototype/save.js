@@ -328,17 +328,32 @@
     return g && D.filter(s => s.grade === g).every(s => d.own.includes(s.id)) ? SAVE.SET : 0; };
   // ----- 별 합계: 난이도 4개 (쉬움·보통·어려움·악마) × 6층 × 별 3 = 72 -----
   const MODES = ["easy", "normal", "hard", "devil"], FLS = [1, 2, 3, 4, 5, 6];
-  // 일일 도전: 날짜로 고른 규칙 하나 + 쉬움 열린 층 하나. 이기면 하루 한 번 칩 (battle.html ?daily=1)
+  // 일일 도전: 같은 날짜에 같은 층, 같은 레벨과 대여 명단. 이기면 하루 한 번 칩 (battle.html ?daily=1)
   SAVE.DCH = [
     {id: "fast", ko: "빠른 적", en: "Speed Rush", tx: "적이 30% 빨라요", tx_en: "Enemies move 30% faster", fx: {spd: 1.3}},
     {id: "tank", ko: "단단한 적", en: "Iron Chips", tx: "적 체력 1.5배 · 파도 보너스 토큰 3배", tx_en: "Enemies 1.5x HP · 3x wave bonus tokens", fx: {hp: 1.5, wb: 3}},
     {id: "horde", ko: "떼거리", en: "Swarm", tx: "적이 1.5배 많고 체력은 70%", tx_en: "1.5x enemies with 70% HP", fx: {cnt: 1.5, hp: .7}},
-    {id: "rich", ko: "부자 출발", en: "High Roller", tx: "토큰 150개로 시작 · 당기기 +2", tx_en: "Start with 150 tokens · pulls cost +2", fx: {tok: 150, cost: 2}}];
+    {id: "rich", ko: "부자 출발", en: "High Roller", tx: "토큰 150개로 시작 · 당기기 +2", tx_en: "Start with 150 tokens · pulls cost +2", fx: {tok: 150, cost: 2}},
+    {id: "troupe", ko: "합체 금지", en: "No Merging", tx: "합치기 불가 · 세 명이면 피해 2배", tx_en: "No merging · trios deal 2× damage", fx: {noMerge: true, trio: 2}},
+    {id: "rookies", ko: "신인 무대", en: "Rookies Only", tx: "일반만 · 합체 금지 · 피해 8배", tx_en: "Commons only · no merges · 8× damage", fx: {common: true, noMerge: true, power: 8}}];
   SAVE.DCH_CHIPS = 250;
   const hash = s => { let h = [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7); h = Math.imul(h ^ h >>> 13, 0x5bd1e995) >>> 0; return (h ^ h >>> 15) >>> 0; };   // 섞기: 날짜가 하루씩 바뀌어도 규칙이 순서대로 돌지 않게
-  SAVE.dch = () => { const k = day(), h = hash(k), r = SAVE.DCH[h % SAVE.DCH.length], x = d.dch || {}; let top = 1; while (top < 6 && SAVE.floorOpen("easy", top + 1)) top++;
-    return {...r, floor: 1 + (h >>> 4) % top, done: !newDay(x.last, x.next), open: SAVE.allCleared() > 0}; };
-  SAVE.dchWin = () => { if (TEST || SAVE.dch().done) return 0; d.dch = {last: day(), next: nextMid()}; write(); return SAVE.DCH_CHIPS; };   // 칩은 판 보상(endRun)에 더해서 준다
+  SAVE.dch = () => {
+    const k=day(), h=hash("show2/"+k), x=d.dch||{};
+    const n=new Date(NOW()), serial=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5);
+    const r=SAVE.DCH[serial%SAVE.DCH.length], all=syms();
+    const grades=r.fx.common?["common"]:RID;
+    const crew=grades.flatMap(grade=>all.filter(s=>s.grade===grade)
+      .map(s=>({id:s.id,order:hash(k+"/"+s.id)})).sort((a,b)=>a.order-b.order)
+      .slice(0,r.fx.common?7:3).map(s=>s.id));
+    return {...r, day:k, seed:h, floor:1+hash("venue/"+k)%6, crew, level:2, mult:1+PER.lv,
+      done:!newDay(x.last,x.next), open:SAVE.allCleared()>0 || SAVE.unlAll()};
+  };
+  SAVE.dchToday = k => day()===k;
+  SAVE.dchWin = k => {
+    if(TEST || !SAVE.dchToday(k) || (!SAVE.unlAll() && SAVE.allCleared()<1) || !newDay(d.dch?.last,d.dch?.next))return 0;
+    d.dch={last:k,next:nextMid()}; write(); return SAVE.DCH_CHIPS;
+  };
   // 무한 모드: 고른 난이도·층에서 파도 20 뒤에도 계속. 최고 파도를 "easy-3" 처럼 층마다 기록
   SAVE.inf = key => d.inf?.[key] || 0;
   SAVE.setInf = (key, w) => { if (TEST) return; d.inf = d.inf || {}; if (w > (d.inf[key] || 0)){ d.inf[key] = w; write(); } };
@@ -397,7 +412,7 @@
   SAVE.firstPending = () => !TEST && !!d.firstBattle && !d.runs;
   SAVE.battle = () => {
     const b=d.battle;
-    if(TEST || !b || b.v!==1 || b.runs!==d.runs || (b.daily && b.daily!==day())) return null;
+    if(TEST || !b || b.v!==1 || b.runs!==d.runs || (b.daily && (b.daily!==day() || b.deal?.v!==2 || b.deal.seed!==hash("show2/"+b.daily)))) return null;
     if(!["easy","normal","hard","devil"].includes(b.mode) || !Number.isInteger(b.floor) || b.floor<1 || b.floor>6 ||
        !Number.isInteger(b.wave) || b.wave<1 || b.wave>(b.endless?200:20) || !Array.isArray(b.board) || b.board.length!==18) return null;
     return b;
@@ -405,7 +420,7 @@
   SAVE.battleURL = b => b.daily ? "battle.html?daily=1" :
     `battle.html?mode=${b.mode}&floor=${b.floor}${b.endless?"&endless=1":""}`;
   SAVE.saveBattle = record => {
-    if(TEST) return;
+    if(TEST || (record.daily && record.daily!==day())) return;
     d.battle={...record, v:1, runs:d.runs, daily:record.daily ? day() : ""};
     write();
   };

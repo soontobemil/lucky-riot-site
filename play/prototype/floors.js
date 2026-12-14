@@ -120,7 +120,7 @@ body.tall #floors .fl-tower{top:calc(260px + var(--e3)*.3px);height:calc(958px +
     const open = SPOPEN(), dc = SAVE.dch(), sel = SAVE.sel(), best = SAVE.inf(`${sel.mode}-${sel.floor}`), lock = L("층을 1개 깨면 열려요", "Clear 1 floor to unlock");
     const card = (k, c, ic, t, sub, tag, tc) => `<div class="fl-sc${open ? "" : " lk"}" data-sp="${k}" style="--c:${c}"><span class="ic"><svg><use href="#${ic}"/></svg></span>
       <span class="tx"><b class="${UI.kf(t).trim()}">${t}</b><span class="${UI.kf(sub).trim()}">${open ? sub : lock}</span></span><span class="tg${UI.kf(tag)}" style="--tc:${tc}">${tag}</span></div>`;
-    return `<div class="fl-sp">${card("daily", "var(--orange)", "i-cal", L("일일 도전", "Daily Run"), L(`${dc.ko} · 쉬움 ${dc.floor}층<br>${dc.tx}`, `${dc.en} · Easy ${dc.floor}F<br>${dc.tx_en}`),
+    return `<div class="fl-sp">${card("daily", "var(--orange)", "i-cal", L("일일 도전","Daily Run"), L(`${dc.ko} · ${dc.floor}층<br>레벨 ${dc.level} 대여 팀`, `${dc.en} · ${dc.floor}F<br>Lv.${dc.level} loan crew`),
         dc.done ? L("오늘 완료", "Done today") : `+${SAVE.DCH_CHIPS}`, dc.done ? "#7a6f62" : "var(--brick)")}
       ${card("endless", "var(--blue)", "i-inf", L("무한 모드", "Endless"), L(`${NAME[sel.mode]} ${TAG(sel.mode, sel.floor)}에서<br>파도 20 뒤에도 계속`, `${NAME[sel.mode]} ${TAG(sel.mode, sel.floor)}<br>Waves never stop`),
         best ? L(`최고 ${best}`, `Best ${best}`) : L("도전!", "Try!"), "var(--felt)")}</div>`;
