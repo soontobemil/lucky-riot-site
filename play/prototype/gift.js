@@ -100,7 +100,12 @@ const FirstGift=(()=>{
       }else if(state.upgraded)html=`<p>${L("피해","Damage")} +${Math.round((SAVE.mul(id)-1)*100)}%</p>`;
       else{
         const need=max?SAVE.starNeed(id):SAVE.need(id);
-        if(need)html=`<p>${pool?rn(r)+" ":""}${L("카드","Cards")} ${SAVE.cards(id)}/${need}${max?"":L(` · ${SAVE.cost(id)}칩 필요`,` · ${SAVE.cost(id)} chips needed`)}</p>`;
+        if(need){
+          const cost=SAVE.cost(id), gap=cost-SAVE.chips;
+          const chips=gap>0 ? L(`${gap}칩 부족`,`${gap} more chip${gap===1?"":"s"} needed`)
+            : L(`${cost}칩 준비 완료`,`${cost} chips ready`);
+          html=`<p>${pool?rn(r)+" ":""}${L("카드","Cards")} ${SAVE.cards(id)}/${need}${max?"":" · "+chips}</p>`;
+        }
       }
       if(state.swap!==undefined && team)html+=`<button class="fg-undo" data-undo type="button" data-tap-exact>↶ ${L("교체 취소","Undo swap")}${state.swap?" · "+nm(state.swap):""}</button>`;
       const stars=SAVE.star(id);

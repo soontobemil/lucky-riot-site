@@ -13,9 +13,20 @@ const Recap = (() => {
   function tip(why){
     const boost = id => LV[id] < UP[id].max && tokens >= upCost(id);
     if (why === "boss"){
+      const armor=DEVIL && boss && !focusE?.boss ? Math.round(100*(1-Duel.multiplier(boss))) : 0;
+      if (armor>0){
+        return L(`체력 20%부터 보스를 탭하면 피해 감소 ${armor}%를 무시해요.`,
+          `At 20% HP, tap the boss to bypass its ${armor}% armor.`);
+      }
       if (slots.some(s => s?.r === 4 && ULT[s.id] && !(s.stunUntil > GT) && s.units.some(u => !u.hidden && u.sk <= 0)))
         return L("궁극기가 남았어요. 빨간 경고 중에 쓰면 보스 기술을 끊어요.", "An ult was ready. Use it during a red warning to cancel the cast.");
       if (!focusE?.boss) return L("보스를 탭하면 사거리 안의 영웅들이 집중 공격해요.", "Tap the boss to focus every hero in range on it.");
+      if (DEVIL && Stage.canGrade(4)){
+        const n=Stage.grade(4)+1,cost=Stage.price(4);
+        return n===Stage.maxGrade
+          ? L(`${cost}토큰으로 +${n}까지 강화하면 레전더리 궁극기가 모두 진화해요.`, `Spend ${cost} tokens to reach +${n} and evolve every Legendary ult.`)
+          : L(`${cost}토큰으로 모든 레전더리를 +${n}까지 강화할 수 있었어요.`, `Spend ${cost} tokens to boost all Legendaries to +${n}.`);
+      }
       if(!run.breaks)return L("표적을 탭하고 빨간 칸을 피하면 약점이 깨져요.", "Tap the target and dodge red tiles to break the boss.");
       if (boost("atk")) return L(`토큰 ${tokens}개가 남았어요. 보스 전에 공격력을 올려 보세요.`, `${tokens} tokens left. Upgrade ATTACK before the boss.`);
       return L("보스의 길목에 가장 강한 영웅을 끌어다 놓으세요.", "Drag your strongest hero into range of the boss.");
