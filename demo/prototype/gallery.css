@@ -1,0 +1,72 @@
+/* 한 모드의 여섯 장면은 3×2 한 장에 담았다. 잘라 내는 창보다 살짝 크게 그려 경계가 비치지 않게 한다. */
+.lr-mural{pointer-events:none;display:block;position:absolute;left:-1%;top:50%;width:102%;aspect-ratio:1;translate:0 -50%;background-repeat:no-repeat;background-size:300% 200%}
+.lr-mural[data-floor="1"]{background-position:0 0}
+.lr-mural[data-floor="2"]{background-position:50% 0}
+.lr-mural[data-floor="3"]{background-position:100% 0}
+.lr-mural[data-floor="4"]{background-position:0 100%}
+.lr-mural[data-floor="5"]{background-position:50% 100%}
+.lr-mural[data-floor="6"]{background-position:100% 100%}
+
+/* 전투 중에는 영웅 발밑과 경고 칸이 선명하게 보이도록 판과 그림을 분리한다. */
+#arena .lr-floor-art{position:absolute;left:68px;top:68px;width:548px;height:468px;overflow:hidden;pointer-events:none;background:var(--fbg)}
+#arena .lr-floor-art .lr-mural{opacity:.48}
+#arena #board{background:radial-gradient(ellipse at center,#1f142444 10%,#180f236e 82%,#0e0717a8)}
+#arena #board i{background-color:#19122b20;box-shadow:inset 0 0 0 2px #10091c8c,inset 0 0 0 4px #fff0ae36}
+#arena #board i.alt{background-color:#ffedbd23}
+#arena #board i[data-vn]{background-color:#235950}
+#arena #floorName{display:none}
+#arena #board i.vn-busy{background-color:#153e39bd}
+body.devil #dvFx{opacity:.62}
+
+/* 첫 전투 전의 극장 포스터. 시작 단추는 바로 눌러도 된다. */
+#overlay.start{background:radial-gradient(ellipse at 50% 30%,var(--fbg),#120c16 80%);gap:17px;padding:26px 24px}
+#overlay.start .fsign{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:none;width:616px;height:406px;padding:12px 8px 15px;isolation:isolate;overflow:hidden;border:5px solid #1b1011;border-radius:32px;box-shadow:0 0 0 4px #f6c665,0 0 0 9px #261417,0 10px 35px #0a050990;margin:0 0 3px}
+#overlay.start .fsign::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 45%,#170a1738 55%,#130818ed 91%),radial-gradient(ellipse,transparent 54%,#16071560);pointer-events:none}
+#overlay.start .fsign::after{inset:0;border-radius:26px;box-shadow:inset 0 0 0 3px #ffd5718a;animation:none}
+#overlay.start .lr-mural{z-index:-2;top:53%}
+#overlay.start .lr-zoom{position:absolute;inset:0;border:0;background:none;cursor:zoom-in;border-radius:inherit}
+#overlay.start .lr-zoom:focus-visible{outline:4px solid #fff4cf;outline-offset:-6px}
+#overlay.start .lr-zoom svg{position:absolute;top:14px;right:14px;width:54px;height:54px;padding:11px;border-radius:50%;background:#160918bf;border:2px solid #ffdc99b8;fill:none;stroke:#fff2ca;stroke-width:4;stroke-linejoin:round;pointer-events:none}
+body.ex #overlay.start .fsign.lr-full-art{height:616px}
+#overlay.start .lr-full-art .lr-mural{top:50%;animation:none}
+#overlay.start .lr-full-art::before,#overlay.start .lr-full-art :is(#bTitle,#bSub),#overlay.start .lr-full-art~.brief .how{display:none}
+#overlay.start .lr-full-art .lr-zoom{cursor:zoom-out}
+#overlay.start .lr-full-art .lr-expand,#overlay.start .fsign:not(.lr-full-art) .lr-collapse{display:none}
+#overlay.start .fsign :is(#bTitle,#bSub){pointer-events:none}
+#overlay.start #bTitle{color:#fff4cd;text-shadow:0 5px 0 #301218;font-size:58px}
+#overlay.start #bSub{color:#ffda79;font:25px/1.1 'Lilita One',Jua,sans-serif;margin-top:7px}
+#overlay.start .brief{width:620px;gap:13px;margin:0 0 6px}
+#brief .boss{gap:20px;padding:16px 15px 16px 20px;box-shadow:inset 0 0 0 4px #e0a83c,0 6px #100c0c}
+#brief .boss .im{align-items:center;overflow:visible}
+#brief .boss .im img{width:173px;height:173px;object-position:center}
+#brief .boss .tx{gap:5px}
+#brief .boss .tx .lab{color:var(--bill);letter-spacing:1px}
+#brief .boss .tx .mech{line-height:1.16}
+#brief .goals{justify-content:center;gap:8px}
+#brief .goals span{padding:0 14px}
+#overlay.start .obtns{flex-direction:row-reverse;gap:16px;width:620px}
+#overlay.start #home{margin:0;height:106px!important;width:188px!important}
+#overlay.start #start{flex:1;height:106px}
+#overlay.start #home .bi .sh{font-size:34px}
+body.ex #overlay.start .fsign{height:clamp(422px,calc(474px + (var(--e2) - 68)*4px),570px)}
+body.ex #overlay.start{gap:24px}
+@media(prefers-reduced-motion:no-preference){
+  #overlay.start .fsign:not(.lr-full-art) .lr-mural{animation:lr-curtain 1.2s cubic-bezier(.22,.8,.2,1) backwards}
+  @keyframes lr-curtain{from{transform:scale(1.13);opacity:.35}}
+}
+@media(prefers-reduced-motion:reduce){
+  #overlay.start .fsign,.enemy.boss img,#dvFx i{animation:none}
+}
+
+/* 층 고르기. 별점, 잠금, 방 이름은 그림과 겹치지 않는다. */
+#floors .fbg{overflow:hidden}
+#floors .fbg .lr-mural{opacity:.35;top:0;translate:none}
+#floors .fbg::after{background:linear-gradient(#150e1a33,#220f17 680px)}
+#floors .fl-picture{position:absolute;inset:0 auto 0 0;width:164px;overflow:hidden;border-radius:9px 0 0 9px;clip-path:polygon(0 0,100% 0,87% 100%,0 100%)}
+#floors .fl-picture .lr-mural{opacity:.78}
+#floors .fl-room .fl-n,#floors .fl-room img{position:relative}
+#floors .fl-rooms .fl-room img{width:87px;height:91%;max-height:116px}
+#floors .fl-rooms .fl-room .fl-n{width:62px;font-size:25px;color:#fff5d7;background:#150f1bb5}
+#floors .fl-room.lk .lr-mural{opacity:.37}
+#floors .fl-room[aria-pressed=true] .lr-mural{opacity:1}
+#floors .fl-rooms .fl-word{padding-left:7px}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lucky Riot · 10 Waves</title>
+<meta name="description" content="Spin for heroes, merge three and take on the Dealer. Play 10 waves of Lucky Riot in your browser.">
+<meta name="theme-color" content="#2a1014">
+<meta property="og:title" content="Lucky Riot · Can you beat the Dealer?">
+<meta property="og:description" content="10 free waves. No install. No sign-in.">
+<meta property="og:image" content="https://soontobemil.github.io/lucky-riot-site/demo/feature.jpg">
+<link rel="icon" href="prototype/icon-180.png">
+<link rel="stylesheet" href="prototype/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;color:#fff0c7;font:18px Jua,system-ui;text-align:center;
+background:radial-gradient(ellipse at center,#62251d,#1b0c12 75%);padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}
+main{width:min(97vw,54vh,485px);width:min(95vw,54svh,485px);min-width:min(94vw,294px);position:relative;container-type:inline-size}
+main:before{content:"";position:absolute;inset:0 -2% 6%;background:radial-gradient(ellipse at center,#e4813e66,transparent 72%),repeating-conic-gradient(from 0deg at 50% 57%,#ffc96b11 0deg 12deg,transparent 12deg 24deg);mask-image:radial-gradient(ellipse,black 35%,transparent 72%);pointer-events:none}
+main>*{position:relative}nav,footer{display:flex;align-items:center;justify-content:space-between;padding:0 3cqw;gap:6px}
+a,button{color:inherit;font:inherit;touch-action:manipulation;cursor:pointer}
+nav span{font:4.1cqw Jua;letter-spacing:.06em;color:#ffda88}
+button{border:1px solid #d89a57;border-radius:60px;background:#31161c;min-height:40px;min-width:86px;font-size:16px}
+a:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:3px}
+img{width:82%;margin:-2cqw auto -3cqw;display:block;z-index:1;pointer-events:none}
+#scene{width:91%;margin:auto;aspect-ratio:680/610;pointer-events:none}
+h1{font:8.1cqw/1.18 'Lilita One',Jua;margin:-1.5cqw auto 1cqw;text-shadow:0 3px #25090c}
+:lang(ko) h1{font-family:Jua}
+p{font:4.6cqw/1.35 Jua;margin:0 auto 4cqw;color:#ffdf9c}
+#play{display:block;text-decoration:none;color:#fff5d5;font:7cqw/1.05 Jua;width:90%;margin:auto;border:solid 3px #ffce71;border-radius:5cqw;padding:3.1cqw 1cqw;background:linear-gradient(#17806a,#08483e);box-shadow:inset 0 0 0 3px #10332f,0 4px #af5425,0 7px 0 #200f0c;text-shadow:0 2px #0f2221}
+#play:active{transform:translateY(3px)}small{display:block;font:4.1cqw Jua;margin:4.4cqw auto 0;color:#ffe7b1}
+footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 0}footer a{padding:7px}
+</style></head>
+<body><main>
+<nav><span id="tag">★ 1F · THE ARCADE</span><button id="language" type="button">한국어</button></nav>
+<img src="sign.svg" width="680" alt="Lucky Riot">
+<div id="scene" aria-hidden="true"></div>
+<h1 id="headline">Can you beat the Dealer?</h1>
+<p id="line">Spin for heroes. Merge three. Hold the line.</p>
+<a id="play" href="prototype/battle.html?learn=1&amp;lang=en">Play 10 free waves</a>
+<small id="note">No install · No sign-in · No real money</small>
+<footer><a id="policy" href="../privacy.html#en">Privacy</a><a id="help" href="../support.html#en">Support</a><a id="credits" href="credits.txt">Credits</a></footer>
+</main>
+<script>
+let lang = /^ko/i.test(navigator.language) ? "ko" : "en";
+try { lang=localStorage.getItem("lr_demo_lang") || lang; } catch {}
+const query=new URLSearchParams(location.search).get("lang");
+const el=id=>document.getElementById(id);
+function render(value){
+  lang=value==="ko"?"ko":"en";
+  const L=(ko,en)=>lang==="ko"?ko:en;
+  document.documentElement.lang=lang;
+  el("tag").textContent=L("★ 1층 · 오락실","★ 1F · THE ARCADE");
+  el("language").textContent=L("English","한국어");
+  el("headline").textContent=L("딜러를 잡을 수 있을까?","Can you beat the Dealer?");
+  el("line").textContent=L("레버를 당겨 영웅을 뽑고, 셋을 합쳐요.","Spin for heroes. Merge three. Hold the line.");
+  el("play").textContent=L("10파도 무료로 도전","Play 10 free waves");
+  el("play").href="prototype/battle.html?learn=1&lang="+lang;
+  el("note").textContent=L("설치·가입 없이 바로 플레이 · 현금 베팅 없음","No install · No sign-in · No real money");
+  el("credits").textContent=L("제작진","Credits");
+  el("policy").textContent=L("개인정보 처리방침","Privacy");
+  el("help").textContent=L("고객지원","Support");
+  el("policy").href="../privacy.html"+L("","#en");
+  el("help").href="../support.html"+L("","#en");
+}
+el("language").onclick=()=>{
+  render(lang==="ko"?"en":"ko");
+  try {localStorage.setItem("lr_demo_lang",lang);} catch {}
+};
+render(query==="ko"||query==="en"?query:lang);
+if (query===lang) try {localStorage.setItem("lr_demo_lang",lang);} catch {}
+</script>
+<script src="prototype/debut-scene.js"></script>
+<script>DebutScene.mount(el("scene"));</script>
+</body></html>
