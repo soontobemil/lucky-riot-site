@@ -36,6 +36,10 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 #demo-stats dl{display:grid;grid-template-columns:1fr auto;text-align:left;gap:7px;margin:10px 4px}
 #demo-stats dd{text-align:right;color:#fffdf2;margin:0}
 #demo-stats button:disabled{opacity:.6;cursor:default}#demo-stats p{font:15px/1.4 Jua}
+#demo-stats label{display:flex;align-items:center;gap:9px;min-height:44px;text-align:left;cursor:pointer;font:17px Jua;color:#fff9de}
+.demo-opt{width:22px;height:22px;accent-color:#147462;flex-shrink:0}
+#demo-stats .demo-why{text-align:left;margin:0 0 5px}
+.demo-state{display:block;text-align:left;color:#aef4dc;margin-bottom:12px}
 </style></head>
 <body><main>
 <nav><span id="tag">★ 1F · THE ARCADE</span><button id="language" type="button">한국어</button></nav>
@@ -47,7 +51,9 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 <a id="demo-day" href="prototype/battle.html?day=today">Daily challenge</a>
 <small id="note">No install · No sign-in · No real money</small>
 <footer><a id="policy" href="../privacy.html#en">Privacy</a><a id="help" href="../support.html#en">Support</a><a id="credits" href="credits.txt">Credits</a></footer>
-<details id="demo-stats"><summary>My play stats</summary><dl></dl><p></p><button type="button" class="demo-copy">Copy stats</button> <button type="button" class="demo-reset">Reset stats</button></details>
+<details id="demo-stats"><summary>Play stats &amp; sharing</summary><dl></dl><p></p>
+<label><input class="demo-opt" type="checkbox" autocomplete="off" aria-describedby="demo-why"><span class="demo-label"></span></label>
+<p id="demo-why" class="demo-why"></p><span class="demo-state" role="status"></span><button type="button" class="demo-copy">Copy stats</button> <button type="button" class="demo-reset">Reset stats</button></details>
 </main>
 <script src="stats.js"></script>
 <script>
