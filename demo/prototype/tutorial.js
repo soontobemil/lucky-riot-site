@@ -204,7 +204,7 @@
     function presentPair(){
       if(!TUT.on || st!=="pair") return;
       strip.textContent=REHEARSAL ? L("연습 완료","PRACTICE COMPLETE") : L("첫 파도부터는 무작위 소환","RANDOM PULLS FROM WAVE 1");
-      pair=document.createElement("span");
+      DemoStats.track("intro",run.metrics); pair=document.createElement("span");
       pair.className="tt-pair"; pair.textContent=L("종 + 클로버  ·  피해 +12%","Bell + Clover  ·  +12% DMG");
       game.appendChild(pair);
       const ok=REHEARSAL ? L("홈으로","Home") : L("전투 시작","Fight!");

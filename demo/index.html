@@ -30,6 +30,12 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 #demo-day{display:flex;width:90%;margin:4cqw auto 0;align-items:center;justify-content:center;gap:2cqw;text-decoration:none;background:#451823;border:2px solid #de9459;color:#ffd982;border-radius:4cqw;padding:2cqw 0;min-height:44px;font-size:5cqw}
 #demo-day span{font-size:3.65cqw;color:#ffedc8}
 @media(max-height:655px){#scene{width:69%}img{width:70%}}
+#demo-stats{font:15px Jua;color:#ffe1b0;width:90%;margin:auto;border-radius:15px}
+#demo-stats[open]{background:#331222;padding:0 14px 14px;border:1px solid #bf7c48}
+#demo-stats summary{padding:10px;cursor:pointer}
+#demo-stats dl{display:grid;grid-template-columns:1fr auto;text-align:left;gap:7px;margin:10px 4px}
+#demo-stats dd{text-align:right;color:#fffdf2;margin:0}
+#demo-stats button:disabled{opacity:.6;cursor:default}#demo-stats p{font:15px/1.4 Jua}
 </style></head>
 <body><main>
 <nav><span id="tag">★ 1F · THE ARCADE</span><button id="language" type="button">한국어</button></nav>
@@ -41,7 +47,9 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 <a id="demo-day" href="prototype/battle.html?day=today">Daily challenge</a>
 <small id="note">No install · No sign-in · No real money</small>
 <footer><a id="policy" href="../privacy.html#en">Privacy</a><a id="help" href="../support.html#en">Support</a><a id="credits" href="credits.txt">Credits</a></footer>
+<details id="demo-stats"><summary>My play stats</summary><dl></dl><p></p><button type="button" class="demo-copy">Copy stats</button> <button type="button" class="demo-reset">Reset stats</button></details>
 </main>
+<script src="stats.js"></script>
 <script>
 let lang = /^ko/i.test(navigator.language) ? "ko" : "en";
 try { lang=localStorage.getItem("lr_demo_lang") || lang; } catch {}
@@ -60,12 +68,14 @@ function render(value){
   el("demo-day").href="prototype/battle.html?day=today&lang="+lang;
   el("demo-day").innerHTML=L("오늘의 도전 <span>모두 같은 뽑기</span>","Daily challenge <span>Same rolls for all</span>");
   el("note").textContent=L("설치·가입 없이 바로 플레이 · 현금 베팅 없음","No install · No sign-in · No real money");
+  window.DemoStats?.menu(lang==="ko");
   el("credits").textContent=L("제작진","Credits");
   el("policy").textContent=L("개인정보 처리방침","Privacy");
   el("help").textContent=L("고객지원","Support");
   el("policy").href="../privacy.html"+L("","#en");
   el("help").href="../support.html"+L("","#en");
 }
+el("demo-stats").addEventListener("toggle",e=>{if(e.target.open)e.target.scrollIntoView({block:"nearest"});});
 el("language").onclick=()=>{
   render(lang==="ko"?"en":"ko");
   try {localStorage.setItem("lr_demo_lang",lang);} catch {}

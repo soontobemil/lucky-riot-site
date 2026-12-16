@@ -298,6 +298,76 @@ const DemoDeal = (() => {
   }
   return {day,crew,fixed,lesson,rival,begin,finish,time,label,seed:0};
 })();
+
+(() => {
+  const key="lr_demo_counts_v1";
+  const read=()=>{
+    try {
+      const s=JSON.parse(localStorage.getItem(key));
+      if(s && typeof s==="object" && !Array.isArray(s))return s;
+    } catch {}
+    return {};
+  };
+  const date=()=>new Date().toISOString().slice(0,10);
+  const save=s=>{try{localStorage.setItem(key,JSON.stringify(s));return true;}catch{return false;}};
+  function track(event,session){
+    if(!session || (event!=="pull" && !session.started))return;
+    const today=date(), s=read();
+    if(event==="pull"){
+      if(session.started)return;
+      session.started=true;
+      if(!s.first)s.first=today;
+      s.plays=(Number(s.plays)||0)+1;
+      if(s.last!==today){
+        s.days=(Number(s.days)||0)+1;
+        s.last=today;
+        if(Date.parse(today)-Date.parse(s.first)===86400000)s.d1=true;
+      }
+      if(session.daily)s.daily=(Number(s.daily)||0)+1;
+    }else if(["intro","wave5","dealer","clear"].includes(event) && !session[event]){
+      session[event]=true;
+      s[event]=(Number(s[event])||0)+1;
+    }else return;
+    save(s);
+  }
+  function summary(ko){
+    const s=read(), L=(k,e)=>ko?k:e;
+    return [[L("첫 레버를 당긴 판","Runs with a spin"),Number(s.plays)||0],[L("다시 플레이한 판","Repeat runs"),Math.max(0,(Number(s.plays)||0)-1)],
+      [L("플레이한 날","Days played"),Number(s.days)||0],[L("첫날 다음 날 재방문","Next-day return"),s.d1?L("예","Yes"):s.first&&Date.parse(date())-Date.parse(s.first)>86400000?L("아니요","No"):"–"],
+      [L("첫 안내 완료","Tutorial finished"),Number(s.intro)||0],[L("5파도 도달","Wave 5 reached"),Number(s.wave5)||0],
+      [L("딜러 도달","Dealer reached"),Number(s.dealer)||0],[L("딜러 격파","Dealer defeated"),Number(s.clear)||0],[L("일일 도전","Daily runs"),Number(s.daily)||0]];
+  }
+  function report(){
+    const counts=summary(false).map(([,v])=>v==="Yes"?1:v==="No"?0:v==="–"?"-":v);
+    return "LR1 "+counts.join(" ");
+  }
+  function menu(ko){
+    const root=document.getElementById("demo-stats");
+    if(!root)return;
+    const L=(k,e)=>ko?k:e;
+    root.querySelector("summary").textContent=L("이 브라우저의 플레이 기록","My play stats");
+    root.querySelector("dl").innerHTML=summary(ko).map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("");
+    root.querySelector("p").textContent=L("첫 레버부터 한 판으로 세요. 날짜는 UTC 기준이며 이 브라우저에만 저장해요.","A run starts with your first spin. Dates use UTC. These counts stay in this browser.");
+    const copy=root.querySelector(".demo-copy");
+    copy.textContent=L("통계 복사","Copy stats");
+    copy.disabled=summary(false)[0][1]===0;
+    copy.onclick=async()=>{
+      const output=report();
+      try {
+        await navigator.clipboard.writeText(output);
+        copy.textContent=L("복사 완료","Copied");
+      }catch{window.prompt(L("통계 복사","Copy stats"),output);}
+    };
+    const reset=root.querySelector(".demo-reset");
+    reset.textContent=L("통계 지우기","Reset stats");
+    reset.onclick=()=>{
+      if(!confirm(L("이 브라우저의 통계만 지울까요?","Reset only these browser stats?")))return;
+      try {localStorage.removeItem(key);} catch {}
+      menu(ko);
+    };
+  }
+  window.DemoStats={track,menu,summary,report};
+})();
 </script>
 <script src="daily.js"></script>
 <style>
@@ -2764,7 +2834,7 @@ async function pull(){
   spinning = true; $("pull").classList.add("busy"); closePop(); tutEv("pull"); const R = run;   // 돌리는 중에 지고 다시 하기를 누르면 이 결과는 새 판에 주지 않는다
   addTokens(-cost); SFX.coin_in(); const paid = cost, B = bet; pullN += B; cost = pullCost(); costLabel();
   SFX.lever_pull(); buzz(20); UI.hap("medium"); $("pull").classList.remove("yank"); void $("pull").offsetWidth; $("pull").classList.add("yank"); $("lucky").classList.remove("shake"); void $("lucky").offsetWidth; $("lucky").classList.add("shake");
-  let res = rollPull();
+  DemoStats.track("pull",run.metrics); let res = rollPull();
   if(res.lucky) drawLuck();
   if (pawOn && (res.kind === "two" || res.kind === "miss")){ pawOn = false; drawPaw(); const {r, up} = betUp(rollRarity()); res = {kind: "match", id: pickHero(r), r, up, paw: true}; }   // 행운 고양이가 빗나갈 릴을 붙잡아 소환으로
   const guest=debutPick();
@@ -2978,7 +3048,8 @@ function positionBoss(en, q){
 function startWave(i, restoring=false){
   if(!restoring && i>0) Plans.wave();
   if (!restoring && i > 0 && ECO.wave_bonus) addTokens(ECO.wave_bonus * (DR.wb || 1), {x: 360, y: 120});   // 파도 보너스
-  waveI = i; const w = WAVES[i]; waveT = 0; Venue.wave(i,w); $("wave").textContent = w.wave + WTOT(); closePop();
+  waveI = i; const w = WAVES[i];
+  if(w.wave===5 || w.wave===10) DemoStats.track(w.wave===5?"wave5":"dealer",run.metrics); waveT = 0; Venue.wave(i,w); $("wave").textContent = w.wave + WTOT(); closePop();
   // 초반에는 영웅을 모을 시간을 주고, 후반에는 성장한 팀에 맞게 적 체력을 올린다.
   // 20파도 배율을 고정한 뒤 무한 모드의 기존 성장률만 적용한다.
   const late=Math.min(1,Math.max(0,(i-8)/11));
@@ -4052,6 +4123,7 @@ let overlayMode = "start";
 function pay(won){
   if (run.paid) return;
   run.paid=true;
+  if(won) DemoStats.track("clear",run.metrics);
   SAVE.closeBattle();
   if (!DemoDeal.fixed) SAVE.tutDone();
 }
@@ -4266,7 +4338,7 @@ function reset(tutorial = false, saved=null){
   tokens = SHOW?100:DR.tok ?? ECO.start_tokens; pullN = 0; bet = 1; drawBet(); cost = pullCost(); luck = 0; LV = {atk:0, spd:0, luck:0}; drawTok(true); drawLuck(); drawUp(); synOn.clear();
   if(SHOW){Raid.begin();return;}
   if(saved){ WaveSave.restore(saved); return; }
-  run.training = tutorial; crowd(); startWave(0); drawInfo();
+  run.metrics={daily:!!DemoDeal.day}; run.training = tutorial; crowd(); startWave(0); drawInfo();
 }
 if (LESSON){
   // 커튼이나 안내 창이 먼저 눌려도 실제 연습 입력에서 재생을 다시 시도한다.
