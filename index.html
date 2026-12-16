@@ -52,6 +52,7 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
 .lr-film .lr-play{display:none}video{max-width:250px}
 .lr-film img{width:42px;height:46px}footer{font-size:14px}
 }
+.lr-daily{display:block;width:fit-content;margin:0 auto 6px;color:#ffda80;font:19px Jua;line-height:42px;text-underline-offset:4px}
 </style></head><body>
 <nav><strong>★ &nbsp; LUCKY RIOT</strong><button id="lang" type="button">한국어</button></nav>
 <main>
@@ -60,6 +61,7 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
 <h2 id="headline">Would you merge all three?</h2>
 <p id="intro">A slot machine picks your heroes. You decide who stays to fight the Dealer.</p>
 <a class="lr-play" href="demo/prototype/battle.html?learn=1&amp;lang=en">Play 10 free waves</a>
+<a class="lr-daily" id="daily" href="demo/prototype/battle.html?day=today">Daily challenge</a>
 <small id="note">No install · No sign-in · No real money</small>
 </div><div class="lr-art"><div id="scene" aria-hidden="true"></div><small>★ &nbsp; THE ARCADE &nbsp; · &nbsp; FLOOR 01 &nbsp; ★</small></div></section>
 <section class="lr-film">
@@ -91,6 +93,8 @@ function render(next){
     privacy:L("개인정보 처리방침","Privacy"),support:L("고객지원","Support"),credits:L("제작진","Credits"),menu:L("체험판 메뉴","Demo menu")};
   for(const [key,v] of Object.entries(copy))el(key).textContent=v;
   for(const key of ["privacy","support"])el(key).href=key+".html"+L("","#en");
+  el("daily").href="demo/prototype/battle.html?day=today&lang="+lang;
+  el("daily").textContent=L("오늘의 도전 · 모두 같은 뽑기","Daily challenge · Same rolls for all");
   el("menu").href="demo/?lang="+lang;
   for(const a of document.querySelectorAll(".lr-play")){
     a.href="demo/prototype/battle.html?learn=1&lang="+lang;

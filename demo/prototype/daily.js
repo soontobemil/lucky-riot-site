@@ -3,19 +3,19 @@ const DayPlay = (() => {
   let streams=Object.create(null);
   function reset(){streams=Object.create(null);}
   const seed=key=>{
-    let n=DCH.seed;
+    let n=DemoDeal.seed;
     for(const c of key)n=Math.imul(n^c.charCodeAt(0),16777619);
     return n>>>0;
   };
   function draw(key){
-    if(!DCH)return Math.random();
+
     const n=streams[key]=((streams[key]??seed(key))+0x6D2B79F5)>>>0;
     let x=Math.imul(n^n>>>15,n|1);
     x^=x+Math.imul(x^x>>>7,x|61);
     return ((x^x>>>14)>>>0)/4294967296;
   }
   function shuffle(a,key){
-    if(!DCH)return a.sort(()=>Math.random()-.5);
+
     for(let i=a.length-1;i>0;i--){
       const j=Math.floor(draw(key)*(i+1));
       [a[i],a[j]]=[a[j],a[i]];
@@ -28,10 +28,9 @@ const DayPlay = (() => {
       !Array.isArray(deal.streams) && Object.values(deal.streams).every(n=>Number.isInteger(n) && n>=0 && n<=0xffffffff);
   }
   function restore(deal){if(DCH && valid(deal))streams=Object.assign(Object.create(null),deal.streams);}
-  const team=()=>DCH?DCH.crew:SAVE.team();
-  const member=id=>DCH?DCH.crew.includes(id):SAVE.inTeam(id);
-  const level=id=>DCH?DCH.level:SAVE.lv(id);
-  const power=s=>DCH?DCH.mult*(DR.power||1)*(s.units.length===3 && DR.trio || 1):SAVE.mul(s.id);
+  const team=()=>DemoDeal.crew;
+  const member=id=>team().includes(id);
+  const level=id=>1, power=s=>1;
   const allowed=id=>!(DR.noMerge && id==="combo") && !(DR.common && ["rare","contract","encore","solo"].includes(id));
   function card(){
     const crew=DCH.crew.map(id=>`<span style="--dy-ink:${RBG(GR(id))}"><img src="${ART(id)}" alt="${NM(byId[id])}"></span>`).join("");

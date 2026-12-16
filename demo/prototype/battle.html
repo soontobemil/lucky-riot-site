@@ -247,6 +247,58 @@ const WaveSave = { match:()=>null, queue(){}, store(){} };
 @keyframes wk-score-in{from{transform:scaleX(0)}}
 
 </style>
+<script>
+const DemoDeal = (() => {
+  const q = new URLSearchParams(location.search);
+  const today = () => new Date().toISOString().slice(0,10);
+  const date = q.get("day");
+  const validDay = /^\d{4}-\d\d-\d\d$/.test(date) && isFinite(Date.parse(date)) &&
+    new Date(date).toISOString().slice(0,10) === date;
+  const day = date === "today" ? today() : validDay ? date : "";
+  const code = day ? "" : /^[0-9a-f]{8}$/.test(q.get("deal")) ? q.get("deal") : "";
+  const fixed = !!(day || code);
+  const target = fixed && /^([01])\.(10|[1-9])\.(\d{1,5})\.(\d{1,6})$/.exec(q.get("beat"));
+  const rival = target && (+target[1]===0 || +target[2]===10) ? target.slice(1).map(Number) : null;
+  const crew = ["bell","cherry","lemon","clover","bar","heart","seven"];
+  const lesson = fixed ? !!code && q.get("intro")==="1" : null;
+  const time = n => String(Math.floor(n/6000))+":"+String(Math.floor(n/100)%60).padStart(2,"0")+"."+String(n%100).padStart(2,"0");
+  const label = a => a[0] ? time(a[3]) : L("파도 ","Wave ")+a[1]+" · "+L(a[2]+"처치",a[2]+" KOs");
+  function vs(a,b){
+    return a[0]-b[0] || a[1]-b[1] || (a[0] ? b[3]-a[3] : a[2]-b[2]);
+  }
+  function finish(won,wave){
+    const score=[Number(won),wave,run.kills||0,Math.round(run.time*100)];
+    let note="";
+    if(day){
+      try {
+        const key="lr_demo_best_v1";
+        const best=JSON.parse(localStorage.getItem(key));
+        const same=best?.day===day && Array.isArray(best.score) && best.score.length===4 && best.score.every(Number.isInteger);
+        const improved=!same || vs(score,best.score)>0;
+        if(improved && day===today()) localStorage.setItem(key,JSON.stringify({day,score}));
+        if(day===today()) note=improved ? L("오늘 최고 기록","Daily best") : L("오늘 최고 ","Best ")+label(best.score);
+      } catch {}
+    }
+    if(rival){
+      const diff=vs(score,rival);
+      note=(diff>0?L("친구 기록 돌파","You beat it"):diff<0?L("친구 기록","Target"):L("동점","Tie"))+" · "+label(rival);
+    }
+    const query=new URLSearchParams(day?{day}:{deal:DemoDeal.seed.toString(16).padStart(8,"0")});
+    if(run.training)query.set("intro","1");
+    query.set("beat",score.join("."));
+    const url=new URL("battle.html",location.href);
+    url.search=query;
+    if(url.hostname!=="soontobemil.github.io" && url.hostname!=="localhost" && url.hostname!=="127.0.0.1")
+      return {score,note,url:"https://soontobemil.github.io/lucky-riot-site/demo/prototype/battle.html?"+query};
+    return {score,note,url:url.href};
+  }
+  function begin(){
+    DemoDeal.seed = day ? Math.imul(Number(day.replaceAll("-","")),2654435761)>>>0 :
+      code ? parseInt(code,16) : crypto.getRandomValues(new Uint32Array(1))[0];
+  }
+  return {day,crew,fixed,lesson,rival,begin,finish,time,label,seed:0};
+})();
+</script>
 <script src="daily.js"></script>
 <style>
 .dy-roster{margin:14px 0 0;padding:12px 14px 13px;color:#321f1a;background:#ffedc3;border:3px solid #573425;border-radius:20px;box-shadow:0 4px 0 #4123181c,inset 0 0 0 4px #ffe1a6}
@@ -2038,7 +2090,9 @@ body .u-scr .u-back,body .u-pnl .x{background:linear-gradient(#fffbe2,#ffd885);b
 </style>
 <style>
 .demo-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 2px;color:#662d19;font:28px Jua}
-.demo-share{padding:18px 24px;border:3px solid #251310;border-radius:20px;font:27px Jua;color:#fff4d3;background:#126256;cursor:pointer}
+.demo-note{color:#69290d;text-align:center;font:25px Jua;margin-top:8px}
+.demo-row button{flex:1;padding:16px 6px;border:3px solid #251310;border-radius:20px;font:27px Jua;color:#fff4d3;background:#126256;cursor:pointer}
+.demo-row .demo-png{background:#78331e;flex:.7}
 </style></head><body>
 <div id="safe"></div>
 <!-- 전투 그림 아이콘: 토큰 · 강화 · 부적 11개 · 멈춤 창 (모두 먹선 + 칠, 이모지 대신) -->
@@ -2476,10 +2530,10 @@ function place(id, r, pref = -1){
   if (i < 0){ const all = slots.map((s, k) => s ? -1 : k).filter(k => k >= 0), free = all.filter(k => !eggs.some(e => e.i === k)), empty = free.length ? free : all; if (!empty.length) return -1;
     // 근접은 길에 가까운 바깥 자리, 궁수·마법사는 안쪽 자리부터 (같은 거리끼리는 무작위). 플레이어가 끌어서 바꿀 수 있다.
     const melee = byId[id].class === "melee", d = slotDist(), key = k => (melee ? d[k] : -d[k]) + DayPlay.draw("seat") * 30;
-    if(DCH){
+    {
       const weights=empty.map(k=>({k,w:key(k)}));
       i=weights.reduce((a,b)=>a.w<=b.w?a:b).k;
-    }else i = empty.sort((a, b) => key(a) - key(b))[0]; slots[i] = {id, r, units: []}; }
+    } slots[i] = {id, r, units: []}; }
   slots[i].units.push({cd: .3 + DayPlay.draw("seat") * .3, n: 0, sk: 4}); return i;
 }
 
@@ -2715,6 +2769,7 @@ async function pull(){
   if (pawOn && (res.kind === "two" || res.kind === "miss")){ pawOn = false; drawPaw(); const {r, up} = betUp(rollRarity()); res = {kind: "match", id: pickHero(r), r, up, paw: true}; }   // 행운 고양이가 빗나갈 릴을 붙잡아 소환으로
   const guest=debutPick();
   if(guest && res.kind==="match" && res.r===GR(guest)){ res.id=guest; res.debut=true; }
+  if(res.kind==="jackpot" || res.kind==="match") run.demoRoll=Math.max(run.demoRoll??-1,res.kind==="jackpot"?5:res.r);
   const fs = faces(res), big = res.kind === "jackpot" || (res.kind === "match" && res.r >= 2);
   if (res.lucky) $("machine").classList.add("gold");
   reels.forEach((_, i) => startSpin(i));
@@ -2840,7 +2895,7 @@ function offerCharm(tag, after){
   show();
 }
 // 처음 만난 영웅: 도감에 등록 (홈 CREW 에서 강화할 수 있게 된다)
-function meet(id, p){ if (!REHEARSAL && !DCH && !SHOW) SAVE.see(id); }   // 도감은 이제 행운 상자로 채운다 (가진 영웅만 나오므로 여기선 기록만)
+function meet(id, p){ if (!DemoDeal.fixed && !REHEARSAL && !DCH && !SHOW) SAVE.see(id); }   // 도감은 이제 행운 상자로 채운다 (가진 영웅만 나오므로 여기선 기록만)
 function summon(id, r, from, pref = -1){
   const i = place(id, r, pref);
   if (i < 0){ addTokens(RAR[r].sell, from); FX.label(from.x, from.y - 60, L("자리가 꽉 참 → 토큰", "No room → tokens"), "info"); return; }
@@ -2942,7 +2997,7 @@ function startWave(i, restoring=false){
   } else {
     spawnList = FLOOR_N > 1 ? w.spawn.concat(FLOOR.enemies) : w.spawn; spawnLeft = Math.round(w.count * CNT(i)); spawnT = 0; if (track !== "battle") music("battle");   // 2층부터 그 층 적이 섞인다
     if (w.kind === "mini"){ if(!restoring) makeEnemy("gold_chip",Venue.entry()); banner(L("미니 보스", "MINI BOSS"), L("금칩이 나타났다!", "Gold Chip incoming!")); SFX.boss(); UI.hap("heavy"); FX.shake(game, 6, 240); spawnList = w.also; spawnLeft = Math.round(w.also_count * CNT(i)); }
-    else if (i === 0){ if (!run.training) banner(DCH ? L(DCH.ko, DCH.en) : ENDLESS ? L("무한 모드", "Endless") : `${FTAG(FLOOR_N)} ${NM(FLOOR)}`, DCH ? L(DCH.tx, DCH.tx_en) : ENDLESS ? `${FTAG(FLOOR_N)} ${NM(FLOOR)}` : L(MODE.ko, MODE.en)); SFX.wave_bell(); }   // 무한·일일: 첫 간판에 모드 이름 (일일은 오늘 규칙까지)
+    else if (i === 0){ if (DemoDeal.fixed) banner(DemoDeal.rival ? L("친구 기록 ","Beat ")+DemoDeal.label(DemoDeal.rival) : L("오늘의 도전 ","Daily ")+DemoDeal.day, ""); else if (!run.training) banner(DCH ? L(DCH.ko, DCH.en) : ENDLESS ? L("무한 모드", "Endless") : `${FTAG(FLOOR_N)} ${NM(FLOOR)}`, DCH ? L(DCH.tx, DCH.tx_en) : ENDLESS ? `${FTAG(FLOOR_N)} ${NM(FLOOR)}` : L(MODE.ko, MODE.en)); SFX.wave_bell(); }   // 무한·일일: 첫 간판에 모드 이름 (일일은 오늘 규칙까지)
     else if (ENDLESS && i === 20){ banner(L("무한 구간!", "ENDLESS ZONE!"), L("이제 파도마다 적이 세져요", "Foes get tougher every wave")); SFX.boss(); FX.shake(game, 5, 220); UI.hap("heavy"); }
     else { $("wave").animate([{color:"#ffd477",transform:"scale(1.18)"},{transform:"none"}],{duration:420}); SFX.wave_bell(); }
     planSpecials(w);
@@ -3998,25 +4053,102 @@ function pay(won){
   if (run.paid) return;
   run.paid=true;
   SAVE.closeBattle();
-  SAVE.tutDone();
+  if (!DemoDeal.fixed) SAVE.tutDone();
 }
+async function demoPoster(s){
+  const image=async url=>{
+    const img=new Image();
+    img.src=url;
+    try {await img.decode();return img;} catch {return null;}
+  };
+  const [hero,sign]=await Promise.all([image(ART(s.hero||"cherry")),image("../sign.svg"),document.fonts.ready]);
+  const canvas=document.createElement("canvas");
+  canvas.width=900;canvas.height=1160;
+  const c=canvas.getContext("2d");
+  const box=(x,y,w,h,r,color)=>{
+    c.beginPath(); c.roundRect(x,y,w,h,r); c.fillStyle=color; c.fill();
+  };
+  const text=(t,x,y,sz,color,width=750,align="center")=>{
+    c.font=sz+"px Jua"; c.fillStyle=color; c.textAlign=align;
+    c.fillText(t,x,y,width);
+  };
+  const art=(img,x,y,w,h)=>{
+    if(!img)return;
+    const k=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+    c.drawImage(img,x+(w-img.naturalWidth*k)/2,y+(h-img.naturalHeight*k)/2,img.naturalWidth*k,img.naturalHeight*k);
+  };
+  const gold="#ffc960",paper="#fff0c1",ink="#411a18",red="#942d22",jade="#0b594e";
+  box(0,0,900,1160,0,"#240f17");box(24,24,852,1112,53,gold);box(31,31,838,1098,47,ink);
+  for(let i=0;i<18;i++)for(const y of [58,1100])box(69+i*44,y,14,14,7,i%2?gold:paper);
+  box(60,89,780,973,25,paper);box(67,96,766,330,22,s.won?jade:red);
+  c.save();c.beginPath();c.rect(74,106,752,312);c.clip();c.translate(450,308);
+  for(let i=0;i<20;i++){
+    c.rotate(Math.PI/10);c.beginPath();c.moveTo(0,0);c.lineTo(520,0);c.lineTo(520,74);
+    c.fillStyle="#ffdf7020";c.fill();
+  }
+  c.restore();
+  art(sign,230,107,440,190);
+  text(s.label,450,364,78,paper,710);
+  text(s.mode,450,475,34,ink);
+  box(94,510,712,264,23,"#ffd681");
+  art(hero,110,520,238,239);
+  text("MVP",376,578,39,red,358,"left");
+  text(s.name,376,654,70,ink,392,"left");
+  text(s.damage,376,721,37,jade,404,"left");
+  [L("처치","KOs"),L("시간","Time"),L("뽑기 운","Luck")].forEach((t,i)=>{
+    const x=208+242*i;
+    text(t,x,833,36,red,213);text([s.kills,DemoDeal.time(s.score[3]),s.grade][i],x,901,51,ink,228);
+  });
+  box(96,939,708,93,20,jade);
+  text(L("같은 뽑기로 기록 깨기","Same rolls. Beat my run."),450,1000,43,paper,665);
+  return new Promise((ok,fail)=>canvas.toBlob(blob=>blob?ok(blob):fail(new Error("PNG")),"image/png"));
+}
+
 function demoFinish(won, wave){
-  const stars=won ? 1 + Number(run.maxN<=STAR_N) + Number(run.time<=STAR_T) : 0;
-  const label=won ? L("딜러 격파","Dealer down") : L(wave+"파도 도달","Reached wave "+wave);
-  const report="Lucky Riot · "+label+" · "+L((run.kills||0)+"마리 처치",(run.kills||0)+" defeated")+" · "+mmssT(run.time);
-  const url=new URL("../",location.href).href;
-  const link=$("ecard").querySelector(".demo-share");
-  link.textContent=L("기록 공유하기","Share result");
-  const rank=link.previousElementSibling;
-  rank.textContent=won ? "★".repeat(stars)+"☆".repeat(3-stars) : L("다시 도전해 보세요","One more run?");
-  link.onclick=async()=>{
-    try {
-      if(navigator.share) return await navigator.share({title:"Lucky Riot",text:report,url});
-      await navigator.clipboard.writeText(report+"\n"+url);
-      link.textContent=L("기록과 링크 복사 완료","Result and link copied");
-    } catch(err){
-      if(err.name!=="AbortError") window.prompt(L("기록과 링크 복사","Copy result and link"),report+" "+url);
+  const stars=won ? 1+Number(run.maxN<=STAR_N)+Number(run.time<=STAR_T) : 0;
+  const scores=Object.entries(run.dmg).filter(([id,d])=>byId[id]&&d>0).sort((a,b)=>b[1]-a[1]);
+  const [hero,dmg]=scores[0]||[null,0],total=scores.reduce((sum,[,d])=>sum+d,0);
+  const pct=total?Math.round(100*dmg/total):0;
+  const s={...DemoDeal.finish(won,wave),won,hero,kills:run.kills||0,
+    name:hero?NM(byId[hero]):L("없음","None"),
+    damage:L("피해 ","DMG ")+UI.fmt(Math.round(dmg))+" · "+pct+"%",
+    label:won?L("딜러 격파","Dealer down"):L(wave+"파도 도달","Reached wave "+wave),
+    mode:DemoDeal.day ? L("오늘의 도전","Daily challenge")+" · "+DemoDeal.day+" UTC" : L("오락실 · 10파도","The Arcade · 10 waves"),
+    grade:["C","B","A","S","SS","SSS"][run.demoRoll]||"–"};
+
+  const report=["Lucky Riot · "+s.mode,s.label+" · "+s.kills+L("처치"," KOs")+" · "+DemoDeal.time(s.score[3]),
+    "MVP "+s.name+" · "+s.damage+" · "+L("뽑기 운 ","Luck ")+s.grade,L("같은 뽑기로 기록을 깨 보세요!","Can you beat my run with the same rolls?")].join("\n");
+  const el=sel=>$("ecard").querySelector(sel), share=el(".demo-share"), save=el(".demo-png"),msg=el(".demo-note");
+  const rank=won ? "★".repeat(stars)+"☆".repeat(3-stars) : L("뽑기 운 ","Luck ")+s.grade;
+  msg.textContent=s.note||rank+"  ·  "+(won?L("뽑기 운 ","Luck ")+s.grade:L("같은 순서로 도전","Challenge a friend"));
+  msg.title=L("최고 뽑기 등급 기준 · 일반 C부터 잭팟 SSS까지","Best pull, from common C to jackpot SSS");
+  share.textContent=L("친구에게 도전","Challenge a friend");
+  save.textContent=L("카드 저장","Save card");
+  const filename="Lucky-Riot-"+(DemoDeal.day||"Arcade")+".png";
+  let file=null;
+  const painted=demoPoster(s).then(blob=>{
+    if(typeof File==="function")file=new File([blob],filename,{type:"image/png"});
+    return blob;
+  }).catch(()=>null);
+  save.onclick=async()=>{
+    const blob=await painted;
+    if(!blob){msg.textContent=L("도전 링크를 공유해 주세요","Share the challenge link instead");return;}
+    const a=document.createElement("a");
+    a.download=filename;a.href=URL.createObjectURL(blob);
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  share.onclick=async()=>{
+    const data={title:"Lucky Riot",text:report,url:s.url};
+    if(navigator.share){
+      try {
+        if(file && navigator.canShare?.({...data,files:[file]}))data.files=[file];
+        await navigator.share(data);return;
+      } catch(err){if(err.name==="AbortError")return;}
     }
+    try {
+      await navigator.clipboard.writeText(report+"\n"+s.url);
+      msg.textContent=L("도전 링크 복사 완료","Challenge link copied");
+    } catch {window.prompt(L("도전 링크 복사","Copy challenge link"),s.url);}
   };
 }
 
@@ -4102,7 +4234,7 @@ function endScreen(won, why = ""){ stopLever(); running = false; overlayMode = "
   $("ecard").innerHTML = `<div class="sign">${BULBS(9)}<span class="sh b-ko">${won ? L("딜러 격파!", "Dealer down!") : ENDLESS && run.reward?.best ? L("신기록!", "New Best!") : L("도전 종료", "Run over")}</span></div>
     <div class="why"><span class="ar">${art}</span><b>${line}</b></div>
     <div class="estats"><div><span>${L("파도", "Wave")}</span><b>${wave}<small>${WTOT()}</small></b></div><div><span>${L("처치", "Defeated")}</span><b>${run.kills || 0}</b></div><div><span>${L("시간", "Time")}</span><b>${mmssT(run.time)}</b></div></div>
-    ${Recap.html(wave, why)}<div class="demo-row"><span></span><button type="button" class="demo-share b-ko"></button></div>`;
+    ${Recap.html(wave, why)}<div class="demo-note b-ko" role="status"></div><div class="demo-row"><button type="button" class="demo-png b-ko"></button><button type="button" class="demo-share b-ko"></button></div>`;
   demoFinish(won,wave);
   Recap.bind($("ecard"));
   if(won) Tactics.encore();
@@ -4117,7 +4249,7 @@ function win(){ SFX.win(); UI.hap("success"); music("win"); pay(true); endScreen
   if(Costume.rain(rain))return;
   for (let i = 0; i < 36; i++){ const d = document.createElement("div"); d.className = "drop"; d.style.left = Math.random() * 720 + "px"; d.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; d.style.animationDelay = Math.random() * 1.8 + "s"; rain.appendChild(d); } }
 function reset(tutorial = false, saved=null){
-  DayPlay.reset();
+  DemoDeal.begin(); force=null; DayPlay.reset();
   stopLever();
   amBusy=false; MergePanel.reset();
   if(run.training) MINE = SYM.filter(s => DayPlay.member(s.id));   // 첫 선물에서 바꾼 명단을 다시 도전 릴 그림에도 반영
@@ -4179,7 +4311,7 @@ $("start").addEventListener("click", () => { if (!$("overlay").classList.contain
   if(SHOW && overlayMode!=="pause" && SAVE.showdown().week!==SHOW.week){location.reload();return;}
   if(DCH && overlayMode!=="pause" && !SAVE.dchToday(DCH.day)){location.reload();return;}
   const resume=overlayMode==="pause", saved=overlayMode==="start" ? WaveSave.match() : null;
-  const tut=!SHOW && !resume && !saved && (SAVE.tutOn() || SAVE.firstPending() || REHEARSAL);
+  const tut=!resume && (DemoDeal.lesson ?? (SAVE.tutOn() || SAVE.firstPending()));
   audio();
   if(!resume){
     const started=SAVE.batch(()=>{

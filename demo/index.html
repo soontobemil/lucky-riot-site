@@ -12,7 +12,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;color:#fff0c7;font:18px Jua,system-ui;text-align:center;
 background:radial-gradient(ellipse at center,#62251d,#1b0c12 75%);padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}
-main{width:min(97vw,54vh,485px);width:min(95vw,54svh,485px);min-width:min(94vw,294px);position:relative;container-type:inline-size}
+main{width:min(97vw,50vh,485px);width:min(95vw,50svh,485px);min-width:min(94vw,294px);position:relative;container-type:inline-size}
 main:before{content:"";position:absolute;inset:0 -2% 6%;background:radial-gradient(ellipse at center,#e4813e66,transparent 72%),repeating-conic-gradient(from 0deg at 50% 57%,#ffc96b11 0deg 12deg,transparent 12deg 24deg);mask-image:radial-gradient(ellipse,black 35%,transparent 72%);pointer-events:none}
 main>*{position:relative}nav,footer{display:flex;align-items:center;justify-content:space-between;padding:0 3cqw;gap:6px}
 a,button{color:inherit;font:inherit;touch-action:manipulation;cursor:pointer}
@@ -27,6 +27,9 @@ p{font:4.6cqw/1.35 Jua;margin:0 auto 4cqw;color:#ffdf9c}
 #play{display:block;text-decoration:none;color:#fff5d5;font:7cqw/1.05 Jua;width:90%;margin:auto;border:solid 3px #ffce71;border-radius:5cqw;padding:3.1cqw 1cqw;background:linear-gradient(#17806a,#08483e);box-shadow:inset 0 0 0 3px #10332f,0 4px #af5425,0 7px 0 #200f0c;text-shadow:0 2px #0f2221}
 #play:active{transform:translateY(3px)}small{display:block;font:4.1cqw Jua;margin:4.4cqw auto 0;color:#ffe7b1}
 footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 0}footer a{padding:7px}
+#demo-day{display:flex;width:90%;margin:4cqw auto 0;align-items:center;justify-content:center;gap:2cqw;text-decoration:none;background:#451823;border:2px solid #de9459;color:#ffd982;border-radius:4cqw;padding:2cqw 0;min-height:44px;font-size:5cqw}
+#demo-day span{font-size:3.65cqw;color:#ffedc8}
+@media(max-height:655px){#scene{width:69%}img{width:70%}}
 </style></head>
 <body><main>
 <nav><span id="tag">★ 1F · THE ARCADE</span><button id="language" type="button">한국어</button></nav>
@@ -35,6 +38,7 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 <h1 id="headline">Can you beat the Dealer?</h1>
 <p id="line">Spin for heroes. Merge three. Hold the line.</p>
 <a id="play" href="prototype/battle.html?learn=1&amp;lang=en">Play 10 free waves</a>
+<a id="demo-day" href="prototype/battle.html?day=today">Daily challenge</a>
 <small id="note">No install · No sign-in · No real money</small>
 <footer><a id="policy" href="../privacy.html#en">Privacy</a><a id="help" href="../support.html#en">Support</a><a id="credits" href="credits.txt">Credits</a></footer>
 </main>
@@ -53,6 +57,8 @@ function render(value){
   el("line").textContent=L("레버를 당겨 영웅을 뽑고, 셋을 합쳐요.","Spin for heroes. Merge three. Hold the line.");
   el("play").textContent=L("10파도 무료로 도전","Play 10 free waves");
   el("play").href="prototype/battle.html?learn=1&lang="+lang;
+  el("demo-day").href="prototype/battle.html?day=today&lang="+lang;
+  el("demo-day").innerHTML=L("오늘의 도전 <span>모두 같은 뽑기</span>","Daily challenge <span>Same rolls for all</span>");
   el("note").textContent=L("설치·가입 없이 바로 플레이 · 현금 베팅 없음","No install · No sign-in · No real money");
   el("credits").textContent=L("제작진","Credits");
   el("policy").textContent=L("개인정보 처리방침","Privacy");
