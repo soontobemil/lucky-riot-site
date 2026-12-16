@@ -2778,7 +2778,7 @@ const FATES = [
   {id:"deal",ty:"atk",ic:"ic-atk",big:"+20%",ko:"악마의 거래",en:"Dark Deal",s:"모든 영웅 피해<br>적 속도 +20%",s_en:"Hero damage<br>Foe speed +20%",d:"모든 영웅 피해 +20% · 적 속도 +20%",d_en:"All heroes +20% DMG · Foes move 20% faster"}
 ];
 const TYEN = {atk: L("공격력", "ATTACK"), eco: L("토큰", "TOKENS"), luck: L("행운", "LUCK"), chips: L("칩", "CHIPS")}, TYC = {atk: ["#ef8a6a", "#b03d2c"], eco: ["#f8da8a", "#e0a83c"], chips: ["#f4b0a0", "#b03d2c"], luck: ["#9fd38a", "#4b7a52"]};
-const CHW = [5, 10, 15];                                                   // 부적을 주는 파도 (미니보스 5·15, 보스 10)
+const CHW = [5];                                                   // 부적을 주는 파도 (미니보스 5·15, 보스 10)
 const chVar = c => `--a:${TYC[c.ty][0]};--b:${TYC[c.ty][1]}`, chIco = c => `<svg><use href="#${c.ic}"/></svg>`, chOf = id => CHARMS.find(x => x.id === id) || FATES.find(x=>x.id===id) || Plans.list.find(x=>x.id===id);
 const has = id => !!run.charms?.includes(id);
 const AUTO = /bot|test/.test(TEST_HASH);   // 자동 시험은 화면 없이 바로 아무거나 고른다
@@ -4244,7 +4244,7 @@ function openPause(silent){ if (!running || $("pause").classList.contains("on"))
     <div class="${run.lost3 ? "lost" : ""}"><i>★</i><span>${L("3분 30초 안에 이긴다", "Win within 3:30")}</span><b>${run.lost3 ? "0:00" : mmssT(Math.max(0, left))}</b></div>`;
   const ch = run.charms || [];
   $("pChar").innerHTML = ch.length ? ch.map(id => { const c = chOf(id); return `<span class="c" style="${chVar(c)}"><i>${chIco(c)}</i>${L(c.ko, c.en)} <b style="font-family:'Lilita One';font-weight:400">${c.big}</b></span>`; }).join("")
-    : `<span class="pnone"><span class="ps">${[5].map(w => `<i class="b-ko">${L("파도" + w, "W" + w)}</i>`).join("")}</span><span class="pt">${L("부적 없음", "No charms yet")}<small>${L("파도 5를 넘기면 첫 부적!", "First one after wave 5!")}</small></span></span>`;
+    : `<span class="pnone"><span class="ps">${CHW.map(w => `<i class="b-ko">${L("파도" + w, "W" + w)}</i>`).join("")}</span><span class="pt">${L("부적 없음", "No charms yet")}<small>${L("파도 5를 넘기면 첫 부적!", "First one after wave 5!")}</small></span></span>`;
   if(SHOW)Raid.pause();
   if (window.__WEB) battleFeedback($("pause"), L("멈춤", "Paused"));
   $("pConf").classList.remove("on"); $("pause").classList.add("on"); }
