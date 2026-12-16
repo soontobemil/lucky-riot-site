@@ -1,7 +1,103 @@
-<!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lucky Riot</title>
-<style>body{font-family:-apple-system,system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;line-height:1.6}</style></head>
-<body><h1>Lucky Riot</h1>
-<ul><li><a href="privacy.html">개인정보 처리방침 · Privacy Policy</a></li>
-<li><a href="support.html">지원 · Support</a></li></ul>
-</body></html>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lucky Riot · Play 10 waves free</title>
+<meta name="description" content="A slot machine picks your team. Merge three heroes and beat the Dealer. Play tower defense in your browser, no sign-in or install.">
+<meta property="og:title" content="Lucky Riot · Can you beat the Dealer?">
+<meta property="og:description" content="A slot machine picks your heroes. Take on 10 waves in your browser.">
+<meta property="og:image" content="https://soontobemil.github.io/lucky-riot-site/demo/feature.jpg">
+<meta name="theme-color" content="#2a1014">
+<link rel="icon" href="demo/prototype/icon-180.png"><link rel="stylesheet" href="demo/prototype/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#fff2ca;background:radial-gradient(ellipse at 30% 23%,#86331d45,transparent 55%),#1c0f15;font:18px/1.42 Jua,system-ui;word-break:keep-all}
+main,nav,footer{width:min(1130px,92vw);margin:auto}
+nav,footer{display:flex;align-items:center;justify-content:space-between;gap:16px}nav{padding-top:max(16px,env(safe-area-inset-top));color:#ffd77b}
+nav strong{letter-spacing:.1em;font:24px 'Lilita One',Jua}
+a,button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}button{padding:9px 21px;background:#331620;border:1px solid #cb8d51;border-radius:30px}
+a:focus-visible,button:focus-visible{outline:3px solid white;outline-offset:4px}
+.lr-hero,.lr-film{display:grid;align-items:center;grid-template-columns:1fr 1fr;gap:4%;padding:14px 0 40px;text-align:center}
+.lr-title{max-width:470px;margin:auto}h1,h2,p{margin:0}
+h1 img{display:block;width:86%;max-width:428px;margin:0 auto 14px}
+h2{font:clamp(34px,4vw,58px)/1.06 'Lilita One',Jua;text-wrap:balance;letter-spacing:-.02em}
+:lang(ko) h2{font-family:Jua}
+.lr-title p{font-size:clamp(17px,1.65vw,22px);margin:14px auto 22px;color:#ffd18c;text-wrap:balance}
+.lr-art{position:relative;isolation:isolate;pointer-events:none}
+.lr-art:before{content:"";position:absolute;z-index:-1;inset:-12% -3%;background:repeating-conic-gradient(from 5deg,#ffa93c20 0 10deg,transparent 10deg 20deg),radial-gradient(ellipse,#b64823,transparent 70%);mask-image:radial-gradient(ellipse,#000 43%,transparent 70%)}
+#scene{aspect-ratio:680/610;pointer-events:none}
+.lr-art small{letter-spacing:.12em;color:#f3b865;font-size:16px}
+.lr-play{display:block;margin:0 auto 14px;width:min(92%,392px);border:3px solid #ffda80;background:linear-gradient(#18826b,#075444);border-radius:23px;box-shadow:inset 0 0 0 3px #0c302a,0 4px #b66f32,0 8px #110b09;padding:16px 10px;font:30px/1.2 Jua;text-decoration:none;text-shadow:0 2px #192722}
+.lr-play:active{transform:translateY(3px)}
+.lr-title small{font:16px/1.35 Jua;color:#fbdbad}
+.lr-film{background:radial-gradient(ellipse at 50% 0,#613021,#2d1618 80%);border:1px solid #824120;border-radius:32px;grid-template-columns:42% 1fr;padding:32px 5%;margin:10px auto 18px;text-align:left}
+video{width:min(100%,300px);aspect-ratio:9/16;display:block;margin:auto;border-radius:20px;border:3px solid #c98844;background:#160e10}
+.lr-film h2{font-size:clamp(30px,3.1vw,45px);margin-bottom:25px}
+.lr-film p{display:flex;gap:18px;align-items:center;margin:16px 0;padding-bottom:14px;border-bottom:1px solid #ffd78c33}
+.lr-film img{width:56px;height:62px;object-fit:contain}
+.lr-film .lr-play{text-align:center;margin:26px 0 10px;font-size:24px}
+footer{padding:18px 0 max(24px,env(safe-area-inset-bottom));justify-content:center;flex-wrap:wrap;color:#eed1aa;font-size:16px}
+@media(max-width:740px){
+nav{padding-top:10px}nav strong{font-size:18px}
+button{font-size:16px;padding:8px 15px}
+.lr-hero{display:flex;flex-direction:column;gap:0;padding:0 0 26px}
+.lr-title{display:contents}
+h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
+.lr-art{order:-1;width:min(79vw,36svh);margin:0 auto 6px}
+.lr-art small{display:none}
+.lr-title h2{font-size:clamp(26px,7.6vw,39px)}
+.lr-title p{margin:7px auto 13px;max-width:410px;font-size:clamp(16px,4.6vw,20px)}
+.lr-play{font-size:24px;padding:13px}
+.lr-title small{font-size:14px}
+.lr-film{display:flex;flex-direction:column-reverse;padding:28px 7%}
+.lr-film .lr-play{display:none}video{max-width:250px}
+.lr-film img{width:42px;height:46px}footer{font-size:14px}
+}
+</style></head><body>
+<nav><strong>★ &nbsp; LUCKY RIOT</strong><button id="lang" type="button">한국어</button></nav>
+<main>
+<section class="lr-hero"><div class="lr-title">
+<h1><img src="demo/sign.svg" alt="Lucky Riot"></h1>
+<h2 id="headline">Would you merge all three?</h2>
+<p id="intro">A slot machine picks your heroes. You decide who stays to fight the Dealer.</p>
+<a class="lr-play" href="demo/prototype/battle.html?learn=1&amp;lang=en">Play 10 free waves</a>
+<small id="note">No install · No sign-in · No real money</small>
+</div><div class="lr-art"><div id="scene" aria-hidden="true"></div><small>★ &nbsp; THE ARCADE &nbsp; · &nbsp; FLOOR 01 &nbsp; ★</small></div></section>
+<section class="lr-film">
+<video controls playsinline muted preload="none" poster="press/arcade.jpg" aria-label="Lucky Riot gameplay" src="press/arcade.mp4"></video>
+<div><h2 id="second">Keep the crowd under 60.</h2>
+<p><img alt="" src="demo/prototype/art/reels/rh_cherry_1.webp"><span id="one">Pull the lever. Your heroes attack on their own.</span></p>
+<p><img alt="" src="demo/prototype/art/reels/hero_heart_1.webp"><span id="two">Keep a trio together or trade all three for a higher-tier hero.</span></p>
+<p><img alt="" src="demo/prototype/art/reels/rh_seven_3.webp"><span id="three">On wave 10, move your heroes before the Dealer freezes their tile.</span></p>
+<a class="lr-play" href="demo/">Play 10 free waves</a></div></section>
+</main><footer><a href="demo/" id="menu">Demo menu</a><a id="privacy" href="privacy.html#en">Privacy</a><a id="support" href="support.html#en">Support</a><a id="credits" href="demo/credits.txt">Credits</a></footer>
+<script src="demo/prototype/debut-scene.js"></script>
+<script>
+const el=id=>document.getElementById(id);
+let lang=/^ko/i.test(navigator.language)?"ko":"en";
+try{lang=localStorage.getItem("lr_demo_lang")||lang}catch{}
+const requested=new URLSearchParams(location.search).get("lang");
+function render(next){
+  lang=next==="ko"?"ko":"en";
+  const L=(ko,en)=>lang==="ko"?ko:en;
+  document.documentElement.lang=lang;
+  document.title=L("럭키 라이엇 · 10파도 무료 체험","Lucky Riot · Play 10 waves free");
+  const copy={lang:L("English","한국어"),headline:L("셋을 합칠까, 그대로 둘까?","Would you merge all three?"),
+    intro:L("레버를 당겨 영웅을 뽑고, 나만의 조합으로 10파도 딜러를 막아 보세요.","A slot machine picks your heroes. You decide who stays to fight the Dealer."),
+    note:L("설치·가입 없이 바로 플레이 · 현금 베팅 없음","No install · No sign-in · No real money"),
+    second:L("적이 60마리 쌓이면 끝!","Keep the crowd under 60."),
+    one:L("레버를 당기면 영웅이 나와서 알아서 싸워요.","Pull the lever. Your heroes attack on their own."),
+    two:L("같은 영웅 셋을 유지하거나 한 등급 높은 영웅 하나로 합칠 수 있어요.","Keep a trio together or trade all three for a higher-tier hero."),
+    three:L("10파도에 딜러가 빨간 칸을 얼리기 전에 영웅을 끌어 옮겨요.","On wave 10, move your heroes before the Dealer freezes their tile."),
+    privacy:L("개인정보 처리방침","Privacy"),support:L("고객지원","Support"),credits:L("제작진","Credits"),menu:L("체험판 메뉴","Demo menu")};
+  for(const [key,v] of Object.entries(copy))el(key).textContent=v;
+  for(const key of ["privacy","support"])el(key).href=key+".html"+L("","#en");
+  el("menu").href="demo/?lang="+lang;
+  for(const a of document.querySelectorAll(".lr-play")){
+    a.href="demo/prototype/battle.html?learn=1&lang="+lang;
+    a.textContent=L("10파도 무료로 도전","Play 10 free waves");
+  }
+}
+el("lang").onclick=()=>{render(lang==="ko"?"en":"ko");try{localStorage.setItem("lr_demo_lang",lang)}catch{}};
+render(requested==="ko"||requested==="en"?requested:lang);
+if(window.DebutScene)DebutScene.mount(el("scene"));
+</script></body></html>
