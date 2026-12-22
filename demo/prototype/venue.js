@@ -69,6 +69,7 @@ const Venue = (() => {
   // 분노 이후 위험 칸을 예고한다. 악마 모드의 분열은 같은 시간표를 쓴다.
   let phase=null;
   function unmark(i){
+    Duel.hideGuide(slotEls[i]);
     slotEls[i].classList.remove("vn-card","vn-strike");
     delete slotEls[i].dataset.sec;
   }
@@ -117,6 +118,8 @@ const Venue = (() => {
       slotEls[i].classList.add("vn-card","vn-strike");
       return {i,s:slots[i]};
     });
+    Duel.refreshGuide();
+    Duel.guideTile(slotEls[origin],origin);
     SFX.alert(); UI.hap("light");
   }
   function phaseTick(w){

@@ -37,3 +37,29 @@
  .enemy.boss.dl-mark::after,.enemy.boss.dl-dazed::after{animation:none}
  #info .dl-meter:before{transition:none}
 }
+
+/* Positioned in #field coordinates, outside the slot DOM that drawSlot rebuilds. */
+#field .dl-guide,#field .dl-guide *{pointer-events:none}
+.dl-guide{position:absolute;width:0;height:0;z-index:316}
+.dl-guide span{
+  position:absolute;bottom:6px;left:-124px;width:248px;height:52px;box-sizing:border-box;
+  display:grid;place-items:center;white-space:nowrap;border:4px solid #301910;border-radius:18px;
+  background:linear-gradient(#fff8d7,#ffdb7a);box-shadow:0 4px #301910,inset 0 0 0 3px #fff5c9;
+  font:30px/1 Jua,sans-serif;color:#621b10
+}
+.dl-guide span::after,.dl-guide span::before{
+  content:"";position:absolute;left:calc(50% + var(--dl-pin));top:100%;
+  transform:translateX(-50%);border:18px solid transparent;border-top:24px solid #301910
+}
+.dl-guide span::after{border-width:11px;border-top:15px solid #ffdf89}
+.dl-guide i{
+  position:absolute;width:80px;height:140px;box-sizing:border-box;margin:-70px 0 0 -40px;
+  display:grid;place-items:center;border-radius:16px;border:5px dashed #b2ffde;
+  background:#11695470;box-shadow:inset 0 0 0 3px #174232,0 0 0 3px #174232
+}
+.dl-guide svg{width:72px;height:62px;overflow:visible;transform:rotate(var(--dl-rot))}
+.dl-guide path{fill:#93ffd9;stroke:#18342b;stroke-width:6;stroke-linejoin:round}
+@media(prefers-reduced-motion:no-preference){
+  .dl-guide:not(.dl-still) path{animation:dl-swipe .65s ease-in-out infinite alternate}
+}
+@keyframes dl-swipe{from{transform:translateX(-12px)}to{transform:translateX(4px)}}

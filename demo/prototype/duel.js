@@ -8,7 +8,51 @@ const Duel=(()=>{
   const active=()=>enemies.filter(e=>e.boss && !e.dead);
   const ready=()=>slots.some(s=>s?.r===4 && !(s.stunUntil>GT) && s.units.some(u=>!u.hidden && u.sk<=0));
   const colors={b07:"#ffc563",dealer:"#eea4fc",wheel:"#70e7ff",twins:"#ff8c99",vault:"#a4e4ff",house:"#ffe47c"};
+  // The first red tile in a run teaches the drag, without intercepting taps.
+  // Track the marked stack, since the destination may already have a hero.
+  let guide=null;
+  function hideGuide(owner){
+    if(!guide || (owner && guide.owner!==owner))return;
+    guide.el.remove();
+    guide=null;
+  }
+  function guideTile(owner,i){
+    if(!state || run.sawRed || !slots[i] || !slots[i].units.some(u=>!u.hidden))return;
+    const x=i%6,y=Math.floor(i/6);
+    const near=[x<5?i+1:-1,x>0?i-1:-1,i+6,i-6].filter(k=>slotEls[k] && !slotEls[k].matches(".target,.vn-card"));
+    const dst=near.find(k=>!slots[k])??near[0];
+    const el=document.createElement("div");
+    el.className="dl-guide b-ko";
+    el.setAttribute("role","status");
+    const cx=x*91+45.5,cy=y*156+78;
+    const anchor=Math.max(124,Math.min(422,cx));
+    el.style.left=anchor+"px";
+    el.style.top=(cy-80)+"px";
+    el.style.setProperty("--dl-pin",cx-anchor+"px");
+    el.innerHTML=`<span>${L("끌어서 피하세요!", "Drag to dodge!")}</span>`;
+    if(dst!=null){
+      const dx=(dst%6-x)*91,dy=(Math.floor(dst/6)-y)*156;
+      const dest=document.createElement("i");
+      dest.style.left=(cx-anchor+dx)+"px";
+      dest.style.top=(80+dy)+"px";
+      dest.style.setProperty("--dl-rot",Math.atan2(dy,dx)+"rad");
+      dest.innerHTML='<svg viewBox="0 0 72 62" aria-hidden="true"><path d="M5 21H33V6L67 31 33 56V41H5Z"/></svg>';
+      el.appendChild(dest);
+    }
+    if(FX.reduced || FX.lite)el.classList.add("dl-still");
+    field.appendChild(el);
+    guide={el,owner,i,stack:slots[i],dst};
+    run.sawRed=true;
+    // Give Easy players three seconds at the chosen speed. Leave other modes alone.
+    if(owner.mech?.kind==="freeze" && MODE.id==="easy")owner.mT=Math.max(owner.mT,3*SPEED);
+  }
+  function refreshGuide(){
+    if(!guide)return;
+    if(slots[guide.i]!==guide.stack){hideGuide();return;}
+    if(slotEls[guide.dst]?.matches(".target,.vn-card"))guide.el.querySelector("i")?.remove();
+  }
   function reset(b){
+    hideGuide();
     state=b ? {meter:0,left:0,last:false,beat:-1}:null;
     $("ebar").classList.remove("dl-final","dl-broken");
     $("arena").classList.remove("dl-final");
@@ -164,5 +208,5 @@ const Duel=(()=>{
     const seconds=Math.max(0,Math.ceil(b.mT/SPEED));
     return `<span class="lr-alert lr-cast dl-read${b.tele?" urgent":""}">${meter()}<span>${label}</span><i>${seconds}${L("초","s")}</i></span>`;
   }
-  return {reset,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
+  return {reset,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
 })();
