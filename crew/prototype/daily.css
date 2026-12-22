@@ -1,0 +1,22 @@
+.dy-roster{margin:14px 0 0;padding:12px 14px 13px;color:#321f1a;background:#ffedc3;border:3px solid #573425;border-radius:20px;box-shadow:0 4px 0 #4123181c,inset 0 0 0 4px #ffe1a6}
+.dy-cap{display:flex;align-items:center;gap:10px;text-align:left;line-height:1.15}
+.dy-cap b{font:inherit;font-size:27px}.dy-cap i,.dy-cap em{font-style:normal}
+.dy-cap i{padding:2px 9px;border-radius:8px;background:#1b645c;color:#fff3d0;font-size:22px}
+.dy-cap em{margin-left:auto;font-size:20px;color:#913e2c}
+.dy-roster small{display:block;font-size:19px;line-height:1.25;margin:8px 0 0;text-align:center;color:#5a3927}
+.dy-lineup{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));margin:12px auto 0}
+.dy-lineup span{position:relative;background:#fff8d9;border:2px solid #583727;border-bottom:6px solid var(--dy-ink);border-radius:14px 14px 8px 8px}
+.dy-lineup span:nth-child(3n+4){margin-left:5px}
+.dy-lineup img{display:block;width:120%;margin:-4px -10% 0;height:58px;object-fit:contain}
+.dy-rookies .dy-lineup{grid-template-columns:repeat(7,minmax(0,1fr));width:88%;gap:6px}
+.dy-rookies .dy-lineup span{margin:0}.dy-rookies .dy-lineup img{height:68px}
+.dy-common #betBtn{opacity:.7}
+.dy-common #st-legend{display:none}
+.dy-common #oddsSheet .crew{grid-template-columns:1fr}
+.dy-common #oddsSheet .crew .g{gap:9px}
+.dy-common #oddsSheet .crew .hs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:100%}
+.dy-common #oddsSheet .crew .hs>div{flex-direction:column;min-width:0}
+.dy-common #oddsSheet .crew img{width:60px;height:60px}
+.dy-common #oddsSheet .crew .cls{font-size:15px}
+.dy-common #oddsSheet .crew .pc{font-size:24px}
+.dy-common #oddsSheet .crew .rbadge{height:34px;font-size:21px}

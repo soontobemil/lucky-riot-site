@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#13282b">
+<title>Lucky Riot · Crew Defense</title>
+<link rel="icon" href="prototype/art/reels/rh_cherry_1.webp">
+<link rel="stylesheet" href="prototype/fonts/fonts.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:repeating-conic-gradient(from 3deg at 50% 46%,#b5ffff08 0deg 10deg,transparent 10deg 20deg),radial-gradient(ellipse at 50% 42%,#246968,#163638 63%,#0e1c20);color:#fff2ce;display:grid;place-items:center;min-height:100vh;min-height:100svh;font:20px/1.2 Jua,sans-serif}
+main{width:min(91vw,54vh,468px);width:min(91vw,54svh,468px);min-width:min(91vw,270px);container-type:inline-size;text-align:center;padding:8px 0}
+header{display:flex;justify-content:space-between;align-items:center;font-size:4cqw;letter-spacing:.08em;color:#ffda93}
+button,a{cursor:pointer;color:inherit;font:inherit;text-decoration:none;touch-action:manipulation;padding:1.5cqw 4cqw;border-radius:6cqw;background:#10272c;border:2px solid #f4bd72}
+:focus-visible{outline:3px solid white;outline-offset:4px}
+.logo{display:block;width:100%;margin:1cqw 0 -3cqw}
+h1{margin:0;font:7.5cqw/1.1 'Lilita One',Jua;letter-spacing:.035em;text-shadow:0 1cqw #191421}
+.cast{display:flex;justify-content:center;align-items:end;margin:3cqw auto 2cqw;height:48cqw;position:relative}
+.cast:before{content:"";position:absolute;width:95%;bottom:0;height:13%;background:#07151877;border-radius:100%}
+.cast img{position:relative;width:36%;height:84%;object-fit:contain;object-position:bottom}
+.cast img:nth-child(2){z-index:1;width:45%;height:100%;margin:0 -7%;top:1.6cqw}
+p{font-size:5.3cqw;margin:3cqw 0 4cqw}
+#play{display:block;margin:auto;width:84%;padding:3.4cqw 0;font:8cqw/1 'Lilita One',Jua;background:linear-gradient(#ffda80,#f5a540);border:1.2cqw solid #231a17;border-radius:5cqw;color:#281914;box-shadow:0 1.5cqw #231a17,inset 0 1cqw #fff1b3}
+#play:active{transform:translateY(1cqw)}
+footer{font:3.9cqw Jua;margin:6.5cqw auto 2cqw;color:#ffdfb3}
+footer a{background:transparent;border:0;text-decoration:underline;padding:3px}
+@media(min-aspect-ratio:6/5) and (max-height:600px){
+main{display:grid;width:min(86vw,148vh);grid-template-columns:46% 48%;column-gap:6%;align-items:center}
+header,footer{grid-column:1/3;font-size:2.6cqw;margin:1cqw 0}
+header button{padding:.7cqw 2cqw}
+.logo{grid-row:2/4;margin:0}
+.cast{grid-row:4/6;height:23cqw;margin:0}
+h1{font-size:5cqw;grid-row:2;margin-top:3cqw}
+p{grid-row:3/5;font-size:3.2cqw;margin:0}
+#play{grid-row:5;font-size:5cqw;padding:2cqw 0;border-width:.7cqw;border-radius:3cqw}
+footer{margin-top:3cqw}
+}
+</style>
+</head>
+<body>
+<main>
+<header><span id="cap">10 WAVES</span><button id="lang" type="button">한국어</button></header>
+<img class="logo" alt="Lucky Riot" src="sign.svg">
+<h1 id="title">CREW DEFENSE</h1>
+<div class="cast" aria-hidden="true">
+<img src="prototype/art/reels/rh_bell_3.webp" alt=""><img src="prototype/art/reels/rh_cherry_1.webp" alt=""><img src="prototype/art/reels/rh_lemon_1.webp" alt="">
+</div>
+<p id="goal">Pick your heroes. Merge three.<br>Beat the Magician!</p>
+<a id="play" href="prototype/battle.html?lang=en">PLAY</a>
+<footer><span id="input">Tap, click or use keys 1–3</span> · <a href="credits.txt" id="credits">Credits</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+let ko=navigator.language.startsWith("ko");
+try{ko=(localStorage.getItem("lr_crew_lang") || (ko?"ko":"en"))==="ko";}catch{}
+function render(){
+  const L=(k,e)=>ko?k:e, lang=L("ko","en");
+  document.documentElement.lang=lang;
+  el("play").href="prototype/battle.html?lang="+lang;
+  el("cap").textContent=L("10파도 도전","10 WAVES");
+  el("title").textContent=L("영웅 수비대","CREW DEFENSE");
+  el("lang").textContent=L("English","한국어");
+  el("goal").innerHTML=L("영웅을 골라 셋씩 합체하고<br>마술사를 물리치세요!","Pick your heroes. Merge three.<br>Beat the Magician!");
+  el("play").textContent=L("전투 시작","PLAY");
+  el("input").textContent=L("터치, 클릭 또는 숫자 키 1~3","Tap, click or use keys 1–3");
+  el("credits").textContent=L("제작 정보","Credits");
+}
+el("lang").onclick=()=>{ko=!ko;try{localStorage.setItem("lr_crew_lang",ko?"ko":"en");}catch{}render();};
+render();
+</script>
+</body>
+</html>

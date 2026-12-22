@@ -1,0 +1,61 @@
+/* 선택한 영웅이 주고받는 효과와 추천 자리 */
+#st-links,#st-links *,.st-seal,.st-seal *,#field .st-guide::before,#field .st-guide-from::before,#field .st-guide::after,.st-room,.st-room *{pointer-events:none}
+#st-links{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:visible}
+#st-links path{fill:none;stroke:#ffed8c;stroke-width:5;stroke-linecap:round;stroke-dasharray:3 12}
+#field .slot.st-guide:not(.drop,.vn-card,.target)::before{border:4px dashed #9effbe;background:radial-gradient(ellipse,#1275528f,#67eba736)}
+#field .slot.st-guide:not(.drop,.vn-card,.target)::after{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px;clip-path:polygon(38% 0,62% 0,62% 38%,100% 38%,100% 62%,62% 62%,62% 100%,38% 100%,38% 62%,0 62%,0 38%,38% 38%);background:#b8ffce}
+#field .slot.st-guide-from:not(.target,.vn-card)::before{border-color:#f7db6d;background:#f7db6d44}
+.st-seal{display:grid;place-items:center;position:absolute;z-index:300;top:1px;right:1px;width:29px;height:29px;border:2px solid #142b2b;border-radius:9px;background:#9effda;color:#13332e}
+.st-seal svg{width:22px;height:22px}
+#field .slot:is(.target,.vn-card) .st-seal{visibility:hidden}
+#field .slot.st-pinned .st-stack{background:#16302e;color:#aeffe5;border-color:#aeffe5}
+#info .st-room{display:flex;align-items:center;gap:3px}
+#info .st-room img{width:33px;height:34px;object-fit:contain}
+#cab #mqt.st-count{font:23px/26px Jua,sans-serif;letter-spacing:.3px;-webkit-text-stroke:3px var(--ink);top:2px;color:#ffda83}
+#pop .row:has(.st-order){gap:7px;display:grid;grid-template-columns:1.23fr 1fr 1fr 1fr}
+#pop .row:has(.st-order):not(:has(#st-pin)){grid-template-columns:1.3fr 1fr 1fr}
+#pop .row:has(.st-order) .btn{min-width:0;padding:0}
+#pop .row:has(.st-order) .btn .sh{font-size:23px}
+#pop .row:has(.st-order) .btn .sh small{font-size:16px}
+#pop .st-order{height:76px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:0 2px;background:linear-gradient(#fff8dc,#eccd89);white-space:nowrap}
+#pop .st-order>*{pointer-events:none}
+#pop .st-order small{font:18px/1 Jua;color:#633722}
+#pop .st-order b{font:22px/1 Jua;display:flex;align-items:center;gap:4px}
+#pop .st-order svg{width:21px;height:21px}
+#pop .st-order[aria-pressed=true]{background:#94eabe;box-shadow:0 3px var(--ink),inset 0 0 0 3px #c5ffda}
+#pop .st-stats{gap:4px}
+#pop .st-stats span{font-size:17px;padding:6px 1px;white-space:nowrap}
+#pop .st-stats b{font-size:20px}
+#pop .st-stats span:nth-child(2) b{color:#adfcd1}
+#pop .sk .st-evolve{background:#ffdf94;border-radius:10px;color:#5b2b1b;padding:5px 9px}
+#pop .sk.st-short:not(.st-details) .cxm-active{display:none}
+#st-read{padding:3px 5px;row-gap:0}
+#st-read>*{line-height:1.05}
+#st-read:has(> :nth-child(5)){font-size:19px}
+#st-read:has(> :nth-child(5))>*{padding:4px}
+#st-read:has(> :nth-child(5)) del{font-size:18px}
+
+/* 부적·운명·전략 중 한 장만 고른다. */
+#st-paths:not([hidden]){display:flex;position:relative;gap:5px;padding:6px;border-radius:23px;border:4px solid var(--ink);background:#241822;box-shadow:inset 0 0 0 3px #bd8d3e;margin:14px 0 22px}
+#st-paths button{height:76px;min-width:201px;font:27px Jua;color:#ffe7ba;background:transparent;border:0;border-radius:15px;touch-action:manipulation}
+#st-paths button[aria-pressed=true]{color:#301811;background:linear-gradient(#ffe797,#eca641);box-shadow:inset 0 0 0 3px #ffe296}
+#st-paths button[data-path="2"][aria-pressed=false]{color:#a3ebce;box-shadow:inset 0 0 0 2px #5b8875}
+#charm .prize.ch .sp-hero{position:relative;z-index:1;width:124px;height:106px;object-fit:contain;pointer-events:none}
+#st-terms{position:relative;margin-top:22px;color:#ffe7ba;font:22px/1.2 Jua;max-width:600px;text-align:center}
+#charm #charmCards{justify-content:center}
+#charm #charmCards .prize[data-id=deal]{background:linear-gradient(#ffe8bb,#ffc2a7)}
+#charm #charmCards .prize[data-id=contract]{background:linear-gradient(#fff6cb,#ffe7a2)}
+#charm .prize.ch .sub{font:21px/1.15 Jua}
+html[lang=en] #charm .prize.ch .sub{font-size:19px}
+#charm .prize.ch::before,#charm .prize.ch>*{pointer-events:none}
+/* 직업별 대기 동작과 악마 6층에서 얻는 레전더리 날개 */
+@media(prefers-reduced-motion:no-preference){
+  body:not(.crowd) .rig[data-st-motion] .in{animation-duration:var(--st-beat)}
+  body:not(.crowd) .rig[data-st-motion="mage"] .in{animation-name:st-float}
+  body:not(.crowd) .rig[data-st-motion="archer"] .in{animation-name:st-breathe}
+  @keyframes st-float{50%{transform:translateY(-5%) rotate(-1.4deg)}}
+  @keyframes st-breathe{50%{transform:translate(1%,-1.5%) rotate(1.5deg)}}
+}
+.st-fiend::before{pointer-events:none;content:"";position:absolute;left:-16%;width:132%;top:10%;height:63%;background:center/100% 100% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 64'%3E%3Cg id='w' stroke-linejoin='round'%3E%3Cpath fill='%23901a3b' stroke='%23271527' stroke-width='4' d='M64 59Q40 36 20 48Q29 30 7 30Q16 22 3 3Q50 10 64 59Z'/%3E%3Cpath stroke='%23ff8e44' stroke-width='3' fill='none' d='M63 57Q45 14 7 6M44 31Q25 17 12 29M47 36Q35 30 25 44'/%3E%3C/g%3E%3Cuse href='%23w' transform='translate(140 0) scale(-1 1)'/%3E%3C/svg%3E")}
+.st-squad .st-fiend::before{left:-8%;width:116%}
+#field .slot.st-guide.st-tile::after{display:none}

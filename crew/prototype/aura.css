@@ -1,0 +1,45 @@
+/* 영웅 뒤의 빛은 좌표와 타격 판정을 바꾸지 않는다. */
+.ga-halo,.ga-halo *,.ga-halo ::before,.ga-halo ::after{pointer-events:none}
+.ga-halo{position:absolute;left:50%;width:96px;margin-left:-48px;bottom:22px;height:124px;z-index:1;color:var(--ga-color);opacity:var(--ga-intensity)}
+.ga-halo>i{display:block;position:absolute;box-sizing:border-box}
+.ga-fire,.ga-pulse{inset:auto 0 4%;height:calc(var(--ga-rise)*100%);transform-origin:50% 96%;background:linear-gradient(0deg,#fffde5 0%,currentColor 24%,var(--ga-core) 69%,currentColor);-webkit-mask:var(--ga-mask) center/100% 100% no-repeat;mask:var(--ga-mask) center/100% 100% no-repeat}
+.ga-fire{animation:ga-waver 1.38s ease-in-out var(--ga-delay) infinite alternate}
+.ga-pulse{height:100%;background:linear-gradient(0deg,white 8%,currentColor 72%);z-index:1}
+.ga-dust{inset:auto 0 7%;height:calc(var(--ga-rise)*87%);animation:ga-up 1.94s ease-out var(--ga-delay) infinite}
+.ga-dust::before,.ga-dust::after{content:"";position:absolute;width:11%;height:18%;min-height:12%;left:7%;top:44%;background:#fff7bf;clip-path:polygon(50% 0,63% 36%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,37% 36%)}
+.ga-dust::after{left:83%;top:16%;height:22%;width:13%;background:white}
+.ga-rim{left:4%;width:92%;height:20%;bottom:0;border-radius:50%;background:radial-gradient(ellipse at center,transparent 39%,var(--ga-core) 50%,#fffce3 58%,currentColor 64%,transparent 72%)}
+#field .slot:has(.ga-halo) .st-radiance .lg-glow{display:none}
+#field .slot:has(.ga-halo) .u .gr.rr{box-shadow:none;opacity:.72}
+#field .slot:has(.ga-halo) .lg-ring{opacity:.62}
+#crewhero .stg .ga-halo{bottom:14px;width:366px;margin-left:-183px;height:345px}
+#crewhero .stg .ga-rim{height:16%}
+@keyframes ga-waver{from{transform:scale(.98,.92);opacity:.78}to{transform:scale(1.02,1.035);opacity:1}}
+@keyframes ga-up{0%{opacity:0;transform:translateY(13%)}35%,66%{opacity:1}100%{opacity:0;transform:translateY(-16%)}}
+.crowd .ga-fire,.crowd .ga-dust,.ga-still .ga-fire,.ga-still .ga-dust{animation:none}
+.crowd2 .ga-dust,.ga-still .ga-dust{display:none}
+.crowd2 .ga-fire,.ga-still .ga-fire{opacity:.72}
+@media(prefers-reduced-motion:reduce){.ga-fire,.ga-dust{animation:none}.ga-pulse{display:none}}
+
+/* 발밑 공간을 넘지 않도록 +4부터 숫자로 단계를 표시한다. */
+.ga-track{display:flex;gap:4px;margin:3px 0 0;width:228px;height:9px;pointer-events:none}
+.ga-track i{flex:1;background:var(--ga-pip);border:2px solid #463441;border-radius:4px}
+.ga-track i:nth-child(3n+1):not(:first-child){margin-left:5px}
+.st-grade .ut{line-height:1.1}
+.st-grade[data-tier="9"]{background:linear-gradient(#fff8ce,#ffdf8a)}
+.st-grade .ga-plus{display:inline-block;font:21px/1 'Lilita One';color:#24172b;background:var(--ga-tier);border:2px solid #24172b;border-radius:10px;padding:2px 6px;margin-left:6px;text-shadow:none;vertical-align:2px}
+#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-halo:not(.ga-high,[data-tier="0"])::after{content:"";position:absolute;left:var(--ga-center,50%);bottom:-8px;margin-left:-5px;width:10px;height:10px;transform:rotate(45deg);background:currentColor;border:2px solid #25162b;box-sizing:border-box;pointer-events:none}
+#field .slot:has(.st-stack) .ga-halo{--ga-center:39%}
+#field .slot:has(.st-stack) .ga-halo::after{scale:.85}
+.ga-halo[data-tier="2"]::after{translate:-5px 0;box-shadow:8px -8px 0 -2px currentColor,8px -8px #25162b}
+.ga-halo[data-tier="3"]::after{box-shadow:8px -8px 0 -2px currentColor,8px -8px #25162b,-8px 8px 0 -2px currentColor,-8px 8px #25162b}
+#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-high::after{content:"+" attr(data-tier);position:absolute;bottom:-18px;left:var(--ga-center,50%);translate:-50% 0;min-width:32px;text-align:center;padding:0 3px;border:2px solid var(--ga-color);border-radius:9px;font:19px/1 "Lilita One";background:#21142b;color:#fffbe5;pointer-events:none}
+#field .slot:has(.st-stack) .ga-high{--ga-center:40%}
+#field .slot:has(.ga-high) .st-stack{padding-inline:3px}
+#field .slot.tune:has(.ga-high) .st-speed{bottom:0;height:4px}
+#field .slot:has(.st-stack):has(.ga-high) .st-star{width:19px;left:1px}
+.ga-high .ga-rim{box-shadow:inset 0 0 0 2px #fff9cf,0 0 6px 1px currentColor}
+.ga-high[data-tier="9"] .ga-rim{box-shadow:inset 0 0 0 3px #fffdcd,0 0 0 3px #ed941c,0 0 8px 3px #ffdb51}
+.ga-high[data-tier="9"] .ga-fire{background:linear-gradient(0deg,#fffdeb,#ffbf1f 19%,#fff6a6 52%,#ff920a 85%)}
+.ga-high[data-tier="9"] .ga-dust::before,.ga-high[data-tier="9"] .ga-dust::after{background:#fffde9;scale:1.35}
+#field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-high[data-tier="9"]::after{background:linear-gradient(#fffcd5,#ffbd23);border-color:#452421;color:#391e24}
