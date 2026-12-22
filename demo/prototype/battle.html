@@ -216,7 +216,239 @@ const WaveSave = { match:()=>null, queue(){}, store(){} };
 <script src="recap.js"></script>
 <script src="gift.js"></script>
 <script src="scenery.js"></script>
-<script src="venue.js"></script>
+<script>
+// 층 선택 화면과 전투가 같은 규칙 문구를 사용한다. 이동 거리(s)와 길 위의 좌표는 분리한다.
+const Venue = (() => {
+  function rule(n) {
+    switch (n) {
+      case 1: return L("한 입구에서 시계 방향으로", "One gate · Clockwise");
+      case 2: return L("빨간 카드가 뜨면 3초 안에 이동", "Red card · Move within 3s");
+      case 3: return L("매 파도 황금 구간 피해 +20%", "Rotating gold lane · +20% DMG");
+      case 4: return L("매 파도 입구와 방향이 바뀜", "New gate & turn each wave");
+      case 5: return L("금고 방패를 깨면 토큰 +2", "Crack gold shields · +2 tokens");
+      case 6: return L("두 입구에서 양방향으로 등장", "Two gates · Opposite directions");
+    }
+  }
+  let count=0, gate=0, dir=1, gold=null, card=-1, dealt=false;
+  const at = (e, ahead=0) => (e.gate || 0) + (e.dir || 1) * (e.s + ahead);
+  const delta = (a,b) => (((a-b)%LEN)+1.5*LEN)%LEN - LEN/2;
+  function sign(el, s, direction) {
+    const p=pathPt(s), next=pathPt(s+direction*20);
+    el.style.translate=(p.x-P.x0)+"px "+(p.y-P.y0)+"px";
+    el.style.rotate=Math.round(Math.atan2(next.y-p.y,next.x-p.x)*180/Math.PI)+"deg";
+  }
+  function clearCard(){
+    if(card>=0) slotEls[card].classList.remove("vn-card");
+    card=-1;
+  }
+  // 강한 칸은 영웅을 옮겨도 바닥에 남는다. 피해 배율과 표시가 같은 상태를 읽는다.
+  const boardPower=new Array(18).fill(0), active=[];
+  function refresh(){
+    for(const slot of active){
+      const busy=!!slots[slot.i];
+      if(busy===slot.busy) continue;
+      slot.busy=busy;
+      slot.tile.classList.toggle("vn-busy",busy);
+    }
+  }
+  const boost=i=>1+(boardPower[i]||0)/100;
+  const tileTag=i=>L("특수 칸","Tile")+" +"+boardPower[i]+"%";
+  const circuit=[0,1,2,3,4,5,11,17,16,15,14,13,12,6];
+  function terrain(i){
+    boardPower.fill(0); active.length=0;
+    const corner=[0,5,17,12][i%4];
+    if (!run.training || run.lesson){
+      switch(FLOOR_N){
+        case 1: boardPower[11]=12; break;
+        case 2: boardPower[[1,16][Math.floor(i/3)%2]]=14; break;
+        case 3: boardPower[[2,11,15,6][i%4]]=10; break;
+        case 4: boardPower[WAVES[i]?.kind==="boss"?0:corner]=15; break;
+        case 5: boardPower[8]=boardPower[9]=18; break;
+        case 6: boardPower[i%2?5:0]=boardPower[i%2?12:17]=10; break;
+      }
+    }
+    const tiles=$("board").children;
+    boardPower.forEach((value,k)=>{
+      const tile=tiles[k];
+      if(value){ tile.dataset.vn="+"+value+"%"; active.push({tile,i:k}); }
+      else { delete tile.dataset.vn; tile.classList.remove("vn-busy"); }
+    });
+    refresh();
+  }
+  function tileHint(){
+    switch(FLOOR_N){
+      case 1: return L("빛나는 칸에 배치하면 피해 +12%","Move onto the lit tile for +12% DMG");
+      case 2: return L("3파도마다 빛나는 칸 이동 · 피해 +14%","Lit tile moves every 3 waves · +14% DMG");
+      case 3: return L("황금 구간 옆 빛나는 칸 · 피해 +10%","Lit tile beside gold lane · +10% DMG");
+      case 4: return L("이번 입구 옆 칸 · 피해 +15%","Tile by the active gate · +15% DMG");
+      case 5: return L("중앙 두 칸 · 장거리 영웅 추천 · 피해 +18%","Center tiles · +18% DMG for any hero");
+      case 6: return L("매 파도 대각선 두 칸 교대 · 피해 +10%","Lit corners alternate · +10% DMG");
+    }
+  }
+  // 분노 이후 위험 칸을 예고한다. 악마 모드의 분열은 같은 시간표를 쓴다.
+  let phase=null;
+  function unmark(i){
+    Duel.hideGuide(slotEls[i]);
+    slotEls[i].classList.remove("vn-card","vn-strike");
+    delete slotEls[i].dataset.sec;
+  }
+  function clearPhase(){
+    if(!phase) return;
+    phase.marks.forEach(m=>unmark(m.i));
+    phase=null;
+    $("arena").classList.remove("vn-rage");
+    $("ebar").classList.remove("vn-rage");
+  }
+  function withdraw(){
+    if(!phase)return;
+    phase.marks.forEach(m=>unmark(m.i));
+    phase.marks.length=0;phase.next=phase.clock+3;
+  }
+  function phaseHint(){
+    if(!phase?.marks.length) return false;
+    const text=L("빨간 칸에서 이동 +35","Move off red +35");
+    const el=$("info"), html=`<span class="lr-alert lr-cast dl-read urgent">${Duel.meter()}<span>${text}</span><i>${phase.sec}${L("초","s")}</i></span>`;
+    if(el.innerHTML!==html) el.innerHTML=html;
+    return true;
+  }
+  function markAttack(){
+    const cells=slots.map((s,i)=>s && !slotEls[i].classList.contains("target") && s.units.some(u=>!u.hidden) ? i : -1).filter(i=>i>=0);
+    if(!cells.length){phase.next=phase.clock+.5; return;}
+    // 오락실은 한 무리, 카드와 룰렛은 가로와 둘레, 주사위는 대각선, 금고는 중앙, 펜트하우스는 양 끝.
+    const origin=cells[phase.turn%cells.length];
+    const priority=i=>{
+      const x=i%6,y=Math.floor(i/6), dx=Math.abs(x-origin%6),dy=Math.abs(y-Math.floor(origin/6));
+      switch(FLOOR_N){
+        case 2: return dy*10+dx;
+        case 3: return circuit.includes(i) ? (circuit.indexOf(i)+14-circuit.indexOf(origin))%14 : 20;
+        case 4: return Math.abs(dx-dy)*10-dy;
+        case 5: return Math.abs(x-2.5)+Math.abs(y-1);
+        case 6: return -(dx+dy);
+        default: return 0;
+      }
+    };
+    const pair=MODE.id!=="easy" && FLOOR_N!==1 && cells.length>2;
+    const size=Duel.finale()?Math.min(cells.length-1,DEVIL?3:2):pair?2:1;
+    const others=cells.filter(i=>i!==origin).sort((a,b)=>priority(a)-priority(b));
+    phase.turn++;
+    phase.deadline=phase.clock+(MODE.id==="easy"?4:3);
+    phase.sec=0;
+    phase.marks=[origin,...others].slice(0,Math.max(1,size)).map(i=>{
+      slotEls[i].classList.add("vn-card","vn-strike");
+      return {i,s:slots[i]};
+    });
+    Duel.refreshGuide();
+    Duel.guideTile(slotEls[origin],origin);
+    SFX.alert(); UI.hap("light");
+  }
+  function phaseTick(w){
+    if(!boss || run.training) return;
+    if(!phase){
+      if(!boss.rage) return;
+      phase={clock:0,last:waveT,next:1.8,marks:[],turn:0};
+      $("arena").classList.add("vn-rage");
+      $("ebar").classList.add("vn-rage");
+    }
+    // 2배속에서도 최소 3초의 실제 이동 시간을 보장한다. 일시 정지 중에는 waveT가 멈춘다.
+    phase.clock+=Math.max(0,waveT-phase.last)/SPEED;
+    phase.last=waveT;
+    if(Duel.open())return;
+    if(!phase.finale && Duel.finale()){phase.finale=true;phase.next=phase.clock+.12;}
+    if(!phase.marks.length && phase.clock>=phase.next && bossT>SPEED*(MODE.id==="easy"?4:3)) markAttack();
+    if(!phase.marks.length) return;
+    const sec=Math.ceil(phase.deadline-phase.clock);
+    if(sec!==phase.sec){
+      phase.sec=sec;
+      if(sec>0) phase.marks.forEach(m=>slotEls[m.i].dataset.sec=sec);
+      if(sec>0) drawInfo();
+    }
+    let dodged=0;
+    for(let j=phase.marks.length-1;j>=0;j--){
+      const {i,s}=phase.marks[j], moved=slots[i]!==s;
+      if(!moved && sec>0) continue;
+      unmark(i); phase.marks.splice(j,1);
+      const p=gpos(slotEls[i]);
+      if(moved){
+        if(slots.includes(s))dodged++;
+        FX.label(lx(p.x),p.y,L("회피!","DODGED!"),"info");
+      }
+      else {
+        const stun=DEVIL?2:1;
+        s.stunUntil=Math.max(s.stunUntil||0,GT+stun);
+        FX.label(lx(p.x),p.y,L(stun+"초 정지","Stun "+stun+"s"),"warn");
+        FX.ring(p.x,p.y,55,"#ff705d");
+      }
+    }
+    if(dodged)Duel.dodge(dodged);
+    if(!phase.marks.length){
+      phase.next=phase.clock+(Duel.finale()?3:DEVIL?4:6);
+      drawInfo();
+    }
+  }
+  function wave(i,w){
+    clearPhase(); terrain(i);
+    clearCard(); dealt=false; count=0; gold=null;
+    const corners=[0,PW,PW+PH,2*PW+PH,LEN], side=i%4;
+    const dice=FLOOR_N===4 && w.kind!=="boss";
+    gate=dice?corners[side]:0; dir=dice && i%2 ? -1 : 1;
+    sign($("gate"),gate,dir);
+    $("vn-other").hidden=FLOOR_N!==6 || w.kind==="boss";
+    if(!$("vn-other").hidden) sign($("vn-other"),PW+PH,-1);
+    document.querySelectorAll("#vn-border .vn-pin").forEach((pin,k)=>{
+      pin.style.display=corners[k]===gate || (k===2 && !$("vn-other").hidden) ? "none" : "";
+    });
+    if(FLOOR_N===3){
+      const a=corners[side], b=corners[side+1], p=pathPt(a+(side===0?50:0)), q=pathPt(b-(side===3?50:0));
+      gold=[a,b];
+      $("vn-gold").setAttribute("d",`M${p.x-12} ${p.y-96}L${q.x-12} ${q.y-96}`);
+    }
+  }
+  function spawn(){
+    count++;
+    if(FLOOR_N===6 && count%2===0) return {gate:PW+PH,dir:-1};
+    return {gate,dir,armor:FLOOR_N===5 && count%5===0};
+  }
+  function bonus(en){
+    if(!gold) return 1;
+    const s=((at(en)%LEN)+LEN)%LEN;
+    return s>=gold[0] && s<gold[1] ? 1.2 : 1;
+  }
+  function crack(en,p){
+    if(!en.vault || en.shield>0) return;
+    en.vault=false; en.el.classList.remove("vn-armor");
+    addTokens(2,p);
+    FX.sparkle(p.x,p.y,4);
+  }
+  function tick(w){
+    refresh();
+    if(w.kind==="boss"){phaseTick(w);return;}
+    if(FLOOR_N!==2 || w.wave%3 || waveT<3) return;
+    if(!dealt && waveT<6){
+      const used=slots.map((s,i)=>s?i:-1).filter(i=>i>=0);
+      dealt=true; if(!used.length) return;
+      card=used[(w.wave/3-1)%used.length];
+      slotEls[card].classList.add("vn-card");
+      SFX.wave_bell(); drawInfo();
+    }
+    if(card<0) return;
+    if(waveT<6){ slotEls[card].dataset.sec=Math.ceil(6-waveT); return; }
+    const s=slots[card],p=gpos(slotEls[card]);
+    if(s) s.stunUntil=Math.max(s.stunUntil||0,GT+2);
+    FX.label(lx(p.x),p.y,s?L("2초 정지","Stun 2s"):L("회피!","Dodged!"),s?"warn":"info");
+    clearCard(); drawInfo();
+  }
+  function hint(show){
+    if(card>=0) { show(L("카드","CARD"),L("빨간 칸을 비우세요 · 정지 2초","Clear the red tile · 2s stun"),true); return true; }
+    if(!run.training && !run.lesson && waveT<3.8 && (waveI===1 || (FLOOR_N===1 && !waveI) || (FLOOR_N===2 && waveI>0 && !(waveI%3)))){
+      show(FTAG(FLOOR_N),tileHint()); return true;
+    }
+    if(FLOOR_N===1 || waveT>4 || (waveI>0 && ![3,4].includes(FLOOR_N))) return false;
+    show(FTAG(FLOOR_N),rule(FLOOR_N)); return true;
+  }
+  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase,withdraw,marked:()=>!!phase?.marks.length};
+})();
+
+</script>
 <script src="awakening.js"></script>
 <script src="showdown.js"></script>
 <style>
@@ -486,7 +718,221 @@ const DemoDeal = (() => {
 <script src="mobfoley.js"></script><script src="bossfoley.js"></script><script src="bossprops.js"></script><script src="bossmotion.js"></script>
 <script src="bosscast.js"></script>
 <script src="caststage.js"></script>
-<script src="duel.js"></script>
+<script>
+// One break meter per boss wave, including both halves of a split boss.
+const Duel=(()=>{
+  let state=null;
+  const open=()=>!!state && state.left>0;
+  const finale=()=>!!state?.last;
+  const guard=()=>state?Math.floor(state.meter):0;
+  const windowFor=m=>Math.max(m.warn||0,DEVIL?1.6:SPEED>1?1.75:2.15)*SPEED;
+  const active=()=>enemies.filter(e=>e.boss && !e.dead);
+  const ready=()=>slots.some(s=>s?.r===4 && !(s.stunUntil>GT) && s.units.some(u=>!u.hidden && u.sk<=0));
+  const colors={b07:"#ffc563",dealer:"#eea4fc",wheel:"#70e7ff",twins:"#ff8c99",vault:"#a4e4ff",house:"#ffe47c"};
+  // The first red tile in a run teaches the drag, without intercepting taps.
+  // Track the marked stack, since the destination may already have a hero.
+  let guide=null;
+  function hideGuide(owner){
+    if(!guide || (owner && guide.owner!==owner))return;
+    guide.el.remove();
+    guide=null;
+  }
+  function guideTile(owner,i){
+    if(!state || run.sawRed || !slots[i] || !slots[i].units.some(u=>!u.hidden))return;
+    const x=i%6,y=Math.floor(i/6);
+    const near=[x<5?i+1:-1,x>0?i-1:-1,i+6,i-6].filter(k=>slotEls[k] && !slotEls[k].matches(".target,.vn-card"));
+    const dst=near.find(k=>!slots[k])??near[0];
+    const el=document.createElement("div");
+    el.className="dl-guide b-ko";
+    el.setAttribute("role","status");
+    const cx=x*91+45.5,cy=y*156+78;
+    const anchor=Math.max(124,Math.min(422,cx));
+    el.style.left=anchor+"px";
+    el.style.top=(cy-80)+"px";
+    el.style.setProperty("--dl-pin",cx-anchor+"px");
+    el.innerHTML=`<span>${L("끌어서 피하세요!", "Drag to dodge!")}</span>`;
+    if(dst!=null){
+      const dx=(dst%6-x)*91,dy=(Math.floor(dst/6)-y)*156;
+      const dest=document.createElement("i");
+      dest.style.left=(cx-anchor+dx)+"px";
+      dest.style.top=(80+dy)+"px";
+      dest.style.setProperty("--dl-rot",Math.atan2(dy,dx)+"rad");
+      dest.innerHTML='<svg viewBox="0 0 72 62" aria-hidden="true"><path d="M5 21H33V6L67 31 33 56V41H5Z"/></svg>';
+      el.appendChild(dest);
+    }
+    if(FX.reduced || FX.lite)el.classList.add("dl-still");
+    field.appendChild(el);
+    guide={el,owner,i,stack:slots[i],dst};
+    run.sawRed=true;
+    // Give Easy players three seconds at the chosen speed. Leave other modes alone.
+    if(owner.mech?.kind==="freeze" && MODE.id==="easy")owner.mT=Math.max(owner.mT,3*SPEED);
+  }
+  function refreshGuide(){
+    if(!guide)return;
+    if(slots[guide.i]!==guide.stack){hideGuide();return;}
+    if(slotEls[guide.dst]?.matches(".target,.vn-card"))guide.el.querySelector("i")?.remove();
+  }
+  function reset(b){
+    hideGuide();
+    state=b ? {meter:0,left:0,last:false,beat:-1}:null;
+    $("ebar").classList.remove("dl-final","dl-broken");
+    $("arena").classList.remove("dl-final");
+    $("dl-cue")?.remove();
+  }
+  function cue(title,desc){
+    if(FX.lite)return;
+    $("dl-cue")?.remove();
+    const el=document.createElement("div");
+    el.id="dl-cue";el.className="b-ko";
+    el.innerHTML=`<b>${title}</b><span>${desc}</span>`;
+    $("cab").appendChild(el);
+    setTimeout(()=>el.remove(),1650);
+  }
+  function mark(b){
+    b.dlTapped=false;
+    b.el.classList.add("dl-mark");
+  }
+  function unmark(b){
+    b.el.classList.remove("dl-mark");
+  }
+  function cancel(b){
+    CastStage.forget(b); clearTarget(b);unmark(b);
+    b.tele=false;b.frz=-1;b.frzUnit=null;
+    b.el.classList.remove("tele");
+    if(b.mech)b.mT=b.mech.every;
+  }
+  function shatter(){
+    state.meter=0;state.left=DEVIL?2.2:2.8;
+    run.breaks=(run.breaks||0)+1;BattleMix.callout("break");
+    Venue.withdraw();
+    $("ebar").classList.add("dl-broken");
+    let first=true;
+    for(const b of active()){
+      cancel(b);b.inv=0;
+      b.el.classList.remove("inv");b.el.classList.add("dl-dazed");
+      const p=epos(b), y=p.aimY??p.y;
+      if(!FX.reduced){
+        FX.ring(p.x,y,100,colors[b.bid]);FX.burst(p.x,y,"#ffe3a1",dense?5:12);
+      }
+      if(first){
+        FX.label(lx(p.x),Math.max(208,y-42),L("약점 파괴!","BREAK!"),"legendary");
+        first=false;
+      }
+    }
+    if(!FX.reduced)hitstop(55);
+    UI.hap("heavy");tone(130,.19,"triangle",.21,.43);arp(392,[0,7,12,16],.053,"triangle",.12,.19);
+    drawBossClock();
+  }
+  function gain(amount){
+    if(!state || open() || !boss || run.paid || !(amount>0))return;
+    state.meter+=amount;
+    if(state.meter>=100)shatter();
+  }
+  function hit(e,amount){
+    if(!state || e!==focusE || !(amount>0) || amount>=e.hp || open())return;
+    gain(175*amount/(e.max*(e.half?2:1)));
+  }
+  function dodge(n=1){
+    if(!state || !n || open())return;
+    run.dodges=(run.dodges||0)+n;
+    gain(35*n);
+    if(!open()){arp(660,[0,5],.05,"triangle",.08,.11);drawBossClock();}
+  }
+  function tap(b){
+    if(!state || !b.tele || b.dlTapped || open())return false;
+    b.dlTapped=true;unmark(b);
+    if(focusE!==b)setFocus(b);
+    const p=epos(b);
+    gain(45);
+    if(!open()){
+      FX.ring(p.x,p.aimY??p.y,56,"#fff4a7");
+      FX.label(lx(p.x),Math.max(210,p.y-50),L("약점 +45","Break +45"),"info");
+      UI.hap("medium");tone(780,.12,"triangle",.09,1.45);drawBossClock();
+    }
+    return true;
+  }
+  function interrupt(){
+    if(!state || open())return;
+    const casting=active().filter(b=>b.tele);
+    if(!casting.length)return;
+    casting.forEach(cancel);
+    run.counters=(run.counters||0)+1;
+    gain(65);
+    if(!open()){
+      FX.label(360,270,L("기술 차단!  +65","Cancelled!  +65"),"legendary");
+      tone(840,.17,"triangle",.11,.58);drawBossClock();
+    }
+  }
+  function multiplier(e){
+    if(!state || !e.boss)return 1;
+    if(open())return 1.5;
+    return DEVIL && state.last && focusE!==e ? .65 : 1;
+  }
+  // Bass drum and brushed offbeats follow the boss score (lr_house, 172 BPM).
+  function drum(){
+    if(!musicOn || NOMUSIC || !AC || document.hidden || duck || stingTimer || track!=="boss" || cur().paused)return;
+    const pulse=Math.floor(cur().currentTime*172/60*2);
+    if(state.beat===pulse)return;
+    state.beat=pulse;
+    switch(pulse%8){
+      case 0:case 5:tone(118,.14,"sine",.115,.39);break;
+      case 2:case 6:noise(.047,.037,4200);tone(232,.08,"triangle",.04,.68);break;
+      case 7:noise(.035,.021,6800);break;
+    }
+  }
+  function tick(dt,foes){
+    if(!state || !foes.length)return;
+    const b=foes[0];
+    if(!state.last && (!b.split || b.half) && foes.reduce((s,e)=>s+e.hp,0)<=b.max*(b.half ? .4 : .2)){
+      state.last=true;
+      cue(L("최후의 20%","LAST 20%"),DEVIL?L("보스를 탭해 방어 약화","Tap the boss to pierce armor"):run.training?L("보스를 탭해 집중 공격","Tap the boss to focus fire"):L("추가 위험 칸 · 영웅을 옮기세요","More red tiles · Move your heroes"));
+      $("arena").classList.add("dl-final");$("ebar").classList.add("dl-final");
+      for(const e of foes){
+        if(e.mech && !e.tele)e.mT=Math.min(e.mT,windowFor(e.mech)+SPEED*.8);
+      }
+      UI.hap("warning");
+      if(!FX.reduced)FX.ring(b.x??epos(b).x,b.aimY??epos(b).y,117,colors[b.bid]);
+      if(musicOn && !NOMUSIC)arp(196,[0,3,7,12],.087,"triangle",.08,.17);
+      drawBossClock();
+    }
+    if(state.last)drum();
+    if(open()){
+      state.left=Math.max(0,state.left-dt);
+      if(!open()){
+        $("ebar").classList.remove("dl-broken");
+        foes.forEach(e=>e.el.classList.remove("dl-dazed"));
+        drawBossClock();
+      }
+    }
+  }
+  function meter(){
+    return `<b class="dl-meter" style="--dl-p:${guard()}%"><span>${L("약점","BREAK")} ${guard()}</span></b>`;
+  }
+  function row(b){
+    if(!state)return "";
+    if(open()){
+      return `<span class="lr-alert lr-cast dl-open"><b>${L("약점 파괴","BREAK!")}</b>${L("그로기 · 피해 ×1.5","Stunned · ×1.5 damage")}<i>${state.left.toFixed(1)}${L("초","s")}</i></span>`;
+    }
+    let label;
+    const ice=b.tele && b.mech.kind==="freeze" && b.frz>=0;
+    if(b.tele){
+      if(ice)label=L("빨간 칸에서 이동","Move off red");
+      else if(!b.dlTapped)label=L("표적 탭 +45","Tap target +45");
+      else label=L(...CAST_NAME[b.mech.kind]);
+      if(ready())label+=L(" · 궁극기로 차단"," · Ult to cancel");
+    }else if(state.last && DEVIL && focusE!==b){
+      label=L("보스를 탭해 방어 약화","Tap boss to pierce armor");
+    }else{
+      const first=focusE?.boss?L("집중 공격","Focused"):L("보스 탭","Tap boss");
+      label=first+" · "+L(...CAST_NAME[b.mech.kind]);
+    }
+    const seconds=Math.max(0,Math.ceil(b.mT/SPEED));
+    return `<span class="lr-alert lr-cast dl-read${b.tele?" urgent":""}">${meter()}<span>${label}</span><i>${seconds}${L("초","s")}</i></span>`;
+  }
+  return {reset,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
+})();
+
+</script>
 <script src="mix.js"></script>
 <script src="preload.js"></script>
 <script>
