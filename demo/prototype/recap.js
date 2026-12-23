@@ -20,6 +20,8 @@ const Recap = (() => {
       }
       if (slots.some(s => s?.r === 4 && ULT[s.id] && !(s.stunUntil > GT) && s.units.some(u => !u.hidden && u.sk <= 0)))
         return L("궁극기가 남았어요. 빨간 경고 중에 쓰면 보스 기술을 끊어요.", "An ult was ready. Use it during a red warning to cancel the cast.");
+      if (run.freezeHits>0) return L(`이번 파도에 ${run.freezeHits}번 얼었어요. 빨간 칸의 영웅을 빈칸으로 끌어 보세요.`,
+        `Frozen ${run.freezeHits}× this wave. Drag the hero off red onto an empty tile.`);
       if (!focusE?.boss) return L("보스를 탭하면 사거리 안의 영웅들이 집중 공격해요.", "Tap the boss to focus every hero in range on it.");
       if (DEVIL && Stage.canGrade(4)){
         const n=Stage.grade(4)+1,cost=Stage.price(4);

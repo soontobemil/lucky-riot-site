@@ -56,6 +56,23 @@
     save(s);
     collect(event,session,today);
   }
+  const localKeys=["merge30","merge60","mergeLater","quitEarly","quitLate","quitBoss"];
+  function milestone(session,kind,n){
+    if(!session?.started || session[kind] || session.quit || !Number.isFinite(n) || n<0)return;
+    const field=kind==="merged"?localKeys[n<30?0:n<60?1:2]:
+      kind==="quit"?localKeys[n<5?3:n<10?4:5]:null;
+    if(!field)return;
+    session[kind]=true;
+    const s=read();
+    s[field]=(Number(s[field])||0)+1;
+    save(s);
+  }
+  function localSummary(ko){
+    const s=read();
+    const labels=ko?["첫 합성 · 30초 미만","첫 합성 · 30~59초","첫 합성 · 60초 이상","직접 종료 · 1~4파도","직접 종료 · 5~9파도","직접 종료 · 딜러"]:
+      ["First merge · under 30s","First merge · 30–59s","First merge · 60s+","Quit · waves 1–4","Quit · waves 5–9","Quit · Dealer"];
+    return localKeys.map((key,i)=>[labels[i],Number(s[key])||0]);
+  }
   function summary(ko){
     const s=read(), L=(k,e)=>ko?k:e;
     return [[L("첫 레버를 당긴 판","Runs with a spin"),Number(s.plays)||0],[L("다시 플레이한 판","Repeat runs"),Math.max(0,(Number(s.plays)||0)-1)],
@@ -65,25 +82,22 @@
   }
   function report(){
     const counts=summary(false).map(([,v])=>v==="Yes"?1:v==="No"?0:v==="–"?"-":v);
-    return "LR1 "+counts.join(" ");
+    return "LR2 "+counts.concat(localSummary(false).map(row=>row[1])).join(" ");
   }
-  function menu(ko){
-    const root=document.getElementById("demo-stats");
-    if(!root)return;
+  function bindSharing(root,ko){
     const L=(k,e)=>ko?k:e;
-    root.querySelector("summary").textContent=L("플레이 기록 · 통계 공유 설정","Play stats & sharing");
-    root.querySelector("dl").innerHTML=summary(ko).map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("");
-    root.querySelector("p").textContent=L("첫 레버부터 한 판으로 세요. 날짜는 UTC 기준이며 이 기록은 이 브라우저에 저장해요.","A run starts with your first spin. Dates use UTC. This report is stored in your browser.");
     const box=root.querySelector(".demo-opt");
     const status=root.querySelector(".demo-state");
     box.checked=sharing();
     box.disabled=false;
     try {localStorage.getItem(consent);} catch {box.disabled=true;}
     root.querySelector(".demo-label").textContent=L("플레이 횟수 공유 (선택)","Share play counts (optional)");
-    root.querySelector(".demo-why").textContent=L(
+    const why=root.querySelector(".demo-why");
+    if(!why)root.querySelector(".demo-label").textContent=L("다음 판부터 시작·진행·재방문 횟수만 일별 공유 (선택)","Share daily starts, milestones & returns from next run (optional)");
+    if(why)why.textContent=L(
       "켜면 다음 판부터 첫 뽑기, 재도전, 다음 날 방문과 진행 단계별 횟수를 날짜별로 합산해요. 이름·기록 코드는 보내지 않아요. 여기서 끌 수 있어요.",
       "From your next run, share daily counts of starts, replays, next-day returns and milestones. No names or save codes. Turn this off here anytime.");
-    const update=()=>{status.textContent=box.disabled?L("저장 불가 · 공유 꺼짐","Storage unavailable · Off"):box.checked?L("공유 켜짐","Sharing on"):L("공유 꺼짐","Sharing off");};
+    const update=()=>{if(status)status.textContent=box.disabled?L("저장 불가 · 공유 꺼짐","Storage unavailable · Off"):box.checked?L("공유 켜짐","Sharing on"):L("공유 꺼짐","Sharing off");};
     update();
     box.onchange=()=>{
       try {
@@ -97,6 +111,15 @@
       box.checked=sharing();
       update();
     };
+  }
+  function menu(ko){
+    const root=document.getElementById("demo-stats");
+    if(!root)return;
+    const L=(k,e)=>ko?k:e;
+    root.querySelector("summary").textContent=L("플레이 기록 · 통계 공유 설정","Play stats & sharing");
+    root.querySelector("dl").innerHTML=summary(ko).concat(localSummary(ko)).map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("");
+    root.querySelector("p").textContent=L("첫 뽑기부터 한 판으로 세요. UTC 기준이에요. 연습 후 첫 합성 시간(전투 기준)과 직접 종료 구간은 통계를 복사할 때만 포함돼요.","Runs start on the first spin. Dates use UTC. First merges after practice (battle clock) and manual quits stay here unless you copy this report.");
+    bindSharing(root,ko);
     const copy=root.querySelector(".demo-copy");
     copy.textContent=L("통계 복사","Copy stats");
     copy.disabled=summary(false)[0][1]===0;
@@ -116,9 +139,14 @@
     };
   }
   if(typeof window.addEventListener==="function"){
-    const refresh=()=>menu(document.documentElement.lang==="ko");
+    const refresh=()=>{
+      const ko=document.documentElement.lang==="ko";
+      menu(ko);
+      const result=document.querySelector(".demo-result-opt");
+      if(result)bindSharing(result,ko);
+    };
     window.addEventListener("pageshow",refresh);
     window.addEventListener("storage",e=>{if(e.key===consent || e.key===null)refresh();});
   }
-  window.DemoStats={track,menu,summary,report};
+  window.DemoStats={track,menu,summary,report,milestone,bindSharing};
 })();

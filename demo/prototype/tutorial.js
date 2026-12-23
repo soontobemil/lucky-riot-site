@@ -39,6 +39,17 @@
 #tut .tt-dots{display:flex;gap:5px;flex:1}
 #tut .tt-dots i{width:16px;height:16px;border-radius:50%;background:rgba(251,244,228,.15);border:3px solid rgba(201,162,58,.55)}
 #tut .tt-dots i.on{border:3px solid #1d1712;background:radial-gradient(circle,#fbf4e4 0 34%,transparent 36%),repeating-conic-gradient(#e0a83c 0 30deg,#fbf4e4 30deg 45deg)}   /* 지난 단계: 금빛 칩 */
+#tut .tt-recipe{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;pointer-events:none}
+#tut .tt-recipe i{position:relative;display:grid;place-items:center;width:52px;height:52px;border:3px dashed #ad855b;border-radius:50%;background:#251311}
+#tut .tt-recipe img{display:block;width:48px;height:48px;object-fit:contain;opacity:.25}
+#tut .tt-recipe i.tt-have{border:3px solid #ffd66b;background:radial-gradient(#ffedae,#d8893b);box-shadow:0 3px #150e0d}
+#tut .tt-recipe i.tt-next{border:3px solid #88e8ac;background:#175348}
+#tut .tt-recipe .tt-next img,#tut .tt-recipe .tt-have img{opacity:1}
+#tut .tt-recipe svg{width:32px;height:26px;fill:#ffda7a}
+@media(prefers-reduced-motion:no-preference){
+#tut .tt-recipe .tt-stamp{animation:tt-stamp .34s ease-out}
+@keyframes tt-stamp{0%{transform:scale(.58)}60%{transform:scale(1.23)}100%{transform:scale(1)}}
+}
 #tut .tt-skip{position:relative;color:#1d1712;padding:10px 18px;border-radius:999px;border:3px solid #1d1712;background:linear-gradient(#fffaf0,#efe3cc);box-shadow:inset 0 0 0 2px #c9a23a;cursor:pointer;font:28px/1.1 Jua,sans-serif;min-width:108px;min-height:60px;touch-action:manipulation}
 #tut .tt-skip::after{content:"";position:absolute;inset:-14px -10px}
 #tut .tt-skip:active{transform:translateY(2px)}
@@ -86,8 +97,7 @@
     let st = null, cfg = null, raf = 0, lastKey = "";
 
     // 무대(720 기준) 좌표로 요소 사각형. 여러 개면 합친 사각형
-    const sc = () => W.getBoundingClientRect().width / 720;
-    const rect = els => { const w = W.getBoundingClientRect(), s = sc(); let r = null;
+    const rect = els => { const w = W.getBoundingClientRect(), s = w.width / 720; let r = null;
       els.filter(Boolean).forEach(e => { const b = e.getBoundingClientRect(); if (!b.width) return; const q = {l: (b.left - w.left) / s, t: (b.top - w.top) / s, r: (b.right - w.left) / s, b: (b.bottom - w.top) / s};
         r = r ? {l: Math.min(r.l, q.l), t: Math.min(r.t, q.t), r: Math.max(r.r, q.r), b: Math.max(r.b, q.b)} : q; });
       return r; };
@@ -97,9 +107,15 @@
     const modalOn = () => !!document.querySelector(".modal.on");
     const mergeOpen = () => $("pop").classList.contains("on");
 
+    function recipe(step){
+      const n=step===2?3:slots[cherrySlot()]?.units.length||0;
+      const icons=Array.from({length:3},(_,k)=>`<i class="${k<n?"tt-have":""}${k===n-1?" tt-stamp":""}"><img src="${ART(HERO)}" alt=""></i>`);
+      const next=step===2?"tt-next tt-stamp":"";
+      return `<span aria-hidden="true" class="tt-recipe">${icons.join("")}<svg viewBox="0 0 32 26"><path d="M1 9h15V1l15 12-15 12v-8H1Z"/></svg><i class="${next}"><img src="${ART("clover")}" alt=""></i></span>`;
+    }
     function say(step, html, extra = ""){
       const dots = Array.from({length: NSTEP}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join(""), sk = L("건너뛰기", "Skip"), sn = L(`${step}/${NSTEP}단계`, `STEP ${step}/${NSTEP}`);
-      bub.innerHTML = `<div class="tt-hd">${step ? `<span class="tt-st${UI.kf(sn)}">${sn}</span>` : ""}<span class="tt-dots">${step ? dots : ""}</span>${step && step < NSTEP ? `<button type="button" class="tt-skip${UI.kf(sk)}">${sk}</button>` : ""}</div><div class="tt-tx">${html}</div>${extra}`;
+      bub.innerHTML = `<div class="tt-hd">${step ? `<span class="tt-st${UI.kf(sn)}">${sn}</span>` : ""}${step===1||step===2?recipe(step):`<span class="tt-dots">${step ? dots : ""}</span>`}${step && step < NSTEP ? `<button type="button" class="tt-skip${UI.kf(sk)}">${sk}</button>` : ""}</div><div class="tt-tx">${html}</div>${extra}`;
       bub.style.animation = "none"; void bub.offsetWidth; bub.style.animation = "";
       bub.querySelector(".tt-skip")?.addEventListener("click", skip);
     }
@@ -108,7 +124,11 @@
     function wait(){ cfg = null; lay.className="tt-wait"; TUT.allowPull = false; }
     function layout(){
       if (!cfg) return;
-      if (modalOn()){ lay.style.visibility = "hidden"; return; } lay.style.visibility = "";
+      if(modalOn()){
+        if(!lay.style.visibility)lay.style.visibility="hidden";
+        return;
+      }
+      if(lay.style.visibility)lay.style.visibility="";
       const H = W.offsetHeight, pad = 12, r0 = rect(cfg.tgt());
       if (!r0) return;
       const r = {l: r0.l - pad, t: r0.t - pad, r: r0.r + pad, b: r0.b + pad};
@@ -118,7 +138,7 @@
       if (st === "merge"){
         const prompt = mergeOpen() ? L("합치기를 눌러요", "Tap MERGE") : L("체리 세 명을 눌러요", "Tap the Cherries");
         bub.querySelector(".tt-tx b").textContent = prompt;
-        if (mergeOpen()) bub.querySelector(".tt-tx small").textContent = L("레어 클로버 확정 · 100%", "Rare Clover · 100%");
+        bub.querySelector(".tt-tx small").textContent = mergeOpen() ? L("레어 클로버 확정 · 100%", "Rare Clover · 100%") : L("체리 셋을 클로버 하나로 합쳐요.","Merge 3 Cherries into Clover.");
       }
       const light=st==="pull"?rect([cfg.tip()]):null;
       const box=light ? {l:light.l-14,t:light.t-14,r:light.r+14,b:light.b+14} : r;
@@ -190,6 +210,7 @@
             en.dead=true;
             if(!en.blue) target=chip(true);
             if(last){
+              if(!reduced.matches)FX.label(en.x,en.y-68,L("클로버!","CLOVER!"),"info");
               FX.ring(en.x,en.y,96,"#92ecab");
               FX.burst(en.x,en.y,"#f5c95e",10);
               UI.hap("medium");
@@ -215,9 +236,13 @@
       show({tgt:() => [$("field")], tip:()=>null});
       bub.querySelector(".tt-ok").onclick=finish;
     }
+    let nextMeasure=0;
     const loop = time => {
       if (!TUT.on) return;
-      layout();
+      if(!lastKey || time>=nextMeasure){
+        layout();
+        nextMeasure=time+80;
+      }
       const dt=lastFrame ? Math.max(0,Math.min(64,time-lastFrame)) : 0;
       lastFrame=time;
       if(!document.hidden && running && !lay.style.visibility){
@@ -264,7 +289,15 @@
     TUT.ev = (e, d = {}) => {
       if (!TUT.on) return;
       if (e === "pull") wait();
-      if (e === "land" && d.id === HERO){ strike(d.i); guide(); }
+      if (e === "land" && d.id === HERO){
+        strike(d.i);
+        if(slots[d.i]?.units.length===3){
+          const p=gpos(slotEls[d.i]);
+          if(!reduced.matches)FX.ring(p.x,p.y,81,"#ffda77");
+          UI.hap("medium");
+        }
+        guide();
+      }
       if (e === "pop" && st === "merge") lastKey = "";
       if (e !== "merge" || st !== "merge") return;
       st = "pair"; wait(); strike(d.i);

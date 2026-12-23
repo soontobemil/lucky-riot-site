@@ -48,6 +48,7 @@
     const next=parse(event.newValue);
     if(next && (next.battle?.rev!==d.battle?.rev || next.runs!==d.runs || next.fbox!==d.fbox ||
         (next.wk?.totalBoss||0)!==(d.wk?.totalBoss||0) || (next.wk?.bossPaid?.length||0)!==(d.wk?.bossPaid?.length||0) ||
+        JSON.stringify(next.crownPaid)!==JSON.stringify(d.crownPaid) ||
         JSON.stringify(next.look)!==JSON.stringify(d.look) || next.pref?.confetti!==d.pref?.confetti)){
       stale=true;
       location.reload();
@@ -336,6 +337,17 @@
     const choice=d.look?.[id], auto=choice==null;
     return {pts,rank,max,auto,next:SAVE.MARKS[rank+1]||max,worn:auto?rank:Math.min(choice,rank)};
   };
+  SAVE.CROWN_CHIPS=40;
+  SAVE.crownPaid=id=>Array.isArray(d.crownPaid) && d.crownPaid.includes(id);
+  SAVE.claimCrown=id=>{
+    if(TEST || stale || !syms().some(s=>s.id===id) || !SAVE.owns(id) ||
+       SAVE.mastery(id).rank!==3 || SAVE.crownPaid(id))return 0;
+    if(!Array.isArray(d.crownPaid))d.crownPaid=[];
+    d.crownPaid.push(id);
+    d.chips+=SAVE.CROWN_CHIPS;
+    write();
+    return SAVE.CROWN_CHIPS;
+  };
   SAVE.look=(id,rank)=>{
     if(TEST || !SAVE.owns(id) || !syms().some(s=>s.id===id))return false;
     if(rank!==null && (!Number.isInteger(rank) || rank<0 || rank>SAVE.mastery(id).rank))return false;
@@ -411,6 +423,16 @@
     const bank=bounty.reduce((n,[goal,chips],i)=>n+((old?.totalBoss||0)>=goal && !old?.bossPaid?.includes(i)?chips:0),0);
     d.wk={w,pts:0,wins:0,runs:0,top:0,fast:0,got:[],last:old?.w===w-1?old.pts:0,bank};
     if(bank && !TEST){d.chips+=bank;write();}
+  };
+  SAVE.bossSupply=w=>{
+    const offset=((w+Math.floor(w/6))%3+3)%3;
+    const split=[0,6,-6][offset];
+    return Array.from({length:11},(_,i)=>10+Math.sign(5-i)*split);
+  };
+  SAVE.supplyText=(w,ko)=>{
+    const a=SAVE.bossSupply(w);
+    if(a[0]===10)return ko?"5초마다 토큰 +10":"+10 tokens every 5s";
+    return ko?`5초마다 +${a[0]} · 30초 +10 · 이후 +${a[10]}`:`Every 5s +${a[0]} · 30s +10 · then +${a[10]}`;
   };
   SAVE.showdown=()=>{
     rollWk();

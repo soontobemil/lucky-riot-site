@@ -1,6 +1,6 @@
 // 주간 보스의 60초 점수전. 도전에는 티켓, 층 정산, 체크포인트를 쓰지 않는다.
 const Raid=(()=>{
-  const duration=60, supply=10, base=50000;
+  const duration=60, base=50000;
   const initials=()=>RAR.map((_,g)=>HEROES(g)[0].id);
   const score=()=>Math.floor((run.totalBoss||0)+.000001);
   const label=()=>L("주간 보스","Weekly Boss");
@@ -10,7 +10,7 @@ const Raid=(()=>{
     $("bTitle").textContent=label();
     $("bSub").textContent=L("60초 도전 · 무료","60s challenge · Free entry");
     $("brief").querySelector(".lab").textContent=L("이번 주 상대","THIS WEEK");
-    $("brief").querySelector(".goals").innerHTML=`<span class="got b-ko">${L("보스 피해 누적","Boss damage adds up")}</span><span class="b-ko">${L("5초마다 토큰 +10","+10 tokens every 5s")}</span>`;
+    $("brief").querySelector(".goals").innerHTML=`<span class="got b-ko">${L("보스 피해 누적","Boss damage adds up")}</span><span class="b-ko">${SAVE.supplyText(SHOW.week,L(true,false))}</span>`;
     $("brief").querySelector(".how").outerHTML=`<div class="wk-team">
       <b class="b-ko">${L("시작 영웅","Starting five")}</b>
       <div>${initials().map((id,g)=>`<img style="--g:${RBG(g)}" alt="${NM(byId[id])}" src="${ART(id)}">`).join("")}</div>
@@ -19,7 +19,7 @@ const Raid=(()=>{
     $("pConf").querySelector("p").innerHTML=L("이번 60초 기록은 남지 않아요.<br>저장한 일반 전투는 유지돼요.","This attempt won't count.<br>Your saved run stays safe.");
   }
   function begin(){
-    run.raidBars=0;run.raidNext=5;
+    run.raidBars=0;run.raidNext=5;run.raidSupply=SAVE.bossSupply(SHOW.week);
     initials().forEach((id,g)=>drawSlot(place(id,g,[1,13,4,16,6][g])));
     checkAura();checkSyn();crowd();drawUp();
     startWave(WAVES.length-1);update();drawInfo();
@@ -42,6 +42,7 @@ const Raid=(()=>{
   function tick(){
     if(run.time>=run.raidNext && run.raidNext<duration){
       escort(boss);
+      const supply=run.raidSupply[run.raidNext/5-1];
       run.raidNext+=5;
       addTokens(supply,{x:360,y:180});
     }

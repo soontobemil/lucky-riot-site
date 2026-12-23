@@ -498,6 +498,16 @@ const DemoDeal = (() => {
   function vs(a,b){
     return a[0]-b[0] || a[1]-b[1] || (a[0] ? b[3]-a[3] : a[2]-b[2]);
   }
+  function margin(a,b){
+    if(a[0] && b[0])return (Math.abs(a[3]-b[3])/100).toFixed(2)+L("초","s");
+    if(a[0]!==b[0])return L("딜러 격파","Dealer clear");
+    if(a[1]!==b[1]){
+      const n=Math.abs(a[1]-b[1]);
+      return n+L("파도",n===1?" wave":" waves");
+    }
+    const n=Math.abs(a[2]-b[2]);
+    return n+L("처치",n===1?" KO":" KOs");
+  }
   function finish(won,wave){
     const score=[Number(won),wave,run.kills||0,Math.round(run.time*100)];
     let note="";
@@ -513,7 +523,8 @@ const DemoDeal = (() => {
     }
     if(rival){
       const diff=vs(score,rival);
-      note=(diff>0?L("친구 기록 돌파","You beat it"):diff<0?L("친구 기록","Target"):L("동점","Tie"))+" · "+label(rival);
+      note=diff?(diff>0?L("친구 기록 돌파","You won"):L("친구가 앞섰어요","Friend won"))+" · "+margin(score,rival):
+        L("동점 · 한 번 더!","Tie · Play again!")+" "+label(rival);
     }
     const query=new URLSearchParams(day?{day}:{deal:DemoDeal.seed.toString(16).padStart(8,"0")});
     if(run.training)query.set("intro","1");
@@ -589,6 +600,23 @@ const DemoDeal = (() => {
     save(s);
     collect(event,session,today);
   }
+  const localKeys=["merge30","merge60","mergeLater","quitEarly","quitLate","quitBoss"];
+  function milestone(session,kind,n){
+    if(!session?.started || session[kind] || session.quit || !Number.isFinite(n) || n<0)return;
+    const field=kind==="merged"?localKeys[n<30?0:n<60?1:2]:
+      kind==="quit"?localKeys[n<5?3:n<10?4:5]:null;
+    if(!field)return;
+    session[kind]=true;
+    const s=read();
+    s[field]=(Number(s[field])||0)+1;
+    save(s);
+  }
+  function localSummary(ko){
+    const s=read();
+    const labels=ko?["첫 합성 · 30초 미만","첫 합성 · 30~59초","첫 합성 · 60초 이상","직접 종료 · 1~4파도","직접 종료 · 5~9파도","직접 종료 · 딜러"]:
+      ["First merge · under 30s","First merge · 30–59s","First merge · 60s+","Quit · waves 1–4","Quit · waves 5–9","Quit · Dealer"];
+    return localKeys.map((key,i)=>[labels[i],Number(s[key])||0]);
+  }
   function summary(ko){
     const s=read(), L=(k,e)=>ko?k:e;
     return [[L("첫 레버를 당긴 판","Runs with a spin"),Number(s.plays)||0],[L("다시 플레이한 판","Repeat runs"),Math.max(0,(Number(s.plays)||0)-1)],
@@ -598,25 +626,22 @@ const DemoDeal = (() => {
   }
   function report(){
     const counts=summary(false).map(([,v])=>v==="Yes"?1:v==="No"?0:v==="–"?"-":v);
-    return "LR1 "+counts.join(" ");
+    return "LR2 "+counts.concat(localSummary(false).map(row=>row[1])).join(" ");
   }
-  function menu(ko){
-    const root=document.getElementById("demo-stats");
-    if(!root)return;
+  function bindSharing(root,ko){
     const L=(k,e)=>ko?k:e;
-    root.querySelector("summary").textContent=L("플레이 기록 · 통계 공유 설정","Play stats & sharing");
-    root.querySelector("dl").innerHTML=summary(ko).map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("");
-    root.querySelector("p").textContent=L("첫 레버부터 한 판으로 세요. 날짜는 UTC 기준이며 이 기록은 이 브라우저에 저장해요.","A run starts with your first spin. Dates use UTC. This report is stored in your browser.");
     const box=root.querySelector(".demo-opt");
     const status=root.querySelector(".demo-state");
     box.checked=sharing();
     box.disabled=false;
     try {localStorage.getItem(consent);} catch {box.disabled=true;}
     root.querySelector(".demo-label").textContent=L("플레이 횟수 공유 (선택)","Share play counts (optional)");
-    root.querySelector(".demo-why").textContent=L(
+    const why=root.querySelector(".demo-why");
+    if(!why)root.querySelector(".demo-label").textContent=L("다음 판부터 시작·진행·재방문 횟수만 일별 공유 (선택)","Share daily starts, milestones & returns from next run (optional)");
+    if(why)why.textContent=L(
       "켜면 다음 판부터 첫 뽑기, 재도전, 다음 날 방문과 진행 단계별 횟수를 날짜별로 합산해요. 이름·기록 코드는 보내지 않아요. 여기서 끌 수 있어요.",
       "From your next run, share daily counts of starts, replays, next-day returns and milestones. No names or save codes. Turn this off here anytime.");
-    const update=()=>{status.textContent=box.disabled?L("저장 불가 · 공유 꺼짐","Storage unavailable · Off"):box.checked?L("공유 켜짐","Sharing on"):L("공유 꺼짐","Sharing off");};
+    const update=()=>{if(status)status.textContent=box.disabled?L("저장 불가 · 공유 꺼짐","Storage unavailable · Off"):box.checked?L("공유 켜짐","Sharing on"):L("공유 꺼짐","Sharing off");};
     update();
     box.onchange=()=>{
       try {
@@ -630,6 +655,15 @@ const DemoDeal = (() => {
       box.checked=sharing();
       update();
     };
+  }
+  function menu(ko){
+    const root=document.getElementById("demo-stats");
+    if(!root)return;
+    const L=(k,e)=>ko?k:e;
+    root.querySelector("summary").textContent=L("플레이 기록 · 통계 공유 설정","Play stats & sharing");
+    root.querySelector("dl").innerHTML=summary(ko).concat(localSummary(ko)).map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("");
+    root.querySelector("p").textContent=L("첫 뽑기부터 한 판으로 세요. UTC 기준이에요. 연습 후 첫 합성 시간(전투 기준)과 직접 종료 구간은 통계를 복사할 때만 포함돼요.","Runs start on the first spin. Dates use UTC. First merges after practice (battle clock) and manual quits stay here unless you copy this report.");
+    bindSharing(root,ko);
     const copy=root.querySelector(".demo-copy");
     copy.textContent=L("통계 복사","Copy stats");
     copy.disabled=summary(false)[0][1]===0;
@@ -649,11 +683,16 @@ const DemoDeal = (() => {
     };
   }
   if(typeof window.addEventListener==="function"){
-    const refresh=()=>menu(document.documentElement.lang==="ko");
+    const refresh=()=>{
+      const ko=document.documentElement.lang==="ko";
+      menu(ko);
+      const result=document.querySelector(".demo-result-opt");
+      if(result)bindSharing(result,ko);
+    };
     window.addEventListener("pageshow",refresh);
     window.addEventListener("storage",e=>{if(e.key===consent || e.key===null)refresh();});
   }
-  window.DemoStats={track,menu,summary,report};
+  window.DemoStats={track,menu,summary,report,milestone,bindSharing};
 })();
 </script>
 <script src="daily.js"></script>
@@ -2689,6 +2728,8 @@ body .u-scr .u-back,body .u-pnl .x{background:linear-gradient(#fffbe2,#ffd885);b
 .demo-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 2px;color:#662d19;font:28px Jua}
 .demo-note{color:#69290d;text-align:center;font:25px Jua;margin-top:8px}
 .demo-row button{flex:1;padding:16px 6px;border:3px solid #251310;border-radius:20px;font:27px Jua;color:#fff4d3;background:#126256;cursor:pointer}
+.demo-result-opt{display:flex;align-items:center;justify-content:center;gap:12px;font:22px/1.15 Jua;color:#5d301c;min-height:62px;cursor:pointer}
+.demo-result-opt .demo-opt{width:32px;height:32px;flex-shrink:0;accent-color:#126256}
 .demo-row .demo-png{background:#78331e;flex:.7}
 </style></head><body>
 <div id="safe"></div>
@@ -3213,7 +3254,7 @@ function togglePop(i){
 function merge(i){
   if(DR.noMerge)return;
   const s = slots[i]; if (!s || s.units.length < 3 || s.r >= 4) return; closePop();
-  const {combo,reward}=MergePanel.start(s.r+1), candidates=MergePanel.pool(s.r+1); run.merges = (run.merges || 0) + 1;
+  const {combo,reward}=MergePanel.start(s.r+1), candidates=MergePanel.pool(s.r+1); run.merges = (run.merges || 0) + 1; if(!window.TUT?.on) DemoStats.milestone(run.metrics,"merged",run.time);
   run.merging=(run.merging||0)+1;
   const R = run, pts = s.units.map((_, k) => portraitPos(i, k)), c = gpos(slotEls[i]), nr = s.r + 1;
   slots[i] = null; drawSlot(i); breakPig(s, c);
@@ -3574,6 +3615,7 @@ function positionBoss(en, q){
   en.aimY = y + (10 - 32 * size) * en.scale;
 }
 function startWave(i, restoring=false){
+  if(!restoring)run.freezeHits=0;
   if(!restoring && i>0) Plans.wave();
   if (!restoring && i > 0 && ECO.wave_bonus) addTokens(ECO.wave_bonus * (DR.wb || 1), {x: 360, y: 120});   // 파도 보너스
   waveI = i; const w = WAVES[i];
@@ -4285,6 +4327,7 @@ function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#
       FX.label(360,395,L("카드 회피!","DODGED!"),"info"); return;
     }
     const q = gpos(slotEls[i]);
+    run.freezeHits=(run.freezeHits||0)+1;
     slotEls[i].classList.add("stunned"); slots[i].stunUntil = T + m.sec; FX.label(q.x, q.y - 80, L(`카드에 묶임! ${m.sec}초`, `Carded! Frozen ${m.sec}s`), "info"); }
   else if (m.kind === "haste"){ if(SHOW)Raid.escort(b); near(p.x, p.y, m.radius).forEach(e => { if (e.boss) return; e.haste = m.sec; e.hasteMul = m.mult; e.el.classList.add("haste"); CastStage.target(b,e); });
     if(FX.reduced)FX.ring(p.x,p.y,m.radius,c); }
@@ -4729,6 +4772,7 @@ function demoFinish(won, wave){
   msg.title=L("최고 뽑기 등급 기준 · 일반 C부터 잭팟 SSS까지","Best pull, from common C to jackpot SSS");
   share.textContent=L("친구에게 도전","Challenge a friend");
   save.textContent=L("카드 저장","Save card");
+  DemoStats.bindSharing(el(".demo-result-opt"),document.documentElement.lang==="ko");
   const filename="Lucky-Riot-"+(DemoDeal.day||"Arcade")+".png";
   let file=null;
   const painted=demoPoster(s).then(blob=>{
@@ -4790,7 +4834,9 @@ function drawInfo(){
   if (Stage.free()>0 && !$("pop").classList.contains("on")) return hint(L("조명","SPOT"),L("영웅 탭 → 이 칸 +20% · 회수 가능","Tap hero → Boost +20% · Reassign anytime"));
   if (run.lesson && Stage.guide(hint)) return;
   const lost2 = run.maxN > STAR_N, lost3 = run.time > STAR_T, left = Math.max(0, STAR_T - run.time), t = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
-  $("info").innerHTML = `<span class="fl b-ko"><b>${FTAG(FLOOR_N)}</b>${NM(FLOOR)}</span><span class="gs">${SPECIAL ? SPTAG() : `<span class="g"><i>★</i>${L("승리", "Win")}</span><span class="g${lost2 ? " lost" : ""}"><i>★</i>${L("적 최대", "Peak")} <b>${run.maxN}<small>/${STAR_N}</small></b></span><span class="g${lost3 ? " lost" : ""}"><i>★</i>${L("남은 시간", "Time")} <b>${t}</b></span>`}</span>`; }
+  const info=$("info"), html = `<span class="fl b-ko"><b>${FTAG(FLOOR_N)}</b>${NM(FLOOR)}</span><span class="gs">${SPECIAL ? SPTAG() : `<span class="g"><i>★</i>${L("승리", "Win")}</span><span class="g${lost2 ? " lost" : ""}"><i>★</i>${L("적 최대", "Peak")} <b>${run.maxN}<small>/${STAR_N}</small></b></span><span class="g${lost3 ? " lost" : ""}"><i>★</i>${L("남은 시간", "Time")} <b>${t}</b></span>`}</span>`;
+  if(info.innerHTML!==html)info.innerHTML=html;
+}
 // 무한 모드·일일 도전은 별 대신: 최고 파도 / 오늘 규칙. 시작 카드에는 규칙과 보상 한 줄씩
 const SPGOALS = () => DCH ? `<span class="got b-ko"><i>★</i>${L(DCH.tx, DCH.tx_en)}</span><span class="b-ko${DCH.done ? "" : " got"}"><i>★</i>${DCH.done ? L("오늘 보상은 받았어요", "Today's bonus claimed") : L(`이기면 +${SAVE.DCH_CHIPS}칩 · 하루 한 번`, `Win for +${SAVE.DCH_CHIPS} chips · once a day`)}</span>`
   : `<span class="got b-ko"><i>★</i>${L("파도 20 뒤로도 계속 · 적이 점점 세져요", "Waves keep coming after 20 · foes get tougher")}</span>`;
@@ -4840,7 +4886,7 @@ function endScreen(won, why = ""){ stopLever(); running = false; overlayMode = "
   $("ecard").innerHTML = `<div class="sign">${BULBS(9)}<span class="sh b-ko">${won ? L("딜러 격파!", "Dealer down!") : ENDLESS && run.reward?.best ? L("신기록!", "New Best!") : L("도전 종료", "Run over")}</span></div>
     <div class="why"><span class="ar">${art}</span><b>${line}</b></div>
     <div class="estats"><div><span>${L("파도", "Wave")}</span><b>${wave}<small>${WTOT()}</small></b></div><div><span>${L("처치", "Defeated")}</span><b>${run.kills || 0}</b></div><div><span>${L("시간", "Time")}</span><b>${mmssT(run.time)}</b></div></div>
-    ${Recap.html(wave, why)}<div class="demo-note b-ko" role="status"></div><div class="demo-row"><button type="button" class="demo-png b-ko"></button><button type="button" class="demo-share b-ko"></button></div>`;
+    ${Recap.html(wave, why)}<div class="demo-note b-ko" role="status"></div><div class="demo-row"><button type="button" class="demo-png b-ko"></button><button type="button" class="demo-share b-ko"></button></div><label class="demo-result-opt"><input type="checkbox" class="demo-opt" autocomplete="off"><span class="demo-label"></span></label>`;
   demoFinish(won,wave);
   Recap.bind($("ecard"));
   if(won) Tactics.encore();
@@ -5007,7 +5053,7 @@ $("wc-later").onclick=()=>{
   location.replace("../");
 };
 $("pNo").onclick = () => { SFX.ui_press(); $("pConf").classList.remove("on"); };
-$("pQuit").onclick = () => { SFX.ui_press(); pay(false); bgm.pause(); setTimeout(() => location.href = SHOW?Raid.home:"../", 120); };
+$("pQuit").onclick = () => { SFX.ui_press(); DemoStats.milestone(run.metrics,"quit",waveI+1); pay(false); bgm.pause(); setTimeout(() => location.href = SHOW?Raid.home:"../", 120); };
 [$("pResume"), $("pHome"), $("pNo"), $("pQuit")].forEach(b => press(b));
 const GOD=false;
 tokens = SHOW?100:DR.tok ?? ECO.start_tokens; LV = {atk:0, spd:0, luck:0}; luck = 0; drawLuck();
