@@ -53,6 +53,21 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
 .lr-film img{width:42px;height:46px}footer{font-size:14px}
 }
 .lr-daily{display:block;width:fit-content;margin:0 auto 6px;color:#ffda80;font:19px Jua;line-height:42px;text-underline-offset:4px}
+.lr-beta{width:min(100%,396px);margin:12px auto 0;aspect-ratio:582/149;min-height:76px;
+  display:grid;grid-template-columns:15% 57% 2% 19% 7%;align-items:center;
+  color:#431b1a;background:url("demo/prototype/art/cabaret/ticket.svg") center/100% 100% no-repeat;
+  font-family:Jua,sans-serif;text-decoration:none;line-height:1.07}
+.lr-beta span{grid-column:2;font-size:clamp(16px,5.25vw,22px)}
+.lr-beta b{grid-column:4;font:clamp(25px,7.7vw,32px)/.98 "Lilita One",Jua;color:#882d23}
+.lr-beta em{display:block;margin-top:3px;font:clamp(14px,3.7vw,17px)/1.1 Jua;color:#703826}
+.lr-beta b em{font-size:clamp(13px,3.8vw,16px);margin-top:1px}
+.lr-beta:hover #join{ text-decoration:underline;text-underline-offset:3px }
+.lr-beta:active{transform:translateY(2px)}
+@media(max-width:740px) and (max-height:670px){
+  .lr-art{width:min(69vw,29svh)}
+  .lr-title p{margin:5px auto 10px}
+  .lr-beta{margin-top:7px}
+}
 </style></head><body>
 <nav><strong>★ &nbsp; LUCKY RIOT</strong><button id="lang" type="button">한국어</button></nav>
 <main>
@@ -61,13 +76,17 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
 <h2 id="headline">Would you merge all three?</h2>
 <p id="intro">A slot machine picks your heroes. You decide who stays to fight the Dealer.</p>
 <a class="lr-play" href="demo/prototype/battle.html?learn=1&amp;lang=en">Play 10 free waves</a>
-<a class="lr-daily" id="daily" href="demo/prototype/battle.html?day=today">Daily challenge</a>
 <small id="note">No install · No sign-in · No real money</small>
+<a class="lr-beta" href="https://testflight.apple.com/join/Pg5Bmdk9">
+  <span><strong id="join" style="font-weight:400">Join the iPhone beta</strong><em>TestFlight · iOS 17+</em></span>
+  <b>50<em id="places">spots</em></b>
+</a>
+<a class="lr-daily" id="daily" href="demo/prototype/battle.html?day=today">Daily challenge</a>
 </div><div class="lr-art"><div id="scene" aria-hidden="true"></div><small>★ &nbsp; THE ARCADE &nbsp; · &nbsp; FLOOR 01 &nbsp; ★</small></div></section>
 <section class="lr-film">
 <video controls playsinline muted preload="none" poster="press/arcade.jpg" aria-label="Lucky Riot gameplay" src="press/arcade.mp4"></video>
 <div><h2 id="second">Keep the crowd under 60.</h2>
-<p><img alt="" src="demo/prototype/art/reels/rh_cherry_1.webp"><span id="one">Pull the lever. Your heroes attack on their own.</span></p>
+<p><img alt="" src="demo/prototype/art/reels/rh_cherry_1.webp"><span id="one">Tap the red spin chip. Your heroes attack on their own.</span></p>
 <p><img alt="" src="demo/prototype/art/reels/hero_heart_1.webp"><span id="two">Keep a trio together or trade all three for a higher-tier hero.</span></p>
 <p><img alt="" src="demo/prototype/art/reels/rh_seven_3.webp"><span id="three">On wave 10, move your heroes before the Dealer freezes their tile.</span></p>
 <a class="lr-play" href="demo/">Play 10 free waves</a></div></section>
@@ -83,11 +102,11 @@ function render(next){
   const L=(ko,en)=>lang==="ko"?ko:en;
   document.documentElement.lang=lang;
   document.title=L("럭키 라이엇 · 10파도 무료 체험","Lucky Riot · Play 10 waves free");
-  const copy={lang:L("English","한국어"),headline:L("셋을 합칠까, 그대로 둘까?","Would you merge all three?"),
-    intro:L("레버를 당겨 영웅을 뽑고, 나만의 조합으로 10파도 딜러를 막아 보세요.","A slot machine picks your heroes. You decide who stays to fight the Dealer."),
+  const copy={join:L("아이폰 베타 참여하기","Join the iPhone beta"),places:L("명 한정","spots"),lang:L("English","한국어"),headline:L("셋을 합칠까, 그대로 둘까?","Would you merge all three?"),
+    intro:L("회전 칩을 눌러 영웅을 뽑고 10파도의 딜러를 막아 보세요.","A slot machine picks your heroes. You decide who stays to fight the Dealer."),
     note:L("설치·가입 없이 바로 플레이 · 현금 베팅 없음","No install · No sign-in · No real money"),
     second:L("적이 60마리 쌓이면 끝!","Keep the crowd under 60."),
-    one:L("레버를 당기면 영웅이 나와서 알아서 싸워요.","Pull the lever. Your heroes attack on their own."),
+    one:L("빨간 회전 칩을 누르면 영웅이 나와서 스스로 싸워요.","Tap the red spin chip. Your heroes attack on their own."),
     two:L("같은 영웅 셋을 유지하거나 한 등급 높은 영웅 하나로 합칠 수 있어요.","Keep a trio together or trade all three for a higher-tier hero."),
     three:L("10파도에 딜러가 빨간 칸을 얼리기 전에 영웅을 끌어 옮겨요.","On wave 10, move your heroes before the Dealer freezes their tile."),
     privacy:L("개인정보 처리방침","Privacy"),support:L("고객지원","Support"),credits:L("제작진","Credits"),menu:L("체험판 메뉴","Demo menu")};
