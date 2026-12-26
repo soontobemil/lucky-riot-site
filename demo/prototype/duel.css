@@ -63,3 +63,18 @@
   .dl-guide:not(.dl-still) path{animation:dl-swipe .65s ease-in-out infinite alternate}
 }
 @keyframes dl-swipe{from{transform:translateX(-12px)}to{transform:translateX(4px)}}
+
+/* Keep the ultimate and combo timer available during a warning. */
+#game.mx-danger #amBtn{visibility:hidden;pointer-events:none}
+#game.mx-danger #amBtn::after{pointer-events:none}
+#game.mx-danger #info .dl-read.urgent>span,#info .dl-read.dl-safe>span{font:27px/1 Jua,sans-serif}
+#info .dl-safe{background:var(--lr-pine);border-color:var(--lr-mint);color:#fff6dd}
+#info .dl-safe i{background:var(--lr-mint);color:var(--lr-ink)}
+#field .dl-landing{position:absolute;inset:1px;pointer-events:none;z-index:210;border-radius:16px;border:6px solid var(--lr-mint);animation:dl-land .46s ease-out forwards}
+@keyframes dl-land{to{opacity:0;transform:scale(.87)}}
+#field .st-ready{pointer-events:none;display:none}
+#game.st-funded:not(.mx-danger) #field .st-legendary:not(.target,.vn-card,.drop)>.st-ready{
+  display:block;position:absolute;z-index:191;left:50%;bottom:1px;width:32px;height:24px;margin-left:-16px;
+  clip-path:polygon(0 50%,50% 0,100% 50%,100% 100%,50% 50%,0 100%);
+  background:var(--lr-honey)
+}

@@ -266,8 +266,9 @@
       }
       st = "pull"; TUT.allowPull = true; force = {id: HERO};
       const n = slots[cherrySlot()]?.units.length || 0;
-      const tips=[L("체리를 소환해요","Summon a Cherry"),L("체리가 자동으로 공격해요","Heroes fire on their own"),L("체리 하나 더 뽑아요","One more Cherry!")];
-      say(1, `<b>${L("빨간 레버를 눌러요","Tap the red lever")}</b><small>${tips[n]} · ${n}/3</small>`);
+      const tips=[L("체리를 소환해요","Summon a Cherry"),L("체리가 자동으로 공격해요","Heroes fire on their own"),L("세 번째 체리를 뽑아요","Get your third Cherry")];
+      const action=n===2?L("회전 칩을 한 번 더 눌러요","Tap the chip once more"):L("빨간 회전 칩을 눌러요","Tap the red spin chip");
+      say(1, `<b>${action}</b><small>${tips[n]} · ${n}/3</small>`);
       show({tgt: () => [$("pull")], tip: () => $("pull").querySelector(".knob")});
     }
     function finish(){
@@ -306,7 +307,7 @@
     TUT.start = () => {
       TUT.on = TUT.hold = true;
       leverLabel=$("pull").getAttribute("aria-label");
-      $("pull").setAttribute("aria-label",L("빨간 레버를 눌러요","Tap the red lever"));
+      $("pull").setAttribute("aria-label",L("빨간 회전 칩을 눌러요","Tap the red spin chip"));
       game.classList.add("tt-practice");
       strip=document.createElement("span");strip.className="tt-status";strip.textContent=L("연습 무대 · 체리 3명 확정","PRACTICE · GUARANTEED CHERRIES");
       $("info").after(strip);

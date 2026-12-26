@@ -172,7 +172,8 @@
   function fit(L){ const el = L.el, w = el.clientWidth, h = el.clientHeight; if (!w || !h) return false; if (L.cv.parentNode !== el) el.appendChild(L.cv);
     const cs = getComputedStyle(el), open = cs.overflow === "visible", bt = Math.max(0, open && +cs.getPropertyValue("--gt") || 0), bb = Math.max(0, open && +cs.getPropertyValue("--gb") || 0), hh = h + bt + bb;
     // 밀집 전투에서 축소된 저해상도 화면은 효과만 0.625배까지 허용한다. 실제 표시 픽셀 수보다 크게 그리는 비용을 줄인다.
-    const limit = economize && !L.z2 ? .8 : PMAX <= 110 ? 1.2 : PMAX <= 220 ? 1.6 : 2;
+    const constrained = window.__ANDROID && !L.z2 && PMAX <= 110;
+    const limit = constrained ? (economize ? .68 : .95) : economize && !L.z2 ? .8 : PMAX <= 110 ? 1.2 : PMAX <= 220 ? 1.6 : 2;
     const K = Math.min(clamp((window.devicePixelRatio || 1) * (window.__VS || 1) * (el.getBoundingClientRect().width / (el.offsetWidth || w) || 1), PMAX <= 110 ? .625 : 1, limit), Math.sqrt(6e6 / (w * hh))), W = Math.round(w * K), H = Math.round(hh * K);
     if (L.cv.width !== W || L.cv.height !== H){ L.cv.width = W; L.cv.height = H; } L.W = W; L.H = H;
     const s = L.cv.style; s.top = -bt + "px"; s.width = w + "px"; s.height = hh + "px"; L.w = w; L.h = h; L.K = K; L.top = bt; L.bot = bb; L.ver = stale; return true; }
@@ -254,6 +255,12 @@
     for (let i = 0; i < n; i++){ const e = fx[i]; e.nw ? e.nw = 0 : e.t += dt; if (e.t >= e.d){ if (e.end) (dead = dead || []).push(e); } else fx[w++] = e; }
     fx.length = w; if (dead) for (const e of dead) fire(L, e.end);
     if (!draw){ if (L.ps.length) drawPs(L, dt, false); if (L.nm.length) drawNums(L, dt, false); return; }
+    // A timer waiting for an impact must still run, but needs no pixels of its own.
+    if (window.__ANDROID && !L.ps.length && !L.nm.length && !fx.some(e=>e.f && e.z<3 && e.t>=0)){
+      if (!L.empty){ c.setTransform(1,0,0,1,0,0); c.clearRect(0,0,L.cv.width,L.cv.height); L.empty=true; }
+      return;
+    }
+    L.empty=false;
     if (L.ver !== stale || performance.now() - (L.ft || 0) > 1500){ L.ft = performance.now(); fit(L); }   // 그리는 동안은 1.5초마다 다시 잰다 (프레임 수로 세면 느린 폰에서 더 자주 쟀다)
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, L.cv.width, L.cv.height); T0(L); c.lineJoin = c.lineCap = "round";
     for (let z = 0; z < 3; z++){ for (let i = 0; i < fx.length; i++){ const e = fx[i]; if (e.z === z && e.t >= 0){ e.f(c, e.t / e.d, e.t, e); c.globalAlpha = 1; } } if (z === 1 && L.ps.length) drawPs(L, dt, true); }

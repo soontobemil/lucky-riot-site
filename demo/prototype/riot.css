@@ -1,0 +1,37 @@
+/* Lucky Riot • shared stage units (720px canvas) */
+:root {
+  --lr-ink:#211417; --lr-oak:#47251e; --lr-ruby:#932c28; --lr-copper:#9c592d;
+  --lr-cream:#fff3da; --lr-honey:#ffd787; --lr-mint:#abf4d4; --lr-pine:#165548;
+  --lr-inset:16px; --lr-gap:8px; --lr-section:24px; --lr-hit:88px; --lr-radius:26px;
+  --lr-key:linear-gradient(#368160,#195747); --lr-label:28px/1.16 Jua,sans-serif;
+  --lr-type:600 24px/1.36 'Riot Text',Jua,sans-serif;
+  --lr-glint:linear-gradient(114deg,#fff9e855,transparent 30% 69%,#fff4bb33 70%,transparent 85%);
+  --lr-ease:180ms cubic-bezier(.2,.75,.25,1);
+}
+.lr-paper,.lr-oak {
+  color:var(--lr-ink);border-radius:var(--lr-radius);border:4px solid var(--lr-ink);
+  background:var(--lr-glint),var(--lr-cream);padding:var(--lr-inset);
+  box-shadow:0 5px var(--lr-ink),inset 0 0 0 3px #d29343;font:var(--lr-label);word-break:keep-all;
+}
+.lr-oak{color:var(--lr-cream);background:linear-gradient(175deg,#542822,#301820);box-shadow:inset 0 0 0 2px #ac7342}
+.lr-action{
+  min-height:var(--lr-hit);font:var(--lr-label);color:var(--lr-cream);border:4px solid var(--lr-ink);
+  padding:10px var(--lr-inset);border-radius:22px;background:var(--lr-key);
+  box-shadow:inset 0 0 0 3px #95c798,0 5px var(--lr-ink);touch-action:manipulation
+}
+.lr-action:active{transform:translateY(3px)}
+.lr-action:disabled{background:#524139;color:#f1dfbc;box-shadow:none}
+@keyframes lr-reveal{from{opacity:.3;transform:translateY(9px)}}
+@media(prefers-reduced-motion:no-preference){.lr-enter{animation:lr-reveal var(--lr-ease)}}
+
+#pass .ps-gold .ps-now{font:26px/1.28 Jua;text-align:center;background:#4d2c1a;color:#fff0bf;padding:10px;border-radius:14px;margin:8px 0 12px}
+#pass .ps-hero .tx .note,#pass .ps-gold .ps-x{font:23px/1.22 Jua}
+#pass .ps-bar>span{font-size:23px}
+.u-pnl .st-check{color:var(--lr-ink);text-align:center;font:var(--lr-type);word-break:keep-all}
+.st-check h3{font:38px/1.15 Jua;margin:8px 0}
+.st-check p{margin:14px 0 24px;line-height:1.5}
+.st-check button{width:100%;font:32px/1.2 Jua}
+.st-check .st-cancel{border:none;background:none;color:var(--lr-oak);min-height:var(--lr-hit);font-size:27px;margin-top:10px}
+.st-stamp{position:absolute;z-index:20;top:30%;left:50%;margin-left:-80px;width:160px;height:160px;display:grid;place-items:center;pointer-events:none;border-radius:50%;background:radial-gradient(#fff6c2,#ffca5b99 45%,transparent 70%);animation:st-rise .93s ease-out both}
+.st-stamp svg{width:110px;height:110px;pointer-events:none}
+@keyframes st-rise{from{opacity:0;transform:translateY(38px) scale(.65)}34%{opacity:1;transform:scale(1.15)}68%{opacity:1}to{opacity:0;transform:translateY(-70px)}}

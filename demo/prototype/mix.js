@@ -1,7 +1,12 @@
 // Damage is applied synchronously by damage(). Only its floating readouts are batched.
 const BattleMix=(()=>{
   const areas=Array.from({length:13},()=>({amount:0,age:0,kind:"",x:0,y:0}));
-  let pending=0, planning=false, lastCall=-1, lastPunch=-1;
+  let pending=0, planning=false, warning=false, lastCall=-1, lastPunch=-1;
+  function warn(on){
+    if(warning===on)return;
+    warning=on;
+    game.classList.toggle("mx-danger",on);
+  }
   function plan(on){
     if(planning===on)return;
     planning=on;
@@ -11,7 +16,7 @@ const BattleMix=(()=>{
     for(const bin of areas)bin.amount=0;
     pending=0;lastCall=lastPunch=-1;
     game.classList.remove("mx-danger","mx-plan");
-    planning=false;
+    planning=warning=false;
   }
   function placeNumber(p,bossTarget,amount,kind){
     const x=Math.max(65,Math.min(655,p.x));
@@ -23,6 +28,7 @@ const BattleMix=(()=>{
   function note(e,value,kind,src){
     if(FX.lite || !(value>0))return;
     const big=kind==="huge", crit=kind==="crit", special=crit && (e.boss || !compact || (src && Stage.awake(src)));
+    if(warning && !e.boss && !big && !special)return;
     if((big || special) && !compact && !planning){
       placeNumber(epos(e),e.boss,value,big?"huge":"crit");
       return;
@@ -46,7 +52,7 @@ const BattleMix=(()=>{
       if(!bin.amount)continue;
       bin.age+=dt/SPEED;
       if(bin.age<(i===12 ? (compact ? .26 : .155) : span))continue;
-      if(!planning || i===12 || bin.kind)placeNumber(bin,i===12,bin.amount,bin.kind);
+      if(!(planning || warning) || i===12 || bin.kind)placeNumber(bin,i===12,bin.amount,bin.kind);
       bin.amount=0;pending--;
     }
   }
@@ -69,5 +75,5 @@ const BattleMix=(()=>{
   function soften(){
     return !!(combat && AC && (planning || AC.currentTime<spotlight.until));
   }
-  return {reset,plan,note,tick,callout,soften};
+  return {reset,plan,warn,note,tick,callout,soften};
 })();

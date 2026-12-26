@@ -7,7 +7,7 @@
 (() => {
   window.__VS = 1;
   const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
-  if (!("ontouchstart" in window) || w >= 720 || h / w <= 1280 / 720) return;   // 세로로 긴 터치 폰만. 태블릿·PC 는 그대로
+  if (!("ontouchstart" in window) || w >= 720 || (window.__ANDROID ? h / w < 1280 / 720 : h / w <= 1280 / 720)) return;   // 세로로 긴 터치 폰만. 태블릿·PC 는 그대로
   const s = w / 720, m = document.querySelector("meta[name=viewport]"); if (!m) return;
   m.content = `width=720,initial-scale=${s},minimum-scale=${s},maximum-scale=${s},user-scalable=no,viewport-fit=cover`;
   document.documentElement.style.webkitTextSizeAdjust = "100%";   // 줄여 보여 줄 때 사파리가 글자만 키우는 것 막기

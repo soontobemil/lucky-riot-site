@@ -29,7 +29,7 @@ const Duel=(()=>{
     el.style.left=anchor+"px";
     el.style.top=(cy-80)+"px";
     el.style.setProperty("--dl-pin",cx-anchor+"px");
-    el.innerHTML=`<span>${L("끌어서 피하세요!", "Drag to dodge!")}</span>`;
+    el.innerHTML="<span></span>";
     if(dst!=null){
       const dx=(dst%6-x)*91,dy=(Math.floor(dst/6)-y)*156;
       const dest=document.createElement("i");
@@ -42,14 +42,28 @@ const Duel=(()=>{
     if(FX.reduced || FX.lite)el.classList.add("dl-still");
     field.appendChild(el);
     guide={el,owner,i,stack:slots[i],dst};
+    refreshGuide();
     run.sawRed=true;
     // Give Easy players three seconds at the chosen speed. Leave other modes alone.
     if(owner.mech?.kind==="freeze" && MODE.id==="easy")owner.mT=Math.max(owner.mT,3*SPEED);
   }
+  function destination(i){
+    if(i==null || !guide || guide.dst!==i || !guide.owner.tele || !guide.el.querySelector("i"))return null;
+    if(slots[guide.i]!==guide.stack || slotEls[i].matches(".target,.vn-card"))return null;
+    return guide;
+  }
   function refreshGuide(){
     if(!guide)return;
     if(slots[guide.i]!==guide.stack){hideGuide();return;}
-    if(slotEls[guide.dst]?.matches(".target,.vn-card"))guide.el.querySelector("i")?.remove();
+    if(slotEls[guide.dst]?.matches(".target,.vn-card")){
+      guide.el.querySelector("i")?.remove();
+      guide.dst=null;
+    }
+    const tap=guide.dst!=null && !slots[guide.dst];
+    if(guide.tap!==tap){
+      guide.tap=tap;
+      guide.el.querySelector("span").textContent=tap?L("화살표 칸 탭!", "Tap the arrow!") : L("끌어서 피하세요!", "Drag to dodge!");
+    }
   }
   function reset(b){
     hideGuide();
@@ -195,10 +209,15 @@ const Duel=(()=>{
     let label;
     const ice=b.tele && b.mech.kind==="freeze" && b.frz>=0;
     if(b.tele){
-      if(ice)label=L("빨간 칸에서 이동","Move off red");
+      if(ice){
+        const at=b.frzUnit ? slots.indexOf(b.frzUnit) : -1;
+        const moved=at>=0 && at!==b.frz && !slotEls[at].matches(".target,.vn-card");
+        if(moved)return `<span class="lr-alert lr-cast dl-read dl-safe">${meter()}<span>${L("안전한 칸으로 이동 완료","Moved off red")}</span><i>${Math.max(0,Math.ceil(b.mT/SPEED))}${L("초","s")}</i></span>`;
+        label=guide?.owner===b && destination(guide.dst) && !slots[guide.dst] ? L("화살표 칸 탭 또는 드래그","Tap arrow or drag hero") : L("빨간 칸에서 이동","Move off red");
+      }
       else if(!b.dlTapped)label=L("표적 탭 +45","Tap target +45");
       else label=L(...CAST_NAME[b.mech.kind]);
-      if(ready())label+=L(" · 궁극기로 차단"," · Ult to cancel");
+      if(!ice && ready())label+=L(" · 궁극기로 차단"," · Ult to cancel");
     }else if(state.last && DEVIL && focusE!==b){
       label=L("보스를 탭해 방어 약화","Tap boss to pierce armor");
     }else{
@@ -208,5 +227,5 @@ const Duel=(()=>{
     const seconds=Math.max(0,Math.ceil(b.mT/SPEED));
     return `<span class="lr-alert lr-cast dl-read${b.tele?" urgent":""}">${meter()}<span>${label}</span><i>${seconds}${L("초","s")}</i></span>`;
   }
-  return {reset,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
+  return {reset,destination,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
 })();

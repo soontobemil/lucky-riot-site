@@ -1,11 +1,12 @@
 // 한 번 누르기, 아래로 끌기, 길게 누르기는 한 번에 하나만 인식한다.
 function bindLever(el){
-  const rod=el.querySelector(".rod"), title=el.querySelector(".pl");
+  const rod=el.querySelector(".knob"), title=el.querySelector(".pl");
+  const panel=$("cab");
+  panel.querySelector(".mq").dataset.stop=L("떼면 정지","Release to stop");
   const normal=title.textContent, holdMs=420;
   let hand=null;
   function angle(k){
-    rod.style.transform=k ? `scaleY(${(1-k*1.5).toFixed(3)})` : "";
-    rod.style.animation=k ? "none" : "";
+    rod.style.transform=k && !FX.reduced ? `translateY(${Math.round(k*20)}px) rotate(${Math.round(k*-42)}deg)` : "";
   }
   function stop(){
     if(!hand) return;
@@ -13,6 +14,7 @@ function bindLever(el){
     hand=null;
     angle(0);
     el.classList.remove("lv-holding","lv-ready","down");
+    panel.classList.remove("cb-auto");
     title.textContent=normal;
   }
   const enabled=()=>running && !spinning && !finale && !run.paid && !document.hidden &&
@@ -23,6 +25,7 @@ function bindLever(el){
     if(h!==hand) return;
     if(!repeatable(h)){stop();return;}
     h.repeating=true;
+    panel.classList.add("cb-auto");
     el.classList.replace("lv-ready","lv-holding");
     title.textContent=L("연속","AUTO");
     const res=await pull();
@@ -47,10 +50,10 @@ function bindLever(el){
       if(h.funded) pull();
       else deny();
     }else if(h.k && FX.juice && !FX.reduced){
-      rod.animate([{transform:`scaleY(${1-h.k*1.5})`},{transform:"scaleY(1.08)",offset:.6},{transform:"none"}],{duration:260,easing:"ease-out"});
+      rod.animate([{transform:`translateY(${h.k*20}px) rotate(${h.k*-42}deg)`},{transform:"rotate(5deg)",offset:.6},{transform:"none"}],{duration:260,easing:"ease-out"});
     }
   }
-  el.setAttribute("aria-label",L("당기기. 길게 누르면 연속 소환, 떼면 정지","Pull. Hold to repeat, release to stop"));
+  el.setAttribute("aria-label",L("회전. 길게 누르면 연속 소환, 떼면 정지","Spin. Hold to repeat, release to stop"));
   el.addEventListener("pointerdown",e=>{
     if(e.button!==0 || !e.isPrimary) return;
     try{ el.setPointerCapture(e.pointerId); }catch{}

@@ -43,3 +43,16 @@
 .ga-high[data-tier="9"] .ga-fire{background:linear-gradient(0deg,#fffdeb,#ffbf1f 19%,#fff6a6 52%,#ff920a 85%)}
 .ga-high[data-tier="9"] .ga-dust::before,.ga-high[data-tier="9"] .ga-dust::after{background:#fffde9;scale:1.35}
 #field .slot:not(.target,.vn-card):not(:has(.bdg)) .ga-high[data-tier="9"]::after{background:linear-gradient(#fffcd5,#ffbd23);border-color:#452421;color:#391e24}
+
+/* Rank ornaments are static so the same style works on reduced motion. */
+#field .ga-halo[data-phase]:not([data-phase="0"])::before{
+  content:"";pointer-events:none;position:absolute;left:7%;right:7%;bottom:0;height:18px;
+  border-radius:50%;box-shadow:0 0 0 3px currentColor;opacity:.96
+}
+#field .ga-halo:is([data-phase="2"],[data-phase="3"])::after{
+  content:"";pointer-events:none;position:absolute;inset:28% 2% 0;
+  background:linear-gradient(120deg,var(--ga-color),#fffcd1 48%,var(--ga-color));
+  clip-path:polygon(0 52%,26% 67%,12% 23%,42% 74%,50% 94%,58% 74%,88% 23%,74% 67%,100% 52%,83% 88%,50% 100%,17% 88%)
+}
+#field .ga-halo[data-phase="3"]::before{box-shadow:0 0 0 3px var(--lr-cream),0 0 0 6px var(--ga-color)}
+#game.mx-danger #field .ga-halo::after{display:none}

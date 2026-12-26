@@ -70,3 +70,14 @@ body.ex #overlay.start{gap:24px}
 #floors .fl-room.lk .lr-mural{opacity:.37}
 #floors .fl-room[aria-pressed=true] .lr-mural{opacity:1}
 #floors .fl-rooms .fl-word{padding-left:7px}
+
+#crewhero .cw-jump{display:flex;align-items:stretch;gap:var(--lr-inset);margin:4px 0 18px}
+#crewhero .cw-jump button{flex:1;white-space:nowrap}
+#crewhero .cw-jump button:before{content:"";display:inline-block;margin-right:14px;border:12px solid transparent;border-right:0;border-left:18px solid currentColor}
+#crewhero .cw-next{flex:1.16;display:grid;place-content:center;text-align:center;border-radius:22px;background:var(--lr-ink);color:var(--lr-cream);font:var(--lr-label);padding:6px 12px}
+#crewhero .cw-next small{font:23px/1.15 Jua;color:var(--lr-honey)}
+#crewhero .cw-next b{font:34px/1.1 Jua}
+#crewhero .cw-next span{color:var(--lr-mint)}
+#crewhero .cw-syn .cw-p span small{display:block;color:#63513b;font:21px/1.15 Jua,sans-serif}
+#crewhero .cw-rare .stg:before{content:"";position:absolute;inset:0;background:var(--lr-glint);pointer-events:none;z-index:1}
+@media(prefers-reduced-motion:reduce){#crewhero .stg :is(.bob,.wig,.spot,.cwr,.shd,.bulbs){animation:none!important}}

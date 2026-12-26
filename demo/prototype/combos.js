@@ -55,7 +55,11 @@ const Combos = (() => {
     }
   }
   function finish(){
-    if(!AUTO && !REHEARSAL && run.ensembles) SAVE.recordCombos([...run.ensembles.seen]);
+    if(AUTO || REHEARSAL || !run.ensembles)return;
+    const seen=run.ensembles.seen;
+    const fresh=recipes.filter(r=>seen.has(r.id) && !SAVE.comboStatus(r.id));
+    SAVE.recordCombos([...seen]);
+    run.freshCombos=fresh.filter(r=>SAVE.comboStatus(r.id)).map(name);
   }
   function detail(s){
     const lines=recipes.filter(r=>active(r.id) && r.heroes.includes(s.id));

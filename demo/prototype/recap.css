@@ -18,7 +18,7 @@
 .rr-open span{min-width:0;flex:1;color:#692818}
 .rr-open b,.rr-duo b,.rr-details b{font-weight:400;display:block;color:var(--ink)}
 .rr-open b{margin-bottom:5px;font-size:26px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.rr-open em{display:inline-block;font:21px/1.1 'Lilita One',sans-serif;color:var(--cream);background:var(--brick);padding:2px 8px;border-radius:7px;transform:rotate(-4deg)}
+.rr-open em{position:absolute;bottom:-3px;z-index:1;font:20px/1 'Lilita One',sans-serif;color:var(--cream);background:var(--brick);padding:2px 7px;border-radius:7px;border:2px solid var(--ink)}
 .rr-open strong{font-weight:400;color:var(--cream);border-radius:16px;padding:15px 11px;background:var(--ink)}
 .rr-duo{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;text-align:left;color:#31583e;padding:3px 0}
 .rr-duo img{width:56px;height:56px;object-fit:contain}
@@ -54,3 +54,19 @@
 #overlay.end.rr-tight .eprog{gap:5px}
 #overlay.end.rr-tight .estats>div{padding:4px 6px}
 #overlay.end:has(.rr-details:not([hidden])) .rcoin{display:none}
+
+.rr-podium{display:flex;align-items:flex-end;flex:none;padding-right:4px}
+.rr-podium i{position:relative;display:grid;place-items:center;width:70px;height:76px}
+.rr-podium i+i{width:48px;height:62px;margin-left:-4px}
+#overlay.end .rr-podium i+i img{width:55px;height:55px}
+.rr-podium i+i:after{content:attr(data-rank);position:absolute;bottom:-2px;right:-3px;display:grid;place-items:center;width:22px;height:22px;border:3px solid var(--lr-ink);border-radius:50%;font:20px 'Lilita One',sans-serif;color:var(--lr-ink);background:var(--lr-honey)}
+.rr-podium i:nth-child(2):after{background:#e5eff5}
+.rr-podium i:nth-child(3):after{background:#eea577}
+.rr-fresh,.rr-discoveries{font:24px/1.22 Jua,sans-serif;color:var(--lr-pine);text-align:center;word-break:keep-all}
+.rr-fresh{padding:3px 16px;border-radius:12px;background:#daedd0;border:2px solid var(--lr-pine)}
+.rr-details li:nth-child(2){background:#e8edf2}
+.rr-details li:nth-child(3){background:#f7dfc1}
+#overlay.end.rr-tight .rr-podium i:first-child{height:67px}
+#overlay.end .ecard .ep-p b{width:auto;min-width:112px;font:23px/1.2 Jua,sans-serif;white-space:nowrap;color:var(--lr-pine);-webkit-text-stroke:0;text-shadow:none;animation:none}
+#overlay.end .rr-open b{font-size:25px}
+@media(prefers-reduced-motion:reduce){#overlay.end .ecard .ep .eb i{width:var(--b);animation:none}}

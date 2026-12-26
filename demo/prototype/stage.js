@@ -142,14 +142,21 @@ const Stage = (() => {
     el.classList.toggle("ga-still",still);
     GrowthAura.paint(el,s.id,grade(s.r),LV.atk+LV.spd+LV.luck,burst);
   }
+  function afford(){
+    const next=grade(LEGEND)<maxGrade && tokens>=price(LEGEND);
+    if(game.classList.contains("st-funded")!==next)game.classList.toggle("st-funded",next);
+  }
   function tile(i){
     const el=slotEls[i], s=slots[i], lv=power(i);
     el.classList.toggle("st-lit",lv>0);
-    el.querySelectorAll(".st-lamp,.st-stack,.st-speed,.st-star").forEach(x=>x.remove());
+    el.querySelectorAll(".st-lamp,.st-stack,.st-speed,.st-star,.st-ready").forEach(x=>x.remove());
     if (s) s.cell=i;
+    el.classList.toggle("st-legendary",s?.r===LEGEND);
+    if(s?.r===LEGEND)afford();
     glow(i);
     if (lv) el.insertAdjacentHTML("beforeend",`<span class="st-lamp">+${lv*20}%</span>`);
     if (!s) return;
+    if(s.r===LEGEND)el.insertAdjacentHTML("beforeend",'<i class="st-ready" aria-hidden="true"></i>');
     if(awake(s.id)) el.insertAdjacentHTML("beforeend",'<i class="st-star"></i>');
     if(s.units.length>1) el.insertAdjacentHTML("beforeend",`<span class="st-stack">×${s.units.length}</span>`);
     el.insertAdjacentHTML("beforeend",'<i class="st-speed"></i>');
@@ -237,5 +244,5 @@ const Stage = (() => {
       b.setAttribute("aria-disabled",String(locked));
     }
   }
-  return {lights,power,free,multiplier,grade,gradePct,maxGrade,canGrade,price,preview,hide,tile,glow,actions,empty,legendRow,wallet,coverage,aura,awake,trait,progress,guide,countAttack,salute,crown,luck,tempo};
+  return {afford,lights,power,free,multiplier,grade,gradePct,maxGrade,canGrade,price,preview,hide,tile,glow,actions,empty,legendRow,wallet,coverage,aura,awake,trait,progress,guide,countAttack,salute,crown,luck,tempo};
 })();

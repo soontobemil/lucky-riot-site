@@ -10,6 +10,16 @@
   const STARTERS = ["bell", "cherry", "lemon", "clover", "bar", "heart", "seven"];   // 일반 3 + 레어·에픽·유니크·레전더리 1명씩
   const blank = () => ({v: 1, t: 0, chips: 0, lv: {}, seen: [], best: 0, runs: 0, wins: 0, mode: "easy", fsel: {easy: 1}, fl: {}, own: STARTERS.slice(), cards: {}, daily: {last: "", streak: 0}, mis: {day: "", runs: 0, merges: 0, kills: 0, got: []}, mail: [], offer: "", xp: 0, jar: 0, pass: null, tix: {n: 5, t: 0}, pity: 0, star: {}, boxes: 0, merges: 0, kills: 0, ach: [], tut: 0, fbox: 0, team: null, pref: {lang: /^ko\b/i.test(globalThis.navigator?.language || "ko") ? "ko" : "en", name: "PLAYER", av: "cherry", sfx: 1, vib: 1, bgm: ""}});
   const parse = s => { try { const o = typeof s === "string" ? JSON.parse(s) : s; return o && o.v === 1 ? o : null; } catch (e) { return null; } };
+  const paidIDs = o => Array.isArray(o?.iap) ? o.iap.map(String) : [];
+  const preservesPurchases = (before, after) => {
+    if (!before?.iap?.length) return true;
+    const next = new Set(paidIDs(after));
+    return paidIDs(before).every(id=>{
+      const old=before.iapItems?.[id], item=after?.iapItems?.[id];
+      return next.has(id) && (!old || (item && item.id===old.id && item.quantity===old.quantity &&
+        item.revision>=old.revision && (item.revision!==old.revision || item.refund===old.refund)));
+    });
+  };
   const WEB = !TEST && !!window.__WEB, TAB = KEY + "_tab";
   let d = blank(), storage = "saved", base = null;
   if (!TEST){
@@ -23,7 +33,11 @@
     } catch (e) {}
     const b = parse(window.__LR_NATIVE_SAVE);
     const prog = o => (o.runs || 0) + (o.xp || 0) + (o.boxes || 0) + (o.iap?.length || 0);   // 0 = 아무것도 안 한 빈 기록
-    d = Object.assign(blank(), [a, b].filter(Boolean).sort((x, y) => (prog(y) > 0) - (prog(x) > 0) || y.t - x.t)[0] || {});   // 진행이 있는 기록이 빈 기록보다 먼저, 그다음 더 최근 것. 예전 기록엔 없는 칸을 채운다
+    // 같은 기기에서 결제 직후 저장한 사본이 시각이 늦은 예전 사본에 밀리지 않게 한다.
+    const newest = [a, b].filter(Boolean).sort((x, y) => (prog(y) > 0) - (prog(x) > 0) || y.t - x.t)[0];
+    const preferred = b && !preservesPurchases(b,a) ? b : a && !preservesPurchases(a,b) ? a :
+      b?.iap?.length && b.t === a?.t ? b : newest;
+    d = Object.assign(blank(), preferred || {});   // 진행이 있는 기록이 빈 기록보다 먼저, 그다음 더 최근 것. 예전 기록엔 없는 칸을 채운다
     d.own = [...new Set([...d.own, ...Object.keys(d.lv).filter(id => d.lv[id] > 1)])];        // 이미 레벨을 올린 영웅은 가진 걸로
     if (!d.xp && d.runs) d.xp = d.runs * 60;
     if (!d.fselFix){ d.fselFix = 1; for (const m in d.fsel){ const n = d.fsel[m]; if (n < 6 && d.fl[m]?.[n]?.s?.[0] && !d.fl[m]?.[n + 1]?.s?.[0]) d.fsel[m] = n + 1; } }   // 예전 기록: 깬 층에 머물러 있으면 다음 층으로 (한 번만)                                                    // 레벨이 생기기 전 기록: 판 수만큼 대충 채운다
@@ -120,7 +134,8 @@
     MAX,
     get storage(){ return storage; },
     backup: () => TEST || !d.t ? null : JSON.parse(JSON.stringify(d)),
-    restore: o => !TEST && !!parse(o) && persist({...o,t:Date.now()}),
+    preservesPurchases: o => preservesPurchases(d,o),
+    restore: o => !TEST && !!parse(o) && preservesPurchases(d,o) && persist({...o,t:Date.now()}),
     get chips(){ return FREE() ? RICH : d.chips; }, get best(){ return d.best; }, get runs(){ return d.runs; }, get wins(){ return d.wins; },
     lv: id => d.lv[id] || 1,
     NEED, COST, SNEED, PER,
@@ -305,10 +320,73 @@
   // ----- 앱 안 결제 (store.js · App.swift Store): 현금으로만. 칩 묶음 넷 + 이번 시즌 골드 패스 -----
   // 같은 거래(tid)는 두 번 주지 않는다. 골드 패스를 이미 가진 시즌에 또 들어오면 (드문 경우) 칩 3,000개로 준다
   SAVE.IAP = {"chips.s": {chips: 1000}, "chips.m": {chips: 5500, bonus: 10}, "chips.l": {chips: 12000, bonus: 20}, "chips.xl": {chips: 65000, bonus: 30}, "goldpass": {gold: 1}};
-  SAVE.iapGrant = (tid, pid) => { const k = String(pid || "").replace("com.soontobemil.reelrebels.", ""), p = SAVE.IAP[k]; d.iap = d.iap || [];
-    if (!p) return null; if (d.iap.includes(tid)) return {dup: true};
-    let r; if (p.gold){ rollPass(); if (d.pass.gold){ d.chips += PASS.gold; r = {chips: PASS.gold}; } else { d.pass.gold = 1; r = {gold: true}; } } else { d.chips += p.chips; r = {chips: p.chips}; }
-    d.iap.push(tid); if (d.iap.length > 200) d.iap = d.iap.slice(-200); write(); return r; };
+  // 환불은 스토어에서 확인된 누적 수량 기준이다. 이미 쓴 칩은 빚으로 만들지 않는다.
+  function adjust(item,refund,revision) {
+    if (item.gold){
+      const owns=d.pass?.s===item.season && d.pass?.purchase===item.tid;
+      if (owns) d.pass={...d.pass,gold:refund===0?1:0};
+    } else {
+      const wanted=Math.round(item.chips*refund/(item.quantity*100000));
+      const delta=Math.max(-item.removed,Math.min(d.chips,wanted-item.target));
+      d.chips-=delta;
+      item.removed+=delta;
+      item.target=wanted;
+    }
+    item.refund=refund;
+    item.revision=revision;
+  }
+  function validUpdate(quantity,refund,revision){
+    return Number.isSafeInteger(refund) && refund>=0 && refund<=quantity*100000 &&
+      Number.isSafeInteger(revision) && revision>=0 && (!refund || revision>0);
+  }
+  SAVE.iapAdjust = change=>{
+    if (!change || WEB || TEST || stale || hold || (window.__ANDROID && !window.__PLAY_BILLING)) return;
+    const {tid,id,quantity,refund,revision}=change;
+    const item=d.iapItems?.[tid];
+    if (!item || item.tid!==tid || item.id!==id || quantity!==item.quantity ||
+        !validUpdate(quantity,refund,revision) || revision<=item.revision) return;
+    const before=d,next={...item};
+    d={...d,iapItems:{...d.iapItems,[tid]:next},t:Math.max(Date.now(),(d.t||0)+1)};
+    adjust(next,refund,revision);
+    if (Number.isSafeInteger(d.chips) && persist(d)) return {refund:refund>0};
+    d=before;return {retry:true};
+  };
+  SAVE.iapGrant = (tid, pid, quantity = 1, refund = 0, revision = 0) => {
+    const prefix = "com.soontobemil.reelrebels.";
+    const play = window.__ANDROID && window.__PLAY_BILLING === true;
+    if (TEST || WEB || (window.__ANDROID && !play) || typeof pid !== "string" || !pid.startsWith(prefix) ||
+        typeof tid !== "string" || !(play ? /^gp:[a-zA-Z0-9_-]{43}$/ : /^[1-9][0-9]{0,19}$/).test(tid) ||
+        !Number.isSafeInteger(quantity) || quantity < 1 || (!play && quantity !== 1)) return null;
+    const k = pid.slice(prefix.length);
+    if (!Object.prototype.hasOwnProperty.call(SAVE.IAP, k)) return null;
+    const p = SAVE.IAP[k], ids = paidIDs(d);
+    if ((p.gold && quantity !== 1) || quantity>1000 || !validUpdate(quantity,refund,revision)) return null;
+    if (hold || stale || !Number.isSafeInteger(d.chips) || d.chips < 0) return {retry:true};
+    // 거래번호와 지급 내역을 한 번에 적는다. 재전송 시에도 앱 쪽 사본을 다시 건넨다.
+    if (ids.includes(tid)){
+      const current=d.iapItems?.[tid];
+      if (current && (current.id!==pid || current.quantity!==quantity)) return null;
+      const update=SAVE.iapAdjust({tid,id:pid,quantity,refund,revision});
+      return update?.retry || !persist(d) ? {retry:true} : {dup:true};
+    }
+    const before = d;
+    d = {...d, iap: [...ids, tid]};
+    let r;
+    if (p.gold){
+      rollPass();
+      if (d.pass.gold){ d.chips += PASS.gold; r = {chips: PASS.gold}; }
+      else { d.pass = {...d.pass, gold:1,purchase:tid}; r = {gold:true}; }
+    } else { const chips = p.chips * quantity; d.chips += chips; r = {chips}; }
+    const item={id:pid,tid,quantity,gold:!!r.gold,season:d.pass?.s,chips:r.chips||0,target:0,removed:0};
+    d.iapItems={...d.iapItems,[tid]:item};
+    adjust(item,refund,revision);
+    if(refund) r=item.gold || item.removed===item.chips ? {refunded:true} : {chips:item.chips-item.removed};
+    d.t = Math.max(Date.now(), (before.t || 0) + 1);
+    d.hw = Math.max(d.hw || 0, d.t);
+    if (Number.isSafeInteger(d.chips) && persist(d)) return r;
+    d = before;
+    return {retry:true};
+  };
   // ----- 판 티켓: 판을 시작할 때 1장. 30분마다 1장씩 차고 5장에서 멈춘다 -----
   SAVE.TIX = {max: 5, per: 30 * 60e3, refill: 200, prices: [200, 400, 800, 1600]};   // 채우기 값: 할 때마다 두 배, 네 번째부터는 그날 계속 1600 (횟수 제한 없음, 다음 날 200부터)
   SAVE.tix = () => { const {max, per} = SAVE.TIX, x = d.tix = d.tix || {n: max, t: 0}, now = NOW();

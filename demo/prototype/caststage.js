@@ -89,7 +89,10 @@ window.CastStage=(()=>{
         scale:b.scale/2.1*(1-.28*(b.rim||0)),dense,rage:!!b.rage,
         count:a.count,dodged:a.dodged};
       ctx.save();
-      ctx.beginPath();ctx.rect(0,top,720,depth(b));ctx.clip();
+      // 캔버스 자체가 같은 경계일 때는 픽셀마다 클리핑 마스크를 만들 필요가 없다.
+      if(firstRow!==top*scaleY || firstRow+sheet.height!==(top+depth(b))*scaleY){
+        ctx.beginPath();ctx.rect(0,top,720,depth(b));ctx.clip();
+      }
       ctx.translate(x,y);
       BossCast.draw(ctx,b.bid,phase,Math.max(0,Math.min(1,t)),opts);
       ctx.restore();

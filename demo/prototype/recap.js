@@ -62,7 +62,7 @@ const Recap = (() => {
     if (!best) return "";
     const pct = Math.round((SYN_MUL - 1) * 100);
     return `<div class="rr-duo">${best.ids.map(id=>`<img src="${ART(id)}" alt="">`).join("")}
-      <div>${L("다음 판 추천", "Try next run")} · ${L(`함께 배치하면 둘 다 피해 +${pct}%`, `Both deal +${pct}% together`)}
+      <div>${L("다음 판 추천", "Try next run")} · ${L(`함께 배치 시 둘 다 피해 +${pct}%`, `Both deal +${pct}% together`)}
       <b>${best.ids.map(id=>NM(byId[id])).join(" + ")}</b></div></div>`;
   }
 
@@ -70,10 +70,13 @@ const Recap = (() => {
   function html(wave,why){
     const data = Object.entries(run.dmg).filter(([id,v])=>byId[id] && v > 0).sort((a,b)=>b[1]-a[1]);
     const sum = data.reduce((n,[,v])=>n+v,0), advice = tip(why);
-    const prep = record(wave) + (advice ? `<div class="rr-tip">${advice}</div>` : "");
+    const combos=run.freshCombos || [];
+    const discovered=combos.length ? `<div class="rr-fresh">${L("새 조합","New combo")} · ${combos[0]}${combos.length>1 ? " +"+(combos.length-1) : ""}</div>` : "";
+    const prep = record(wave) + (advice ? `<div class="rr-tip">${advice}</div>` : "") + discovered;
     if (!sum) return prep + duo(why);
     const share = v => v < sum / 100 ? "&lt;1%" : v < sum && v > sum * .99 ? "&gt;99%" : Math.round(v / sum * 100) + "%";
     const [hero,top] = data[0];
+    const podium=data.slice(0,3).map(([id],n)=>`<i data-rank="${n+1}">${n===0?"<em>MVP</em>":""}<img src="${ART(id)}" alt="${n ? (n+1)+" "+NM(byId[id]) : ""}"></i>`).join("");
     const rows = data.map(([id,value],i) => {
       const boss = run.bossDmg?.[id] || 0;
       const earned=run.fame?.find(x=>x.id===id);
@@ -85,14 +88,15 @@ const Recap = (() => {
       </div></li>`;
     }).join("");
     return prep + `<button class="rr-open" type="button" aria-expanded="false" aria-controls="rr-details">
-      <img src="${ART(hero)}" alt=""><span><b><em>MVP</em> ${NM(byId[hero])}</b>
+      <div class="rr-podium">${podium}</div><span><b>${NM(byId[hero])}</b>
       ${L("피해","DMG")} ${number(top)} · ${share(top)}</span>
-      <strong>${L("피해 상세","Breakdown")} ›</strong></button>
+      <strong>${L("상세","Stats")} ›</strong></button>
       ${duo(why)}
       <section id="rr-details" class="rr-details" hidden aria-labelledby="rr-heading">
         <div class="rr-head"><div><b id="rr-heading">${L("영웅별 피해","Hero damage")} · ${data.length}</b>
           ${L("합계 ","Total ")}${number(sum)}</div><button class="rr-close" type="button">${L("결과로","Back")}</button></div>
         ${run.breaks || run.counters || run.dodges ? `<div class="rr-duel"><span>${L("약점 파괴","Breaks")} <b>${run.breaks||0}</b></span><span>${L("기술 차단","Cancels")} <b>${run.counters||0}</b></span><span>${L("회피","Dodges")} <b>${run.dodges||0}</b></span></div>` : ""}
+        ${combos.length>1 ? `<div class="rr-discoveries">${L("새 조합","New combos")} · ${combos.join(" · ")}</div>` : ""}
         <ol tabindex="0" aria-label="${L("피해 순위","Damage ranking")}">${rows}</ol>
       </section>`;
   }
@@ -119,7 +123,7 @@ const Recap = (() => {
       card.querySelector(".sign").getBoundingClientRect().top<limit.top+margin;
     if(!crowded())return;
     o.classList.add("rr-tight");
-    if(crowded() && o.classList.contains("win")){
+    if(crowded()){
       const tip=card.querySelector(".rr-duo"),list=card.querySelector(".rr-details ol");
       if(tip && list)list.before(tip);
     }

@@ -37,6 +37,7 @@ const GrowthAura = (() => {
     }
     el.dataset.growth=key;
     el.dataset.tier=tier;
+    el.dataset.phase=Math.floor(tier/3);
     const personal=colors[Math.min(colors.length-1,lv)], edge=tier ? rankColor(tier) : personal;
     const boost=Math.min(1,team/25);
     const size=.36+.039*lv+.13*Math.min(3,tier)+.04*Math.max(0,tier-3)+.20*boost;
