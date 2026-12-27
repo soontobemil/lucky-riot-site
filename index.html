@@ -77,9 +77,9 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
 <p id="intro">A slot machine picks your heroes. You decide who stays to fight the Dealer.</p>
 <a class="lr-play" href="demo/prototype/battle.html?learn=1&amp;lang=en">Play 10 free waves</a>
 <small id="note">No install · No sign-in · No real money</small>
-<a class="lr-beta" href="https://testflight.apple.com/join/Pg5Bmdk9">
+<a class="lr-beta" href="https://testflight.apple.com/join/R43jmnvW">
   <span><strong id="join" style="font-weight:400">Join the iPhone beta</strong><em>TestFlight · iOS 17+</em></span>
-  <b>50<em id="places">spots</em></b>
+  <b>20<em id="places">waves</em></b>
 </a>
 <a class="lr-daily" id="daily" href="demo/prototype/battle.html?day=today">Daily challenge</a>
 </div><div class="lr-art"><div id="scene" aria-hidden="true"></div><small>★ &nbsp; THE ARCADE &nbsp; · &nbsp; FLOOR 01 &nbsp; ★</small></div></section>
@@ -102,7 +102,7 @@ function render(next){
   const L=(ko,en)=>lang==="ko"?ko:en;
   document.documentElement.lang=lang;
   document.title=L("럭키 라이엇 · 10파도 무료 체험","Lucky Riot · Play 10 waves free");
-  const copy={join:L("아이폰 베타 참여하기","Join the iPhone beta"),places:L("명 한정","spots"),lang:L("English","한국어"),headline:L("셋을 합칠까, 그대로 둘까?","Would you merge all three?"),
+  const copy={join:L("아이폰 베타 참여하기","Join the iPhone beta"),places:L("파도","waves"),lang:L("English","한국어"),headline:L("셋을 합칠까, 그대로 둘까?","Would you merge all three?"),
     intro:L("회전 칩을 눌러 영웅을 뽑고 10파도의 딜러를 막아 보세요.","A slot machine picks your heroes. You decide who stays to fight the Dealer."),
     note:L("설치·가입 없이 바로 플레이 · 현금 베팅 없음","No install · No sign-in · No real money"),
     second:L("적이 60마리 쌓이면 끝!","Keep the crowd under 60."),
