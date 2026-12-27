@@ -21,7 +21,6 @@ const Stage = (() => {
   function guide(hint){
     const first=run.firstAwake;
     if(first && run.time<first.until) hint(L("각성 완료", "AWAKENED"), L(`${NM(byId[first.id])} · 눌러서 능력 확인`, `${NM(byId[first.id])} · Tap hero for details`));
-    else if(run.time<5) hint(L("배치", "MOVE"), L("영웅을 빛나는 칸에 끌어 놓으면 피해 +12%", "Drag a hero to the lit tile for +12% DMG"));
     else if(run.time>=14 && run.time<20 && !LV.atk) hint(L("강화", "UPGRADE"), L("토큰으로 모든 영웅의 공격력을 올려요", "Spend tokens to power up all heroes"));
     else if(run.time<40 && !first){
       const lead=slots.reduce((a,s)=>s && (!a || hits(s.id)>hits(a.id)) ? s : a,null);

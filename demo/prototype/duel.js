@@ -38,6 +38,8 @@ const Duel=(()=>{
   function hideGuide(owner){
     if(!guide || (owner && guide.owner!==owner))return;
     guide.el.remove();
+    $("st-fielded").removeAttribute("data-dl-call");
+    $("st-read").removeAttribute("data-dl-call");
     guide=null;
   }
   function guideTile(owner,i){
@@ -72,7 +74,10 @@ const Duel=(()=>{
     if(owner.mech?.kind==="freeze" && MODE.id==="easy")owner.mT=Math.max(owner.mT,3*SPEED);
   }
   function destination(i){
-    if(i==null || !guide || guide.dst!==i || !guide.owner.tele || !guide.el.querySelector("i"))return null;
+    if(i==null || !guide || guide.dst!==i || !guide.el.querySelector("i"))return null;
+    // Freeze is owned by a casting boss. A rage strike is owned by its marked tile.
+    const active=guide.owner===slotEls[guide.i] ? guide.owner.classList.contains("vn-strike") : guide.owner.tele;
+    if(!active)return null;
     if(slots[guide.i]!==guide.stack || slotEls[i].matches(".target,.dl-cleared,.vn-card"))return null;
     return guide;
   }
@@ -86,8 +91,12 @@ const Duel=(()=>{
     const action=guide.dst==null ? "drag" : slots[guide.dst] ? "swap" : "tap";
     if(guide.action!==action){
       guide.action=action;
-      guide.el.querySelector("span").textContent=action==="tap" ? L("화살표 칸 탭!", "Tap the arrow!")
+      const cue=action==="tap" ? L("화살표 칸 탭!", "Tap the arrow!")
         : action==="swap" ? L("끌어서 교환!", "Drag to swap!") : L("끌어서 피하세요!", "Drag to dodge!");
+      guide.el.querySelector("span").textContent=cue;
+      const call=(guide.owner.mech?.kind==="freeze" ? L("빙결! ","Freeze! ") : L("위험! ","Dodge! "))+cue;
+      $("st-fielded").dataset.dlCall=call;
+      $("st-read").dataset.dlCall=call;
     }
   }
   function reset(b){

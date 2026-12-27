@@ -26,6 +26,10 @@ const MergePanel=(()=>{
     el.hidden=!lost.length;
     const maybe=lost.length && pool(slots[i].r+1).some(h=>byId[slots[i].id].synergy?.some(id=>byId[id].synergy?.includes(h.id) && slots.some(s=>s?.id===id)));
     el.textContent=lost.length?(maybe?L("해제 가능 · ","At risk · "):L("해제 · ","Ends · "))+lost.join(" / "):"";
+    const tip=$("pop").querySelector(".mr-tip");
+    const text=slots[i].pinned ? L("이 셋은 직접 합칠 때까지 유지돼요","These 3 stay until you tap MERGE")
+      : L("5초 안에 또 합치면 콤보 토큰을 받아요","Merge again within 5s for bonus tokens");
+    if(tip.textContent!==text)tip.textContent=text;
   }
   function preview(i){
     const nr=slots[i].r+1, heroes=pool(nr), n=heroes.length;
@@ -37,7 +41,7 @@ const MergePanel=(()=>{
       <div class="mr-rank"><b class="b-ko" style="background:${RBG(nr)}">${RN(nr)}</b><span>${p}</span></div>
       ${heroes.map(h=>`<div class="mr-pick" data-hero="${h.id}"><img src="${ART(h.id)}" alt=""><span>${NM(h)}</span></div>`).join("")}
       </div><div id="mr-loss" hidden></div>
-      <div class="mr-tip">${L("5초 안에 또 합치면 콤보 토큰을 받아요","Merge again within 5s for bonus tokens")}</div>`;
+      <div class="mr-tip"></div>`;
     stats.before(summary);
     warning(i);
     btn.type="button"; btn.className="st-read-skill mr-switch";

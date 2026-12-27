@@ -43,6 +43,8 @@
 #tut .tt-recipe i{position:relative;display:grid;place-items:center;width:52px;height:52px;border:3px dashed #ad855b;border-radius:50%;background:#251311}
 #tut .tt-recipe img{display:block;width:48px;height:48px;object-fit:contain;opacity:.25}
 #tut .tt-recipe i.tt-have{border:3px solid #ffd66b;background:radial-gradient(#ffedae,#d8893b);box-shadow:0 3px #150e0d}
+#tut .tt-recipe i.tt-needed{border-color:#ffe29a;background:#84291f}
+#tut .tt-recipe .tt-needed img{opacity:.62}
 #tut .tt-recipe i.tt-next{border:3px solid #88e8ac;background:#175348}
 #tut .tt-recipe .tt-next img,#tut .tt-recipe .tt-have img{opacity:1}
 #tut .tt-recipe svg{width:32px;height:26px;fill:#ffda7a}
@@ -50,7 +52,7 @@
 #tut .tt-recipe .tt-stamp{animation:tt-stamp .34s ease-out}
 @keyframes tt-stamp{0%{transform:scale(.58)}60%{transform:scale(1.23)}100%{transform:scale(1)}}
 }
-#tut .tt-skip{position:relative;color:#1d1712;padding:10px 18px;border-radius:999px;border:3px solid #1d1712;background:linear-gradient(#fffaf0,#efe3cc);box-shadow:inset 0 0 0 2px #c9a23a;cursor:pointer;font:28px/1.1 Jua,sans-serif;min-width:108px;min-height:60px;touch-action:manipulation}
+#tut .tt-skip{position:relative;color:#1d1712;flex:none;white-space:nowrap;padding:10px 12px;border-radius:999px;border:3px solid #1d1712;background:linear-gradient(#fffaf0,#efe3cc);box-shadow:inset 0 0 0 2px #c9a23a;cursor:pointer;font:25px/1.1 Jua,sans-serif;min-width:108px;min-height:60px;touch-action:manipulation}
 #tut .tt-skip::after{content:"";position:absolute;inset:-14px -10px}
 #tut .tt-skip:active{transform:translateY(2px)}
 #tut .tt-tx{font-size:37px;line-height:1.15}
@@ -109,13 +111,17 @@
 
     function recipe(step){
       const n=step===2?3:slots[cherrySlot()]?.units.length||0;
-      const icons=Array.from({length:3},(_,k)=>`<i class="${k<n?"tt-have":""}${k===n-1?" tt-stamp":""}"><img src="${ART(HERO)}" alt=""></i>`);
+      const icons=Array.from({length:3},(_,k)=>`<i class="${k<n?"tt-have":n===2?"tt-needed":""}${k===n-1?" tt-stamp":""}"><img src="${ART(HERO)}" alt=""></i>`);
       const next=step===2?"tt-next tt-stamp":"";
       return `<span aria-hidden="true" class="tt-recipe">${icons.join("")}<svg viewBox="0 0 32 26"><path d="M1 9h15V1l15 12-15 12v-8H1Z"/></svg><i class="${next}"><img src="${ART("clover")}" alt=""></i></span>`;
     }
     function say(step, html, extra = ""){
-      const dots = Array.from({length: NSTEP}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join(""), sk = L("건너뛰기", "Skip"), sn = L(`${step}/${NSTEP}단계`, `STEP ${step}/${NSTEP}`);
-      bub.innerHTML = `<div class="tt-hd">${step ? `<span class="tt-st${UI.kf(sn)}">${sn}</span>` : ""}${step===1||step===2?recipe(step):`<span class="tt-dots">${step ? dots : ""}</span>`}${step && step < NSTEP ? `<button type="button" class="tt-skip${UI.kf(sk)}">${sk}</button>` : ""}</div><div class="tt-tx">${html}</div>${extra}`;
+      const dots = Array.from({length: NSTEP}, (_, i) => `<i class="${i < step ? "on" : ""}"></i>`).join(""), sn = L(`${step}/${NSTEP}단계`, `STEP ${step}/${NSTEP}`);
+      const sk = REHEARSAL ? L("홈으로","Home") : step===2 ? L("셋 유지","Keep 3") : L("바로 전투","Fight now");
+      const label = sk+" · "+(REHEARSAL ? L("연습 종료","End practice") : step===2
+        ? L("체리 셋을 그대로 두고 전투 시작","Start the wave with all 3 Cherries unmerged")
+        : L("지금 영웅으로 전투 시작","Start the wave with your current heroes"));
+      bub.innerHTML = `<div class="tt-hd">${step ? `<span class="tt-st${UI.kf(sn)}">${sn}</span>` : ""}${step===1||step===2?recipe(step):`<span class="tt-dots">${step ? dots : ""}</span>`}${step && step < NSTEP ? `<button type="button" class="tt-skip${UI.kf(sk)}" aria-label="${label}">${sk}</button>` : ""}</div><div class="tt-tx" aria-live="polite">${html}</div>${extra}`;
       bub.style.animation = "none"; void bub.offsetWidth; bub.style.animation = "";
       bub.querySelector(".tt-skip")?.addEventListener("click", skip);
     }
@@ -266,9 +272,11 @@
       }
       st = "pull"; TUT.allowPull = true; force = {id: HERO};
       const n = slots[cherrySlot()]?.units.length || 0;
-      const tips=[L("체리를 소환해요","Summon a Cherry"),L("체리가 자동으로 공격해요","Heroes fire on their own"),L("세 번째 체리를 뽑아요","Get your third Cherry")];
-      const action=n===2?L("회전 칩을 한 번 더 눌러요","Tap the chip once more"):L("빨간 회전 칩을 눌러요","Tap the red spin chip");
-      say(1, `<b>${action}</b><small>${tips[n]} · ${n}/3</small>`);
+      const action=n===2?L("회전을 한 번 더 눌러요","Tap SPIN once more"):L("빨간 회전 칩을 눌러요","Tap the red spin chip");
+      const tip=n===2 ? L("체리 2/3 · 셋이 모이면 합쳐요","2/3 Cherries · Merge at 3")
+        : (n?L("체리가 자동으로 공격해요","Heroes fire on their own"):L("체리를 소환해요","Summon a Cherry"))+` · ${n}/3`;
+      $("pull").setAttribute("aria-label",action+" · "+tip);
+      say(1, `<b>${action}</b><small>${tip}</small>`);
       show({tgt: () => [$("pull")], tip: () => $("pull").querySelector(".knob")});
     }
     function finish(){
@@ -307,7 +315,6 @@
     TUT.start = () => {
       TUT.on = TUT.hold = true;
       leverLabel=$("pull").getAttribute("aria-label");
-      $("pull").setAttribute("aria-label",L("빨간 회전 칩을 눌러요","Tap the red spin chip"));
       game.classList.add("tt-practice");
       strip=document.createElement("span");strip.className="tt-status";strip.textContent=L("연습 무대 · 체리 3명 확정","PRACTICE · GUARANTEED CHERRIES");
       $("info").after(strip);

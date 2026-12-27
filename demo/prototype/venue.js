@@ -218,13 +218,35 @@ const Venue = (() => {
     FX.label(lx(p.x),p.y,s?L("2초 정지","Stun 2s"):L("회피!","Dodged!"),s?"warn":"info");
     clearCard(); drawInfo();
   }
+  // Use the same terrain and occupant as damage calculation, including the reverse side of a swap.
+  function moved(i,j){
+    if(!boardPower[i] && !boardPower[j])return;
+    refresh();
+    if(boss)return;
+    const at=boardPower[j] && slots[j] ? j : i;
+    const placed=boardPower[at] && slots[at]?.units.some(u=>!u.hidden);
+    run.placement=placed ? {at,until:run.time+2*SPEED} : null;
+    if(placed)Duel.landed(at);
+    drawInfo();
+  }
   function hint(show){
     if(card>=0) { show(L("카드","CARD"),L("빨간 칸을 비우세요 · 정지 2초","Clear the red tile · 2s stun"),true); return true; }
-    if(!run.training && !run.lesson && waveT<3.8 && (waveI===1 || (FLOOR_N===1 && !waveI) || (FLOOR_N===2 && waveI>0 && !(waveI%3)))){
-      show(FTAG(FLOOR_N),tileHint()); return true;
+    const lesson=run.lesson && run.time<5 && !run.firstAwake;
+    const intro=!run.training && !run.lesson && waveT<3.8 && (waveI===1 || (FLOOR_N===1 && !waveI) || (FLOOR_N===2 && waveI>0 && !(waveI%3)));
+    const move=run.placement;
+    const at=move && run.time<move.until ? move.at : (lesson || intro) ? active.find(t=>slots[t.i])?.i : null;
+    if(boardPower[at] && slots[at]?.units.some(u=>!u.hidden)){
+      const name=NM(byId[slots[at].id]), pct=boardPower[at];
+      show(L("배치 완료","PLACED"),L(`${name} · 피해 +${pct}%`,`${name} · +${pct}% DMG`),false,"vn-placed");
+      return true;
     }
+    if(lesson){
+      show(L("배치","MOVE"),L("영웅을 빛나는 칸에 끌어 놓으면 피해 +12%","Drag a hero to the lit tile for +12% DMG"));
+      return true;
+    }
+    if(intro){ show(FTAG(FLOOR_N),tileHint()); return true; }
     if(FLOOR_N===1 || waveT>4 || (waveI>0 && ![3,4].includes(FLOOR_N))) return false;
     show(FTAG(FLOOR_N),rule(FLOOR_N)); return true;
   }
-  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase,withdraw,marked:()=>!!phase?.marks.length};
+  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,moved,boost,tileTag,phaseHint,clearPhase,withdraw,marked:()=>!!phase?.marks.length};
 })();

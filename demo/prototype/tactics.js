@@ -23,13 +23,14 @@ const Tactics=(()=>{
     };
     const pin=!DR.noMerge && s.r<4 && button("st-pin",()=>{
       s.pinned=!s.pinned;mark(i);drawAM();
-      FX.label(360,639,s.pinned?L("모두 합치기에서 제외","Skipped by Merge All"):L("모두 합치기에 포함","Included in Merge All"),"info");
+      FX.label(360,639,s.pinned?L("이 무리는 직접 눌러야 합쳐져요","Kept together · Manual merge only"):L("모두 합치기에 다시 포함","Included in Merge All"),"info");
     });
     const aim=button("st-aim",()=>s.aim=((s.aim||0)+1)%3);
     function render(){
       if(pin){
         pin.setAttribute("aria-pressed",String(!!s.pinned));
-        pin.innerHTML=`<small>${L("모두 합치기","Merge All")}</small><b>${s.pinned?icon+L("제외","Skip"):L("포함","Allow")}</b>`;
+        pin.setAttribute("aria-label",L("이 무리를 모두 합치기에서 제외","Protect this group from Merge All"));
+        pin.innerHTML=`<small>${L("모두 합치기","Merge All")}</small><b>${s.pinned?icon+L("제외됨","Excluded"):L("포함됨","Included")}</b>`;
       }
       aim.innerHTML=`<small>${L("공격 우선","Target")}</small><b>${labels()[s.aim||0]} ↻</b>`;
     }

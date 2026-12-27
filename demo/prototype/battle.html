@@ -477,15 +477,37 @@ const Venue = (() => {
     FX.label(lx(p.x),p.y,s?L("2초 정지","Stun 2s"):L("회피!","Dodged!"),s?"warn":"info");
     clearCard(); drawInfo();
   }
+  // Use the same terrain and occupant as damage calculation, including the reverse side of a swap.
+  function moved(i,j){
+    if(!boardPower[i] && !boardPower[j])return;
+    refresh();
+    if(boss)return;
+    const at=boardPower[j] && slots[j] ? j : i;
+    const placed=boardPower[at] && slots[at]?.units.some(u=>!u.hidden);
+    run.placement=placed ? {at,until:run.time+2*SPEED} : null;
+    if(placed)Duel.landed(at);
+    drawInfo();
+  }
   function hint(show){
     if(card>=0) { show(L("카드","CARD"),L("빨간 칸을 비우세요 · 정지 2초","Clear the red tile · 2s stun"),true); return true; }
-    if(!run.training && !run.lesson && waveT<3.8 && (waveI===1 || (FLOOR_N===1 && !waveI) || (FLOOR_N===2 && waveI>0 && !(waveI%3)))){
-      show(FTAG(FLOOR_N),tileHint()); return true;
+    const lesson=run.lesson && run.time<5 && !run.firstAwake;
+    const intro=!run.training && !run.lesson && waveT<3.8 && (waveI===1 || (FLOOR_N===1 && !waveI) || (FLOOR_N===2 && waveI>0 && !(waveI%3)));
+    const move=run.placement;
+    const at=move && run.time<move.until ? move.at : (lesson || intro) ? active.find(t=>slots[t.i])?.i : null;
+    if(boardPower[at] && slots[at]?.units.some(u=>!u.hidden)){
+      const name=NM(byId[slots[at].id]), pct=boardPower[at];
+      show(L("배치 완료","PLACED"),L(`${name} · 피해 +${pct}%`,`${name} · +${pct}% DMG`),false,"vn-placed");
+      return true;
     }
+    if(lesson){
+      show(L("배치","MOVE"),L("영웅을 빛나는 칸에 끌어 놓으면 피해 +12%","Drag a hero to the lit tile for +12% DMG"));
+      return true;
+    }
+    if(intro){ show(FTAG(FLOOR_N),tileHint()); return true; }
     if(FLOOR_N===1 || waveT>4 || (waveI>0 && ![3,4].includes(FLOOR_N))) return false;
     show(FTAG(FLOOR_N),rule(FLOOR_N)); return true;
   }
-  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,boost,tileTag,phaseHint,clearPhase,withdraw,marked:()=>!!phase?.marks.length};
+  return {spawned:()=>count,resumeSpawn:n=>{count=n;},entry:()=>({gate,dir}),terrain,rule,at,delta,wave,spawn,bonus,crack,tick,hint,moved,boost,tileTag,phaseHint,clearPhase,withdraw,marked:()=>!!phase?.marks.length};
 })();
 
 </script>
@@ -838,6 +860,8 @@ const Duel=(()=>{
   function hideGuide(owner){
     if(!guide || (owner && guide.owner!==owner))return;
     guide.el.remove();
+    $("st-fielded").removeAttribute("data-dl-call");
+    $("st-read").removeAttribute("data-dl-call");
     guide=null;
   }
   function guideTile(owner,i){
@@ -872,7 +896,10 @@ const Duel=(()=>{
     if(owner.mech?.kind==="freeze" && MODE.id==="easy")owner.mT=Math.max(owner.mT,3*SPEED);
   }
   function destination(i){
-    if(i==null || !guide || guide.dst!==i || !guide.owner.tele || !guide.el.querySelector("i"))return null;
+    if(i==null || !guide || guide.dst!==i || !guide.el.querySelector("i"))return null;
+    // Freeze is owned by a casting boss. A rage strike is owned by its marked tile.
+    const active=guide.owner===slotEls[guide.i] ? guide.owner.classList.contains("vn-strike") : guide.owner.tele;
+    if(!active)return null;
     if(slots[guide.i]!==guide.stack || slotEls[i].matches(".target,.dl-cleared,.vn-card"))return null;
     return guide;
   }
@@ -886,8 +913,12 @@ const Duel=(()=>{
     const action=guide.dst==null ? "drag" : slots[guide.dst] ? "swap" : "tap";
     if(guide.action!==action){
       guide.action=action;
-      guide.el.querySelector("span").textContent=action==="tap" ? L("화살표 칸 탭!", "Tap the arrow!")
+      const cue=action==="tap" ? L("화살표 칸 탭!", "Tap the arrow!")
         : action==="swap" ? L("끌어서 교환!", "Drag to swap!") : L("끌어서 피하세요!", "Drag to dodge!");
+      guide.el.querySelector("span").textContent=cue;
+      const call=(guide.owner.mech?.kind==="freeze" ? L("빙결! ","Freeze! ") : L("위험! ","Dodge! "))+cue;
+      $("st-fielded").dataset.dlCall=call;
+      $("st-read").dataset.dlCall=call;
     }
   }
   function reset(b){
@@ -1949,6 +1980,8 @@ html:not([lang=en]) .slot.ultr::after{content:"탭!";font-family:Jua,sans-serif}
 .brief .boss .tx b{font-size:37px}
 .brief .boss .tx .mech{font-size:23px;color:var(--bill)}
 .brief .boss .tx small{font-size:21px}
+#info .lr-alert.vn-placed{background:#14493c;border-color:#97ffcd;font-size:26px}
+#info .lr-alert.vn-placed b{color:#97ffcd}
 #info .lr-alert.urgent{background:#831f19;border-color:#ff9975}
 /* 보스전에는 파도 표시만 두 줄로 접고 시간, 체력, 일반 적을 함께 보여 준다. */
 #top .lr-boss-wave{display:grid;grid-template:20px 23px / 40px 1fr;gap:0 1px;width:138px;height:62px;flex:none;padding:3px 14px 6px 6px;text-align:center}
@@ -2392,6 +2425,15 @@ html[lang=en] #charm .prize.ch .sub{font-size:19px}
 
 /* Positioned in #field coordinates, outside the slot DOM that drawSlot rebuilds. */
 #field .dl-guide,#field .dl-guide *{pointer-events:none}
+/* Mirror the first dodge in the existing upgrade and hero readouts. Keep controls in place. */
+#upPanel #st-fielded[data-dl-call]{font-size:0}
+#st-read[data-dl-call]:has(~ #pop.on)>*{display:none}
+#st-read[data-dl-call]:has(~ #pop.on){background:#811e1b;border-color:#ffda8d}
+#st-read[data-dl-call]:has(~ #pop.on)::before,#upPanel #st-fielded[data-dl-call]::before{
+  content:attr(data-dl-call);pointer-events:none;white-space:nowrap;font:26px/1.2 Jua,sans-serif;
+  background:#ffdf89;color:#521411;text-shadow:none;padding:3px 10px;border-radius:5px
+}
+#st-read[data-dl-call]::before{font-size:30px}
 .dl-guide{position:absolute;width:0;height:0;z-index:316}
 .dl-guide span{
   position:absolute;bottom:6px;left:-124px;width:248px;height:52px;box-sizing:border-box;
@@ -3654,6 +3696,7 @@ function exchangeSlots(i,j){
     if(danger) Duel.landed(j);
     if(reverse) Duel.landed(i);
   }
+  Venue.moved(i,j);
   const q = gpos(slotEls[j]); FX.dust(q.x, q.y + 50); tutEv("move", {i,j});
 }
 // 실제 타격 가능한 경로와 교체 후 시너지를 미리 보여 준다.
@@ -5402,8 +5445,8 @@ function drawBossClock(){
 function drawInfo(){
   Tactics.sample();
   if(run.coach && selected<0 && !press0 && (waveI!==2 || slots[run.coach.j] || slots[run.coach.i]!==run.coach.s)){Tactics.clean();delete run.coach;}
-  const hint = (label, text, urgent = false) => {
-    const el = $("info"), html = `<span class="lr-alert${urgent ? " urgent" : ""}"><b>${label}</b>${text}</span>`;
+  const hint = (label, text, urgent = false, style = "") => {
+    const el = $("info"), html = `<span class="lr-alert${urgent ? " urgent" : ""}${style ? " "+style : ""}"><b>${label}</b>${text}</span>`;
     if (el._hint!==html || !el.firstElementChild?.classList.contains("lr-alert")){ el.innerHTML=html; el._hint=html; }
   };
   if (selected>=0 && slots[selected] && $("st-damage")) {

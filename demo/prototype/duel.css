@@ -40,6 +40,15 @@
 
 /* Positioned in #field coordinates, outside the slot DOM that drawSlot rebuilds. */
 #field .dl-guide,#field .dl-guide *{pointer-events:none}
+/* Mirror the first dodge in the existing upgrade and hero readouts. Keep controls in place. */
+#upPanel #st-fielded[data-dl-call]{font-size:0}
+#st-read[data-dl-call]:has(~ #pop.on)>*{display:none}
+#st-read[data-dl-call]:has(~ #pop.on){background:#811e1b;border-color:#ffda8d}
+#st-read[data-dl-call]:has(~ #pop.on)::before,#upPanel #st-fielded[data-dl-call]::before{
+  content:attr(data-dl-call);pointer-events:none;white-space:nowrap;font:26px/1.2 Jua,sans-serif;
+  background:#ffdf89;color:#521411;text-shadow:none;padding:3px 10px;border-radius:5px
+}
+#st-read[data-dl-call]::before{font-size:30px}
 .dl-guide{position:absolute;width:0;height:0;z-index:316}
 .dl-guide span{
   position:absolute;bottom:6px;left:-124px;width:248px;height:52px;box-sizing:border-box;
