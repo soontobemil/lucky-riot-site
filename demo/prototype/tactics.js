@@ -97,7 +97,7 @@ const Tactics=(()=>{
     }
     stats(slots[selected]);
   }
-  const avoid=i=>slotEls[i].matches(".target,.vn-card");
+  const avoid=i=>slotEls[i].matches(".target,.dl-cleared,.vn-card");
   // 사거리별 경로 비율은 판의 논리 좌표가 일정하므로 재사용한다.
   const scores=new Map();
   function route(s,i){

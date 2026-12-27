@@ -352,7 +352,7 @@ const Venue = (() => {
     return true;
   }
   function markAttack(){
-    const cells=slots.map((s,i)=>s && !slotEls[i].classList.contains("target") && s.units.some(u=>!u.hidden) ? i : -1).filter(i=>i>=0);
+    const cells=slots.map((s,i)=>s && !slotEls[i].matches(".target,.dl-cleared") && s.units.some(u=>!u.hidden) ? i : -1).filter(i=>i>=0);
     if(!cells.length){phase.next=phase.clock+.5; return;}
     // 오락실은 한 무리, 카드와 룰렛은 가로와 둘레, 주사위는 대각선, 금고는 중앙, 펜트하우스는 양 끝.
     const origin=cells[phase.turn%cells.length];
@@ -808,8 +808,32 @@ const Duel=(()=>{
   const active=()=>enemies.filter(e=>e.boss && !e.dead);
   const ready=()=>slots.some(s=>s?.r===4 && !(s.stunUntil>GT) && s.units.some(u=>!u.hidden && u.sk<=0));
   const colors={b07:"#ffc563",dealer:"#eea4fc",wheel:"#70e7ff",twins:"#ff8c99",vault:"#a4e4ff",house:"#ffe47c"};
-  // The first red tile in a run teaches the drag, without intercepting taps.
-  // Track the marked stack, since the destination may already have a hero.
+  // Two split bosses can reserve the same tile. Only a stack still at risk gets the red frame.
+  function syncTile(i,ignore){
+    let reserved=false, threatened=false;
+    for(const b of enemies){
+      if(b===ignore || b.dead || !b.tele || b.frz!==i)continue;
+      reserved=true;
+      if(slots[i] && (!b.frzUnit || b.frzUnit===slots[i])){threatened=true;break;}
+    }
+    const el=slotEls[i];
+    el.classList.toggle("dl-still",!!(threatened && (FX.reduced || FX.lite)));
+    el.classList.toggle("target",threatened);
+    el.classList.toggle("dl-cleared",reserved && !threatened);
+    if(threatened)el.querySelector(".dl-landing")?.remove();
+  }
+  function landed(i){
+    const el=slotEls[i];
+    if(!slots[i] || el.matches(".target,.vn-card"))return;
+    const seal=document.createElement("i");
+    seal.className="dl-landing";
+    seal.setAttribute("aria-hidden","true");
+    if(FX.reduced || FX.lite)seal.classList.add("dl-still");
+    el.appendChild(seal);
+    setTimeout(()=>seal.remove(),640);
+    tone(880,.09,"triangle",.07,1.25);
+  }
+  // The first warning teaches the drag without intercepting taps.
   let guide=null;
   function hideGuide(owner){
     if(!guide || (owner && guide.owner!==owner))return;
@@ -819,7 +843,7 @@ const Duel=(()=>{
   function guideTile(owner,i){
     if(!state || run.sawRed || !slots[i] || !slots[i].units.some(u=>!u.hidden))return;
     const x=i%6,y=Math.floor(i/6);
-    const near=[x<5?i+1:-1,x>0?i-1:-1,i+6,i-6].filter(k=>slotEls[k] && !slotEls[k].matches(".target,.vn-card"));
+    const near=[x<5?i+1:-1,x>0?i-1:-1,i+6,i-6].filter(k=>slotEls[k] && !slotEls[k].matches(".target,.dl-cleared,.vn-card"));
     const dst=near.find(k=>!slots[k])??near[0];
     const el=document.createElement("div");
     el.className="dl-guide b-ko";
@@ -849,20 +873,21 @@ const Duel=(()=>{
   }
   function destination(i){
     if(i==null || !guide || guide.dst!==i || !guide.owner.tele || !guide.el.querySelector("i"))return null;
-    if(slots[guide.i]!==guide.stack || slotEls[i].matches(".target,.vn-card"))return null;
+    if(slots[guide.i]!==guide.stack || slotEls[i].matches(".target,.dl-cleared,.vn-card"))return null;
     return guide;
   }
   function refreshGuide(){
     if(!guide)return;
     if(slots[guide.i]!==guide.stack){hideGuide();return;}
-    if(slotEls[guide.dst]?.matches(".target,.vn-card")){
+    if(slotEls[guide.dst]?.matches(".target,.dl-cleared,.vn-card")){
       guide.el.querySelector("i")?.remove();
       guide.dst=null;
     }
-    const tap=guide.dst!=null && !slots[guide.dst];
-    if(guide.tap!==tap){
-      guide.tap=tap;
-      guide.el.querySelector("span").textContent=tap?L("화살표 칸 탭!", "Tap the arrow!") : L("끌어서 피하세요!", "Drag to dodge!");
+    const action=guide.dst==null ? "drag" : slots[guide.dst] ? "swap" : "tap";
+    if(guide.action!==action){
+      guide.action=action;
+      guide.el.querySelector("span").textContent=action==="tap" ? L("화살표 칸 탭!", "Tap the arrow!")
+        : action==="swap" ? L("끌어서 교환!", "Drag to swap!") : L("끌어서 피하세요!", "Drag to dodge!");
     }
   }
   function reset(b){
@@ -1027,7 +1052,7 @@ const Duel=(()=>{
     const seconds=Math.max(0,Math.ceil(b.mT/SPEED));
     return `<span class="lr-alert lr-cast dl-read${b.tele?" urgent":""}">${meter()}<span>${label}</span><i>${seconds}${L("초","s")}</i></span>`;
   }
-  return {reset,destination,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
+  return {reset,syncTile,landed,destination,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
 })();
 
 </script>
@@ -1250,7 +1275,20 @@ body.crowd2 .slot.ultr::before{animation:none;box-shadow:0 0 12px 3px var(--gold
 @keyframes tele{to{transform:scale(1.22) rotate(8deg)}}
 .enemy.inv::after{content:"";position:absolute;inset:-14% -14% 6%;border-radius:50%;border:5px solid #7ec8ff;background:radial-gradient(circle,rgba(126,200,255,.08) 40%,rgba(126,200,255,.4));box-shadow:0 0 22px #7ec8ff;animation:pulse .3s infinite alternate}
 .enemy.haste::after{content:"";position:absolute;left:-40%;top:25%;width:45%;height:45%;background:repeating-linear-gradient(0deg,#ff6a2a 0 4px,transparent 4px 10px);border-radius:6px;opacity:.85}
-#field .slot.target::before{z-index:304;pointer-events:none;content:"!";display:flex;align-items:flex-end;justify-content:center;border:6px dashed #ffdfab;box-shadow:0 0 0 4px #911d13,inset 0 0 0 4px #911d13;background:linear-gradient(#ed302820 45%,#b8150fea);color:#fff6cd;font:38px/1 'Lilita One';-webkit-text-stroke:5px #61160e;paint-order:stroke;animation:pulse .32s infinite alternate}
+#field .slot.target::before{
+  z-index:304;pointer-events:none;content:"!";display:flex;align-items:flex-end;justify-content:center;
+  border:5px solid #fff0b9;outline:5px solid #c42c19;box-shadow:inset 0 0 0 4px #9d261a,0 0 0 7px #471619;
+  background:linear-gradient(transparent 66%,#b52519 82%);color:#fff6cd;
+  font:36px/1 'Lilita One';-webkit-text-stroke:5px #61160e;paint-order:stroke;animation:none
+}
+#field .slot.target.ultr::after{display:none}
+#field .slot.dl-cleared:not(.drop,.sel,.ultr,.vn-card)::before{
+  content:"";background:none;border:3px dashed #ffedb56b;box-shadow:none;pointer-events:none;animation:none
+}
+@media(prefers-reduced-motion:no-preference){
+  #field .slot.target:not(.dl-still)::before{animation:dl-aim .36s ease-out}
+}
+@keyframes dl-aim{from{transform:scale(1.13);outline-color:#fff3b2}to{transform:scale(1)}}
 .enemy.boss.lr-rim .hp{display:none}
 .enemy.boss.lr-rim.tele::before{top:10%;left:85%}
 .enemy.cursed img{filter:drop-shadow(0 0 6px #9be07a) saturate(.6) brightness(.9)!important}   /* 윗줄(20) 위로: 위쪽 길을 걸을 때 가려지지 않게 */
@@ -1305,12 +1343,24 @@ body.crowd2 .slot.ultr::before{animation:none;box-shadow:0 0 12px 3px var(--gold
 .obet{font-style:normal;font-size:.8em;padding:1px 10px;border-radius:999px;background:var(--brick);color:var(--cream);margin-left:6px}
 /* 판과 슬롯머신 사이 띠: "궁극기!" 단추가 여기 크게 뜬다 (예전엔 릴 위·영웅 머리 위라 잘 안 보였다). 띠 자체는 터치를 안 받는다 */
 #act,#result{position:absolute;left:12px;right:12px;top:calc(730px + (var(--e2,68) - 68)*.5px);height:76px;z-index:23;display:flex;justify-content:center;align-items:center;gap:32px;pointer-events:none}
-#ultBtn{position:relative;width:268px;height:76px;flex:none;display:none;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;border-radius:26px;border:5px solid var(--ink);background:linear-gradient(#fff3c4,var(--gold-lt) 45%,#d9a440);box-shadow:0 7px 0 var(--ink),0 0 0 4px #fff3c4,0 0 30px 8px rgba(255,220,120,.85);cursor:pointer;pointer-events:auto;touch-action:none;overflow:hidden}
-#ultBtn.on{display:flex;animation:popin .25s ease-out}
-#ultBtn>*{pointer-events:none}
-#ultBtn img{width:66px;height:66px;object-fit:contain;flex:none}
-#ultBtn b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:30px;line-height:1;color:var(--cream);-webkit-text-stroke:6px var(--ink);paint-order:stroke;text-align:center;white-space:nowrap}
-#ultBtn b small{display:block;margin-top:5px;font-size:19px;color:#fff3c4;-webkit-text-stroke:4px var(--ink)}
+#ultBtn{
+  --dl-paper:#ffe7a6;--dl-fill:#62321e;--dl-ink:#220f0d;
+  position:relative;width:268px;height:76px;flex:none;display:none;align-items:center;justify-content:center;gap:8px;
+  box-sizing:border-box;padding:0 5px;border:5px solid var(--dl-ink);border-radius:20px;background:var(--dl-fill);
+  color:var(--dl-paper);box-shadow:inset 0 0 0 3px var(--dl-paper),0 5px var(--dl-ink);
+  appearance:none;cursor:pointer;pointer-events:auto;touch-action:none;-webkit-touch-callout:none;user-select:none
+}
+#ultBtn.on{display:flex}
+#ultBtn:focus-visible{outline:4px solid white}
+#ultBtn *{pointer-events:none}
+#ultBtn.dl-stop{--dl-fill:#a8271a;--dl-paper:#fff7ce}
+#ultBtn.dl-held{--dl-fill:#14493c;--dl-paper:#aaffdd;box-shadow:inset 0 0 0 4px var(--dl-paper),0 1px var(--dl-ink)}
+#ultBtn.dl-held.dl-stop{--dl-fill:#8f2318;--dl-paper:#fff7ce}
+#ultBtn b{font:400 29px/1 'Lilita One',Jua,sans-serif;color:#fff9e8;text-align:center;white-space:nowrap}
+#ultBtn.dl-many b{font-size:25px}
+#ultBtn b small{display:block;margin-top:3px;font-size:21px;color:var(--dl-paper)}
+#ultBtn .dl-dial{position:relative;display:grid;place-items:center;width:56px;height:56px;flex:none;border-radius:50%;background:var(--dl-ink);font:24px/1 'Lilita One',Jua,sans-serif}
+#ultBtn svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:none;stroke:currentColor;stroke-width:6}
 #tokens{height:74px;font-size:36px;padding:0 20px 0 6px;gap:6px;flex:none;min-width:148px}
 #tokens .c{width:58px;height:58px;flex:none;filter:drop-shadow(0 3px 0 rgba(29,23,18,.35))}
 #tokens.bump .c{animation:tkspin .45s ease-out}
@@ -2372,7 +2422,17 @@ html[lang=en] #charm .prize.ch .sub{font-size:19px}
 #game.mx-danger #info .dl-read.urgent>span,#info .dl-read.dl-safe>span{font:27px/1 Jua,sans-serif}
 #info .dl-safe{background:var(--lr-pine);border-color:var(--lr-mint);color:#fff6dd}
 #info .dl-safe i{background:var(--lr-mint);color:var(--lr-ink)}
-#field .dl-landing{position:absolute;inset:1px;pointer-events:none;z-index:210;border-radius:16px;border:6px solid var(--lr-mint);animation:dl-land .46s ease-out forwards}
+#field .dl-landing{
+  position:absolute;inset:1px;pointer-events:none;z-index:305;border-radius:16px;border:5px solid var(--lr-mint)
+}
+#field .dl-landing::after{
+  content:"";position:absolute;bottom:-5px;right:-5px;width:46px;height:46px;border-radius:50%;pointer-events:none;
+  background:#14493c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M9 20l8 8 14-17' fill='none' stroke='%2397ffcd' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain;
+  box-shadow:0 0 0 3px var(--lr-mint)
+}
+@media(prefers-reduced-motion:no-preference){
+  #field .dl-landing:not(.dl-still){animation:dl-land .35s .28s ease-out forwards}
+}
 @keyframes dl-land{to{opacity:0;transform:scale(.87)}}
 #field .st-ready{pointer-events:none;display:none}
 #game.st-funded:not(.mx-danger) #field .st-legendary:not(.target,.vn-card,.drop)>.st-ready{
@@ -2425,8 +2485,10 @@ body.crowd2 #game .fx-sig aside{max-width:416px}
 #mr-bar{position:absolute;inset:auto 0 0;height:8px;background:var(--mr-color);transform-origin:left}
 #act:has(#mr-chain.on){gap:16px}
 #act:has(#mr-chain.on):has(#amBtn.on) #ultBtn{width:210px}
-#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn img{width:50px}
-#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn b{font-size:24px}
+#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn .dl-dial{width:48px;height:48px;font-size:21px}
+#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn b{font-size:22px}
+#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn.dl-many b{font-size:19px}
+#act:has(#mr-chain.on):has(#amBtn.on) #ultBtn b small{font-size:17px}
 
 .mr-title,.mr-tip{display:none;text-align:center;color:#6d3e21;font:23px/1.25 Jua}
 .mr-title{font-size:26px;color:#402410}
@@ -2698,7 +2760,6 @@ body.crowd .st-encore .rig .lay:not(.flat){display:block}
 #st-links .lv-glow{stroke:#372310;stroke-width:12;stroke-dasharray:none;opacity:.76}
 #st-links .lv-aura{stroke:#97f3ff;stroke-width:6;stroke-dasharray:1 11}
 #field .slot.lv-partner:not(.target,.vn-card,.drop)::before{pointer-events:none;border:5px double #ffda72;background:#f6d27c33;box-shadow:0 0 0 3px #50311f,inset 0 0 0 3px #63400e}
-#field .slot.target::before{background:repeating-linear-gradient(135deg,#b32114a6 0 10px,#571c2591 10px 20px);border-color:#ffebaf;outline:4px solid #d73316}
 #info .lr-cast.urgent{background:repeating-linear-gradient(135deg,#902416 0 15px,#781910 15px 30px);border-color:#ffca72}
 #info .lr-cast.urgent b:not(.dl-meter){display:flex;align-items:center;gap:8px}
 #info .lr-cast.urgent b:not(.dl-meter)::before{content:"!";font:25px/29px "Lilita One",sans-serif;text-align:center;width:29px;border-radius:50%;background:#ffda80;color:#5d1908}
@@ -3133,7 +3194,10 @@ body.crowd2 #game #cab #upBtn.can .ic{animation:none}
   <div id="pop"></div>
 
   <img id="lucky" src="art/reels/lucky_C_1.webp">
-  <div id="act"><div id="ultBtn"></div>
+  <div id="act"><button type="button" id="ultBtn">
+      <span class="dl-dial"><svg viewBox="0 0 64 64" aria-hidden="true"><circle id="dl-arc" cx="32" cy="32" r="28" pathLength="40" stroke-dasharray="40 40"/></svg><span id="dl-sec" class="b-ko"></span></span>
+      <b class="b-ko"><span id="dl-title"></span><small id="dl-hint"></small></b>
+    </button>
     <div id="mr-chain"><b id="mr-count"></b><span id="mr-clock"></span><span id="mr-next"></span><i id="mr-bar"></i></div>
     <div id="amBtn"><svg><use href="#ic-up"/></svg><div><span id="mr-action" class="b-ko" data-en="MERGE ALL">모두 합치기</span><small id="mr-warning" hidden data-en="Synergy at risk">시너지 해제 주의</small></div><b id="amN"></b></div>
   </div>
@@ -3475,6 +3539,7 @@ function mergeAll(){ if (window.__DEVBUILD === true) try { window.webkit?.messag
   step(0); }
 function drawSlot(i, popIdx = -1, how = "land"){   // how: land(소환·털썩) | drop(합치기·위에서 쿵) | pop(예전)
   const el = slotEls[i], s = slots[i]; el.innerHTML = ""; el.classList.toggle("full3", !DR.noMerge && !!s && s.units.length === 3 && s.r < 4); drawAM();
+  if(el.classList.contains("target") || el.classList.contains("dl-cleared")) Duel.syncTile(i);
   Duel.refreshGuide();
   Stage.tile(i); Tactics.mark(i); Tactics.marquee();
   if ($("upPanel").classList.contains("on")) Stage.legendRow();
@@ -3581,16 +3646,13 @@ function slotUp(e){
   exchangeSlots(p.i,j);
 }
 function exchangeSlots(i,j){
-  const danger=slotEls[i].classList.contains("target");
+  const danger=slotEls[i].classList.contains("target"), reverse=slotEls[j].classList.contains("target");
   [slots[i], slots[j]] = [slots[j], slots[i]];
   drawSlot(i); drawSlot(j); checkAura(); SFX.swap(); buzz(8); UI.hap("light");
   if(boss){
     drawBossClock();
-    if(danger && !slotEls[j].matches(".target,.vn-card") && !FX.reduced && !FX.lite){
-      const seal=document.createElement("i");
-      seal.className="dl-landing";slotEls[j].appendChild(seal);
-      setTimeout(()=>seal.remove(),480);
-    }
+    if(danger) Duel.landed(j);
+    if(reverse) Duel.landed(i);
   }
   const q = gpos(slotEls[j]); FX.dust(q.x, q.y + 50); tutEv("move", {i,j});
 }
@@ -4210,6 +4272,7 @@ function seekIntro(a, src){ if (src !== BGM.intro) return; try { const m = JSON.
 function setDuck(on){ if (on && stingTimer) music(track); duck = on; decks.forEach(d => d.volume = on ? .1 : track === "boss" ? .26 : .3); }
 // 앱이 뒤로 가거나 화면이 꺼지면 소리를 멈추고 판도 멈춤 창으로. 돌아오면 음악을 다시 튼다
 document.addEventListener("visibilitychange", () => {
+  if(document.hidden)cancelUlt();
   if (NOMUSIC) return;
   if (document.hidden){
     stopStinger(); bgm.pause(); if (running) openPause(true);
@@ -4550,10 +4613,86 @@ Object.assign(EPIC, {
 });
 // 궁극기는 다 차면 그 자리를 탭해서 쓴다 (원하는 순간에: 보스가 나올 때, 적이 몰렸을 때). ULT_WAIT 초 동안 안 누르면 저절로 나간다. 자동 시험(#bot)은 예전처럼 차자마자
 const ULT_WAIT = 8;
-// 궁극기 단추: 찬 레전더리가 있으면 판 아래 띠(#act)에 크게 뜬다. 누르면 찬 영웅이 모두 쏜다 (자리를 탭하는 것과 같다)
-function drawUlt(){ const b = $("ultBtn"), i = slotEls.findIndex((el, j) => slots[j] && el.classList.contains("ultr")), on = i >= 0 && !window.TUT?.on;
-  if (on && b._id !== slots[i].id){ b._id = slots[i].id; b.innerHTML = `<img src="${ART(slots[i].id)}" alt=""><b class="b-ko">${L("궁극기!", "ULTIMATE!")}<small>${L("눌러서 발동", "TAP TO FIRE")}</small></b>`; }
-  b.classList.toggle("on", on); }
+// The dial follows the first automatic cast. The button fires the whole ready group.
+const ultButton=$("ultBtn");
+let ultPress=null;
+function clearUltPress(){
+  if(!ultPress)return;
+  const id=ultPress.id;
+  ultPress=null;
+  if(ultButton.hasPointerCapture(id))ultButton.releasePointerCapture(id);
+}
+function cancelUlt(){
+  if(!ultPress)return;
+  clearUltPress();
+  drawUlt();
+}
+function drawUlt(){
+  const b=ultButton;
+  let count=0, left=ULT_WAIT;
+  for(const s of slots){
+    if(s?.r!==4 || !ULT[s.id] || s.stunUntil>GT)continue;
+    for(const u of s.units)if(!u.hidden && u.sk<=0){
+      count++;
+      left=Math.min(left,Math.max(0,ULT_WAIT+u.sk));
+    }
+  }
+  if(!count || !running || window.TUT?.on || !enemies.some(e=>!e.dead)){
+    b.classList.remove("on","dl-held","dl-stop","dl-many");
+    clearUltPress();
+    return;
+  }
+  const counter=!!boss && enemies.some(e=>e.boss && !e.dead && e.tele);
+  const held=!!ultPress, sec=Math.ceil(left/SPEED);
+  const step=Math.ceil(left/ULT_WAIT*40);
+  if(step!==b._step){
+    b._step=step;
+    $("dl-arc").style.strokeDashoffset=40-step;
+  }
+  if(sec!==b._sec){
+    b._sec=sec;
+    $("dl-sec").textContent=sec+L("초","s");
+    b.setAttribute("aria-description",L(`자동 발동까지 ${sec}초`,`Auto-cast in ${sec}s`));
+  }
+  if(b._count===count && b._counter===counter && b._held===held && b.classList.contains("on"))return;
+  b._count=count;
+  b._counter=counter;
+  b._held=held;
+  const title=held ? L("대기 중","HELD") : counter ? L("탭해 차단","TAP TO STOP") : L("궁극기","ULTIMATE");
+  const hint=held
+    ? (counter ? L("떼면 차단","LET GO TO STOP") : L("떼면 발동","LET GO TO FIRE"))
+    : (counter ? L("꾹 눌러 대기","HOLD TO WAIT") : L("탭 발동 · 꾹 대기","TAP / HOLD"));
+  $("dl-title").textContent=title+(count>1?" ×"+count:"");
+  $("dl-hint").textContent=hint;
+  b.setAttribute("aria-label",L(`궁극기 ${count}개. ${title}. ${hint}`,`${count} ultimate${count===1?"":"s"}. ${title}. ${hint}`));
+  b.classList.toggle("dl-stop",!!counter);
+  b.classList.toggle("dl-held",held);
+  b.classList.toggle("dl-many",count>1);
+  b.classList.add("on");
+}
+function releaseUlts(){
+  if(!running || window.TUT?.on)return;
+  slots.forEach((s,i)=>{if(s?.r===4)tapUlt(i);});
+  drawUlt();
+}
+function pressUlt(e){
+  if(!running || ultPress || e.button!==0 || !e.isPrimary || window.TUT?.on)return;
+  e.preventDefault();
+  ultButton.setPointerCapture(e.pointerId);
+  ultPress={id:e.pointerId,rect:ultButton.getBoundingClientRect()};
+  drawUlt();
+}
+function outOfButton(e){
+  const r=ultPress.rect;
+  return e.clientX<r.left-10 || e.clientX>r.right+10 || e.clientY<r.top-10 || e.clientY>r.bottom+10;
+}
+function releaseUlt(e){
+  if(ultPress?.id!==e.pointerId)return;
+  const fire=running && !window.TUT?.on && !outOfButton(e);
+  clearUltPress();
+  if(fire)releaseUlts();
+  else drawUlt();
+}
 function fireUlt(i, k){ const s = slots[i], U = ULT[s.id]; s.units[k].sk = U.cd; run.ults = (run.ults || 0) + 1; cast(i, k, NM(byId[s.id].legendary), "legendary"); U.run(i, k, s); Evolution.ult(i,k,s); }
 function tapUlt(i){ const s = slots[i]; if (!s || s.r < 4 || !ULT[s.id] || !running || s.stunUntil > GT || !live().length) return false;
   let n = 0; s.units.forEach((u, k) => { if (!u.hidden && u.sk <= 0){ if(!n && boss)Duel.interrupt(); fireUlt(i, k); n++; } }); if (n){ closePop(); buzz([20, 30, 60]); UI.hap("heavy"); } return n > 0; }
@@ -4687,7 +4826,7 @@ function bossMechs(dt, T, bosses = live().filter(e => e.boss)){
 function telegraph(b){ const m = b.mech;
   b.el.classList.add("tele"); Duel.mark(b); SFX.alert(); UI.hap("light");
   if (m.kind === "freeze"){ const full = slots.map((s, i) => s ? i : -1).filter(i => i >= 0); b.frz = full.length ? full[DayPlay.draw("boss") * full.length | 0] : -1; b.frzUnit=slots[b.frz]; if (b.frz >= 0){
-    slotEls[b.frz].classList.add("target");
+    Duel.syncTile(b.frz);
     Duel.refreshGuide();
     Duel.guideTile(b,b.frz);
   } }
@@ -4695,7 +4834,7 @@ function telegraph(b){ const m = b.mech;
 }
 function clearTarget(b){
   Duel.hideGuide(b);
-  if (b.frz >= 0 && !enemies.some(e => e !== b && !e.dead && e.tele && e.frz === b.frz)) slotEls[b.frz].classList.remove("target");
+  if (b.frz >= 0) Duel.syncTile(b.frz,b);
 }
 function fireMech(b, T){ const m = b.mech, p = epos(b), c = MECH_C[m.kind] || "#f6d27c";
   const labelY = p.y < 230 ? b.aimY + 125 : Math.max(190, p.y - 60 * b.scale);
@@ -4779,6 +4918,7 @@ let GT = 0;
 function tick(t){
   if(run.saveWave && running) WaveSave.store();
   MergePanel.tick(t);
+  if(!running && ultPress)cancelUlt();
   if (!running || t < stopUntil){ last = t; return; }   // 멈칫 동안 게임 시간도 멈춤
   if(window.__ANDROID && !window.TUT?.hold && !finale)androidPacing.sample(t-last);
   const dt = Math.min(.05, (t - last) / 1000) * SPEED * (t < slowUntil ? slowF : 1); last = t; GT += dt; const T = GT, w = WAVES[waveI];
@@ -4838,14 +4978,18 @@ function tick(t){
     if (en._fr !== (en.frozen > 0)){ en._fr = en.frozen > 0; en.el.classList.toggle("frozen", en._fr); }
     hpBar(en);
   }
+  let anyReady=false;
   slots.forEach((s, i) => { const st = !!s && s.stunUntil > T, el = slotEls[i]; if (el._st !== st){ el._st = st; el.classList.toggle("stunned", st); }   // 카드에 묶인 자리 표시 (게임 시계)
-    if (!s || st){ if (el._ur){ el._ur = false; el.classList.remove("ultr"); drawUlt(); } return; } const sym = byId[s.id]; let rdy = false;
+    if (!s || st){ if (el._ur){ el._ur = false; el.classList.remove("ultr"); } return; } const sym = byId[s.id]; let rdy = false;
     if (s.id === "diamond" && (s.ct || 0) < 20 && (s.ctT = (s.ctT || 0) + dt) >= 10){ s.ctT = 0; s.ct = (s.ct || 0) + 1; drawBadge(i); const q = gpos(slotEls[i]); FX.sparkle(q.x, q.y - 20, 4); }   // 다이아: 10초마다 1캐럿 (최대 20)
     if (s.id === "orange" && s.combo && T - s.comboT > 2.5){ s.combo = 0; drawBadge(i); }   // 오렌지: 2.5초 동안 못 치면 콤보가 끊긴다
     if (s.id === "piggy" && (s.bkT = (s.bkT || 0) + dt) >= 4){ s.bkT = 0; bankAdd(i, s.units.length + Math.floor((s.bank || 0) * .08)); }   // 돼지: 4초마다 한 명당 +1, 모인 돈의 8% 이자
     if (s.id === "luckycat" && !pawOn && (paw += dt * s.units.length) >= (Stage.awake("luckycat")?24:30)){ paw = 0; pawOn = true; drawPaw(); const q = gpos(slotEls[i]); flourish(s.id,q); FX.pow(q.x, q.y - 60, PWD("MEOW!"), "#f6d27c", 1); FX.label(q.x, q.y - 120, L("손짓! 다음에 빗나가면 붙잡아요", "Paw ready! Next miss becomes a summon"), "epic"); }
     s.units.forEach((u, k) => { if (u.hidden) return;
-      if (s.r >= 4){ const U = ULT[s.id]; if (U){ u.sk -= dt; if (u.el && u._cdEl?.parentNode !== u.el){ u._cdEl = u.el.querySelector(".cd"); u._pct = null; }
+      if (s.r >= 4){ const U = ULT[s.id]; if (U){
+        // A held button reserves ready casts only. Charging, attacks and boss timers keep running.
+        if (!ultPress || u.sk>0) u.sk -= dt;
+        if (u.el && u._cdEl?.parentNode !== u.el){ u._cdEl = u.el.querySelector(".cd"); u._pct = null; }
         const pct = Math.min(100, Math.max(0, Math.floor((1 - u.sk / U.cd) * 100)));
         if (pct !== u._pct){ u._pct = pct; u._cdEl?.style.setProperty("--p", pct + "%"); }
         if (u.sk <= 0){ if (!enemies.some(e => !e.dead)) u.sk = 0; else if (AUTO || u.sk <= -ULT_WAIT) fireUlt(i, k); else rdy = true; } } }   // 다 차면 탭을 기다린다. 8초 안에 안 누르면 저절로
@@ -4879,9 +5023,11 @@ function tick(t){
       };
       hitMs ? setTimeout(go, hitMs) : go();   // 손맛: 움츠렸다가 때리는 순간에 쏜다
     });
-    if (el._ur !== rdy){ el._ur = rdy; el.classList.toggle("ultr", rdy); drawUlt();
+    if(rdy)anyReady=true;
+    if (el._ur !== rdy){ el._ur = rdy; el.classList.toggle("ultr", rdy);
       if (rdy){ SFX.rare_shine(4); const q = gpos(el); FX.sparkle(q.x, q.y - 40, 6); if (!run.ultHint){ run.ultHint = 1; FX.label(Math.max(220,Math.min(500,q.x)), Math.max(245,q.y - 120), L("빛나는 영웅을 탭! 궁극기", "Tap the glowing hero: ultimate"), "legendary"); } } }
   });
+  if(anyReady || ultPress || ultButton.classList.contains("on"))drawUlt();
   CastStage.paint(dt);
   BattleMix.tick(dt);
   const n = updateEnemyBar();
@@ -5323,7 +5469,7 @@ const mmssT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(
 const BULBS = n => `<div class="bl t">${"<i></i>".repeat(n)}</div><div class="bl b">${"<i></i>".repeat(n)}</div>`;
 // 결과 카드: 전구 간판(Busted!/You Win!) · 왜 끝났나(그림) · 파도/처치/시간 · 별 · 칩. 버튼은 HOME + AGAIN(티켓 1)/NEXT
 // why: "crowd" 적 60마리 · "boss" 보스 시간 초과
-function endScreen(won, why = ""){ stopLever(); running = false; overlayMode = "end"; ["pause", "odds", "charm", "jp", "upPanel"].forEach(id => $(id).classList.remove("on")); $("machine").classList.remove("gold"); setDuck(false); closePop();   // 끝 화면 뒤에 다른 창이 남아 있지 않게 (마지막 보스 직후에 멈춤·확률·잭팟이 열린 경우)
+function endScreen(won, why = ""){ cancelUlt(); stopLever(); running = false; overlayMode = "end"; ["pause", "odds", "charm", "jp", "upPanel"].forEach(id => $(id).classList.remove("on")); $("machine").classList.remove("gold"); setDuck(false); closePop();   // 끝 화면 뒤에 다른 창이 남아 있지 않게 (마지막 보스 직후에 멈춤·확률·잭팟이 열린 경우)
   MergePanel.reset();
   Duel.hideGuide();
   run.why = why; const o = $("overlay"), wave = WAVES[waveI].wave;
@@ -5355,6 +5501,7 @@ function win(){ SFX.win(); UI.hap("success"); music("win"); pay(true); endScreen
   if(Costume.rain(rain))return;
   for (let i = 0; i < 36; i++){ const d = document.createElement("div"); d.className = "drop"; d.style.left = Math.random() * 720 + "px"; d.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; d.style.animationDelay = Math.random() * 1.8 + "s"; rain.appendChild(d); } }
 function reset(tutorial = false, saved=null){
+  clearUltPress(); ultButton.classList.remove("on","dl-held","dl-stop","dl-many");
   DemoDeal.begin(); force=null; DayPlay.reset();
   stopLever();
   amBusy=false; MergePanel.reset();
@@ -5362,8 +5509,8 @@ function reset(tutorial = false, saved=null){
   delete $("charmCards").dataset.lock; $("charm").classList.remove("on");
   $("cab").querySelectorAll(".sp-call").forEach(node=>node.remove());
   CastStage.reset(); BattleMix.reset();
-  stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig,.mb-out,.enemy.boss").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target"));
-  enemies.forEach(e => { e.dead = true; e.el.remove(); }); enemies.length = 0; focusE = null; spQ = []; boss = null; bossT = 0; slots.fill(null); slotEls.forEach((el, i) => { drawSlot(i); el.classList.remove("target", "stunned"); el._st = false; }); puddles = []; document.querySelectorAll(".pud").forEach(e => e.remove()); walls = []; flood = 0; boss = null; finale = false; $("jp").classList.remove("on"); closePop();   // dead: 이전 판에서 날아가던 공격·타이머가 새 판에 토큰·부적·보스 격파를 주지 않게
+  stopUntil = 0; game.querySelectorAll(".fx-warn,.fx-sig,.mb-out,.enemy.boss").forEach(el => el.remove()); slotEls.forEach(el => el.classList.remove("target","dl-cleared","dl-still"));
+  enemies.forEach(e => { e.dead = true; e.el.remove(); }); enemies.length = 0; focusE = null; spQ = []; boss = null; bossT = 0; slots.fill(null); slotEls.forEach((el, i) => { drawSlot(i); el.classList.remove("ultr", "stunned"); el._ur = el._st = false; }); puddles = []; document.querySelectorAll(".pud").forEach(e => e.remove()); walls = []; flood = 0; boss = null; finale = false; $("jp").classList.remove("on"); closePop();   // dead: 이전 판에서 날아가던 공격·타이머가 새 판에 토큰·부적·보스 격파를 주지 않게
   eggs.forEach(e => e.el.remove()); eggs = []; paw = 0; pawOn = false; drawPaw(); peels.forEach(q => endFx(q.e)); peels = []; zones = []; wishUntil = 0; ghostN = 0; FX.fade?.();
   ebarMode(null);
   $("st-stage")?.remove();
@@ -5391,7 +5538,16 @@ if (LESSON){
   addEventListener("keydown",unlockLesson,true);
 }
 const press = el => { el.addEventListener("pointerdown", () => { audio(); el.classList.add("down"); SFX.ui_press(); buzz(8); }); ["pointerup", "pointerleave"].forEach(ev => el.addEventListener(ev, () => el.classList.remove("down"))); };
-press($("pull")); press($("start")); press($("upBtn")); press($("home")); press($("amBtn")); $("amBtn").addEventListener("pointerup", mergeAll); press($("betBtn")); $("betBtn").addEventListener("pointerup", nextBet); $("ultBtn").addEventListener("pointerup", () => { slotEls.forEach((el, i) => el.classList.contains("ultr") && tapUlt(i)); });
+press($("pull")); press($("start")); press($("upBtn")); press($("home")); press($("amBtn")); $("amBtn").addEventListener("pointerup", mergeAll); press($("betBtn")); $("betBtn").addEventListener("pointerup", nextBet);
+$("ultBtn").addEventListener("pointerdown",pressUlt);
+ultButton.addEventListener("pointermove",e=>{if(ultPress?.id===e.pointerId && outOfButton(e))cancelUlt();});
+ultButton.addEventListener("pointerup",releaseUlt);
+for(const ev of ["pointercancel","lostpointercapture"])ultButton.addEventListener(ev,e=>{if(ultPress?.id===e.pointerId)cancelUlt();});
+// Keyboard and assistive activation only. ui.js also sends a synthetic click after touch.
+ultButton.addEventListener("click",e=>{if(e.isTrusted && e.detail===0 && !e.pointerType && !ultPress)releaseUlts();});
+ultButton.addEventListener("contextmenu",e=>e.preventDefault());
+addEventListener("blur",cancelUlt);
+addEventListener("pagehide",cancelUlt);
 $("luck").addEventListener("pointerup", () => { audio(); SFX.ui_press(); banner(L(`행운 ${luck}/${PULL.luck_max}`, `LUCK ${luck}/${PULL.luck_max}`), DR.common?L("행운 가득 · 다음 당기기는 일반 영웅 3명","Full Luck · Next pull summons a common trio"):L(`꽝 +${bet * 2} · 두 칸 일치 +${bet * (has("horse") ? 2 : 1)}<br>가득 차면 다음 당기기는 에픽 이상 확정`, `Miss +${bet * 2} · two of a kind +${bet * (has("horse") ? 2 : 1)}<br>When full, the next pull is EPIC or better`), 3600); });   // 손가락을 뗄 때 (WKWebView 에서 click 이 글자 위 탭을 놓치는 일이 있었다)
 $("ecard").addEventListener("pointerup", e => {
   const trophy=e.target.closest("[data-ac-won]");
@@ -5471,7 +5627,7 @@ function battleFeedback(host, state){
   const button = host.querySelector("[data-note]");
   if (button) button.dataset.note = [FTAG(FLOOR_N), L("파도 ", "Wave ") + WAVES[waveI].wave, state].join(" · ");
 }
-function openPause(silent){ if (!running || $("pause").classList.contains("on")) return; if (!silent){ audio(); SFX.ui_press(); }
+function openPause(silent){ cancelUlt(); if (!running || $("pause").classList.contains("on")) return; if (!silent){ audio(); SFX.ui_press(); }
   stopLever(); running = false; closePop(); setDuck(true); const n = live().filter(e => !e.boss).length, left = STAR_T - run.time;
   $("pRun").innerHTML = `<img src="art/reels/em_${MODE.id}_1.webp" alt=""><div><b class="b-ko">${DCH ? L("일일 도전 · ", "Daily · ") : ENDLESS ? L("무한 · ", "Endless · ") : ""}${FTAG(FLOOR_N)} ${L(FLOOR.ko, FLOOR.name)}</b><small class="b-ko">${L(MODE.ko + " · 파도 ", MODE.id.toUpperCase() + " · WAVE ")}${WAVES[waveI].wave}${WTOT()}</small></div>`;
   $("pStats").innerHTML = `<div class="${n >= 45 ? "lost" : ""}"><span>${L("적 · 60이면 패배", "Foes · lose at 60")}</span><b>${n}<small>/60</small></b></div>

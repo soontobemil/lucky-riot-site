@@ -93,7 +93,7 @@ const Venue = (() => {
     return true;
   }
   function markAttack(){
-    const cells=slots.map((s,i)=>s && !slotEls[i].classList.contains("target") && s.units.some(u=>!u.hidden) ? i : -1).filter(i=>i>=0);
+    const cells=slots.map((s,i)=>s && !slotEls[i].matches(".target,.dl-cleared") && s.units.some(u=>!u.hidden) ? i : -1).filter(i=>i>=0);
     if(!cells.length){phase.next=phase.clock+.5; return;}
     // 오락실은 한 무리, 카드와 룰렛은 가로와 둘레, 주사위는 대각선, 금고는 중앙, 펜트하우스는 양 끝.
     const origin=cells[phase.turn%cells.length];

@@ -8,8 +8,32 @@ const Duel=(()=>{
   const active=()=>enemies.filter(e=>e.boss && !e.dead);
   const ready=()=>slots.some(s=>s?.r===4 && !(s.stunUntil>GT) && s.units.some(u=>!u.hidden && u.sk<=0));
   const colors={b07:"#ffc563",dealer:"#eea4fc",wheel:"#70e7ff",twins:"#ff8c99",vault:"#a4e4ff",house:"#ffe47c"};
-  // The first red tile in a run teaches the drag, without intercepting taps.
-  // Track the marked stack, since the destination may already have a hero.
+  // Two split bosses can reserve the same tile. Only a stack still at risk gets the red frame.
+  function syncTile(i,ignore){
+    let reserved=false, threatened=false;
+    for(const b of enemies){
+      if(b===ignore || b.dead || !b.tele || b.frz!==i)continue;
+      reserved=true;
+      if(slots[i] && (!b.frzUnit || b.frzUnit===slots[i])){threatened=true;break;}
+    }
+    const el=slotEls[i];
+    el.classList.toggle("dl-still",!!(threatened && (FX.reduced || FX.lite)));
+    el.classList.toggle("target",threatened);
+    el.classList.toggle("dl-cleared",reserved && !threatened);
+    if(threatened)el.querySelector(".dl-landing")?.remove();
+  }
+  function landed(i){
+    const el=slotEls[i];
+    if(!slots[i] || el.matches(".target,.vn-card"))return;
+    const seal=document.createElement("i");
+    seal.className="dl-landing";
+    seal.setAttribute("aria-hidden","true");
+    if(FX.reduced || FX.lite)seal.classList.add("dl-still");
+    el.appendChild(seal);
+    setTimeout(()=>seal.remove(),640);
+    tone(880,.09,"triangle",.07,1.25);
+  }
+  // The first warning teaches the drag without intercepting taps.
   let guide=null;
   function hideGuide(owner){
     if(!guide || (owner && guide.owner!==owner))return;
@@ -19,7 +43,7 @@ const Duel=(()=>{
   function guideTile(owner,i){
     if(!state || run.sawRed || !slots[i] || !slots[i].units.some(u=>!u.hidden))return;
     const x=i%6,y=Math.floor(i/6);
-    const near=[x<5?i+1:-1,x>0?i-1:-1,i+6,i-6].filter(k=>slotEls[k] && !slotEls[k].matches(".target,.vn-card"));
+    const near=[x<5?i+1:-1,x>0?i-1:-1,i+6,i-6].filter(k=>slotEls[k] && !slotEls[k].matches(".target,.dl-cleared,.vn-card"));
     const dst=near.find(k=>!slots[k])??near[0];
     const el=document.createElement("div");
     el.className="dl-guide b-ko";
@@ -49,20 +73,21 @@ const Duel=(()=>{
   }
   function destination(i){
     if(i==null || !guide || guide.dst!==i || !guide.owner.tele || !guide.el.querySelector("i"))return null;
-    if(slots[guide.i]!==guide.stack || slotEls[i].matches(".target,.vn-card"))return null;
+    if(slots[guide.i]!==guide.stack || slotEls[i].matches(".target,.dl-cleared,.vn-card"))return null;
     return guide;
   }
   function refreshGuide(){
     if(!guide)return;
     if(slots[guide.i]!==guide.stack){hideGuide();return;}
-    if(slotEls[guide.dst]?.matches(".target,.vn-card")){
+    if(slotEls[guide.dst]?.matches(".target,.dl-cleared,.vn-card")){
       guide.el.querySelector("i")?.remove();
       guide.dst=null;
     }
-    const tap=guide.dst!=null && !slots[guide.dst];
-    if(guide.tap!==tap){
-      guide.tap=tap;
-      guide.el.querySelector("span").textContent=tap?L("화살표 칸 탭!", "Tap the arrow!") : L("끌어서 피하세요!", "Drag to dodge!");
+    const action=guide.dst==null ? "drag" : slots[guide.dst] ? "swap" : "tap";
+    if(guide.action!==action){
+      guide.action=action;
+      guide.el.querySelector("span").textContent=action==="tap" ? L("화살표 칸 탭!", "Tap the arrow!")
+        : action==="swap" ? L("끌어서 교환!", "Drag to swap!") : L("끌어서 피하세요!", "Drag to dodge!");
     }
   }
   function reset(b){
@@ -227,5 +252,5 @@ const Duel=(()=>{
     const seconds=Math.max(0,Math.ceil(b.mT/SPEED));
     return `<span class="lr-alert lr-cast dl-read${b.tele?" urgent":""}">${meter()}<span>${label}</span><i>${seconds}${L("초","s")}</i></span>`;
   }
-  return {reset,destination,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
+  return {reset,syncTile,landed,destination,guideTile,hideGuide,refreshGuide,cue,open,finale,guard,windowFor,mark,unmark,hit,dodge,tap,interrupt,multiplier,tick,row,meter};
 })();

@@ -51,6 +51,7 @@ window.CastStage=(()=>{
   function points(b,a,x,y,p){
     const m=b.mech;
     let list=a.targets;
+    if(a.warn && m.kind==="freeze" && b.frzUnit && slots[b.frz]!==b.frzUnit)return [];
     if(a.warn && m.kind==="summon"){
       list=Array.from({length:m.n},(_,i)=>{
         const q=pathPt(summonAt(b,i));
