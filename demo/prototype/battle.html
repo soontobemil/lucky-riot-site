@@ -199,6 +199,45 @@ document.documentElement.lang = SAVE.pref("lang");
 const WaveSave = { match:()=>null, queue(){}, store(){} };
 </script>
 <script src="ui.js"></script>
+<style>
+/* Keep the receipt clear of modal dialogs, first-run offers and battle controls. */
+.phone .fc-stub{position:absolute;z-index:12;top:116px;left:50%;transform:translateX(-50%);border:4px solid #391a25;background:#ffda8b;color:#391a25;white-space:nowrap;padding:10px 30px;min-height:100px;cursor:pointer;font:28px/1 Jua,'Lilita One',sans-serif}
+.phone:has(.u-scr.on,.u-pnl.on,.nh-tray:not([hidden])) .fc-stub{display:none}
+#prof .pc .av.fc-frame::after,#avatar.fc-frame::after{content:"";position:absolute;inset:-17%;background:url(art/cabaret/founding-frame.svg) center/contain no-repeat;pointer-events:none}
+#avatar.fc-frame .lv{z-index:1}
+#avatar.fc-new .face::after{content:"";position:absolute;left:6px;bottom:7px;width:18px;height:18px;background:#f6412f;border:4px solid #ffe992;border-radius:50%;pointer-events:none}
+#prof .pc .mid:has(.fc-title){gap:6px}
+#prof .pc .fc-title{align-self:flex-start;letter-spacing:.5px;padding:3px 15px;background:#ffd579;color:#352031;font:24px/1.1 Jua,'Lilita One',sans-serif;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+#prof .fc-ticket{background:#f5d596 url(art/cabaret/grain.svg) 0 0/320px;color:#391f1b;margin:14px 0;border:4px solid #482224;font:26px/1.15 'Lilita One',Jua,sans-serif}
+#prof .fc-ticket summary{min-height:108px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:0 28px 0 36px;list-style:none;background:radial-gradient(circle at 0 50%,#32191e 12px,transparent 13px),radial-gradient(circle at 100% 50%,#32191e 12px,transparent 13px)}
+#prof .fc-ticket summary::-webkit-details-marker{display:none}
+#prof .fc-ticket summary span{display:grid;gap:4px;text-align:left}
+#prof .fc-ticket summary strong{display:flex;align-items:center;gap:15px;border-left:3px dashed #87492a;padding-left:26px;min-height:86px}
+#prof .fc-ticket :is(b,strong,i){font-weight:400}
+#prof .fc-ticket summary b{font-size:33px}
+#prof .fc-ticket summary i{font:38px/1 Jua}
+#prof .fc-ticket[open] summary i{transform:rotate(90deg)}
+#prof .fc-ticket small{font-size:22px;color:#6a3321}
+#prof .fc-list{padding:0 24px 8px}
+#prof .fc-list button{border:0;border-top:2px dashed #ab7049;color:#341c26;background:none;width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:104px;font:inherit;cursor:pointer;padding:6px 10px;touch-action:manipulation}
+#prof .fc-list button span{display:grid;gap:3px;font-size:30px}
+#prof .fc-list button b{min-width:124px;text-align:center;color:#ffefc7;background:#703629;padding:10px}
+#prof .fc-list button[aria-pressed=true] b{background:#18473c}
+#game #pull.fc-brass .knob{background-image:url(art/cabaret/founding-lever.svg)}
+#game #pull.fc-brass .plate .pl{color:#fff2c8;text-shadow:0 3px #102227}
+#game #overlay.win #ecard .sign.fc-night{background:#163f39 url(art/cabaret/grain.svg) 0 0/320px;box-shadow:inset 0 0 0 3px #ffe29a,inset 0 0 0 8px #8e502a;position:relative}
+#game #ecard .sign.fc-night .sh{color:#ffe7a2;position:relative;z-index:1}
+#game .fc-billing{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;font:23px/1 'Lilita One',Jua,sans-serif;background:#ffdc87;color:#3b2022;padding:5px 26px;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);pointer-events:none}
+#game .fc-burst{position:absolute;inset:0;pointer-events:none}
+#game .fc-burst::before,#game .fc-burst::after,#game .fc-burst i{content:"";position:absolute;width:23px;height:32px;top:50%;left:50%;margin:-16px 0 0 -12px;background:#ffd076;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+#game .fc-burst::before{left:7%}
+#game .fc-burst::after{left:93%}
+#game .fc-burst i{opacity:0;animation:fc-curtain 1.35s var(--lag) cubic-bezier(.13,.62,.26,1) both}
+@keyframes fc-curtain{0%{opacity:0;transform:scale(.1)}32%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(130deg) scale(.6)}}
+@media(prefers-reduced-motion:reduce){#game .fc-burst i{display:none}}
+
+</style>
+<script src="founding.js"></script>
 <script src="attackart.js"></script>
 <script src="skillart.js"></script>
 <script src="timbres.js"></script>
@@ -1733,6 +1772,8 @@ html[lang=en] .prize.ch b{font-family:'Lilita One',sans-serif;font-size:24px;let
 
 /* ===== 멈춤 창: 이번 판 상황 · 짧은 규칙 · 계속 / 홈 ===== */
 #pause{gap:0;padding:30px 40px;z-index:85}
+#pause .lr-journey:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px;min-height:96px;text-align:center;max-width:590px;color:#fff4d8;font:27px/1.14 Jua,sans-serif}
+#pause .lr-journey input{width:41px;height:41px;accent-color:#257458;flex:none;margin:0}
 #pause .sign{margin-bottom:24px}
 .pcard{width:624px;border-radius:30px;background:var(--cream);color:var(--ink);border:6px solid var(--ink);box-shadow:inset 0 0 0 4px #e0a83c,inset 0 0 0 8px var(--cream),0 10px 0 var(--ink);padding:24px 22px 22px;text-align:left;display:flex;flex-direction:column;gap:16px}
 .prun{display:flex;align-items:center;gap:14px}
@@ -3278,6 +3319,7 @@ body.crowd2 #game #cab #upBtn.can .ic{animation:none}
     <div class="pcard"><div class="prun" id="pRun"></div><div class="pstats" id="pStats"></div><div class="pstar b-ko" id="pStar"></div><div class="pchar" id="pChar"></div>
       <div id="pHow"></div></div>
     <div class="pbtns"><div class="btn" id="pHome"><span class="bi"><svg><use href="#ic-home"/></svg><span class="sh out b-ko" data-en="HOME">홈</span></span></div><div class="btn" id="pResume"><span class="bi"><svg><use href="#ic-play"/></svg><span class="sh out b-ko" data-en="RESUME">계속</span></span></div></div>
+    <label class="lr-journey b-ko" hidden></label>
     <div class="pconf" id="pConf"><div class="bx"><b data-en="Return home?">홈으로 갈까요?</b>
       <button type="button" id="wc-later" data-tap-exact hidden></button>
       <p data-en="This demo run will end.">이번 체험판 기록은 저장되지 않아요.</p>
@@ -3734,6 +3776,7 @@ function merge(i){
   if(DR.noMerge)return;
   const s = slots[i]; if (!s || s.units.length < 3 || s.r >= 4) return; closePop();
   const {combo,reward}=MergePanel.start(s.r+1), candidates=MergePanel.pool(s.r+1); run.merges = (run.merges || 0) + 1; if(!window.TUT?.on) DemoStats.milestone(run.metrics,"merged",run.time);
+  window.FirstJourney?.mark("merge");
   run.merging=(run.merging||0)+1;
   const R = run, pts = s.units.map((_, k) => portraitPos(i, k)), c = gpos(slotEls[i]), nr = s.r + 1;
   slots[i] = null; drawSlot(i); breakPig(s, c);
@@ -3882,6 +3925,7 @@ async function pull(){
   spinning = true; $("pull").classList.add("busy"); closePop(); tutEv("pull"); const R = run;   // 돌리는 중에 지고 다시 하기를 누르면 이 결과는 새 판에 주지 않는다
   addTokens(-cost); SFX.coin_in(); const paid = cost, B = bet; pullN += B; cost = pullCost(); costLabel();
   SFX.lever_pull(); buzz(20); UI.hap("medium"); $("pull").classList.remove("yank"); void $("pull").offsetWidth; $("pull").classList.add("yank"); $("lucky").classList.remove("shake"); void $("lucky").offsetWidth; $("lucky").classList.add("shake");
+  window.FirstJourney?.spin();
   DemoStats.track("pull",run.metrics); let res = rollPull();
   if(res.lucky) drawLuck();
   if (pawOn && (res.kind === "two" || res.kind === "miss")){ pawOn = false; drawPaw(); const {r, up} = betUp(rollRarity()); res = {kind: "match", id: pickHero(r), r, up, paw: true}; }   // 행운 고양이가 빗나갈 릴을 붙잡아 소환으로
@@ -4138,6 +4182,7 @@ function startWave(i, restoring=false){
     planSpecials(w);
     spawnGap = Math.min(w.gap ?? 1, (DATA.waves.wave_seconds - 1) / Math.max(1, spawnLeft));   // 파도 20초 안에 적이 다 나오게 (예전엔 간격이 길어 20초에 끊겨 뒤쪽 적이 안 나왔다)
   }
+  if(!restoring && i>0 && w.wave<=10) window.FirstJourney?.mark(w.wave===10?"boss":"wave"+w.wave);
   if(!restoring && i>0){ drawCharms(); WaveSave.queue(); }
 }
 // 패배 판정과 같은 집계. 숫자가 바뀔 때만 표시를 갱신한다.
@@ -4270,6 +4315,7 @@ function kill(en){
   if (en.boss && en.tele) clearTarget(en);          // 경고 중에 쓰러지면 묶일 자리 표시도 지운다
   if (en.boss && en.split && !en.half) return splitBoss(en, p);                        // 악마 모드: 둘로 갈라진다
   if (en.boss){ const other = live().find(e => e.boss); if (other){ boss = other; FX.ring(p.x,p.y,74,BOSS_COLOR[en.bid]); return; }   // 반쪽이 아직 남음
+    if(WAVES[waveI].wave===10) window.FirstJourney?.mark("clear");
     run.bosses++; boss = null; ebarMode(null); FX.ring(p.x,p.y,124,BOSS_COLOR[en.bid]); buzz(200); UI.hap("heavy");
     const fin = WAVES[waveI].wave === WAVES.length; slowmo(fin ? 900 : 550, .3); if(!FX.reduced){ screenFlash("#fff", fin ? .28 : .18); punch(fin ? 1.04 : 1.02, 250); }   // 손맛: 느린 화면 + 번쩍 + 판이 통
     if (fin){ finale = true; const rest = live();   // 마지막 보스: 남은 적이 하나씩 터지며 판이 비고, 그다음 승리 화면
@@ -5533,11 +5579,12 @@ function endScreen(won, why = ""){ cancelUlt(); stopLever(); running = false; ov
   demoFinish(won,wave);
   Recap.bind($("ecard"));
   if(won) Tactics.encore();
+  FoundingCrew.finish($("ecard"),won);
   $("start").querySelector(".sh").textContent = L("다시 도전","AGAIN");
   $("start").classList.remove("tix"); o.classList.add("on");
   battleFeedback(o, won ? L("승리", "Win") : L("도전 종료", "Run over"));
   Recap.fit(o);rewardFX(); }
-function lose(why){ SFX.lose(); UI.hap("error"); music(null); pay(false); endScreen(false, why);
+function lose(why){ window.FirstJourney?.mark("loss"); SFX.lose(); UI.hap("error"); music(null); pay(false); endScreen(false, why);
   setTimeout(() => { if (overlayMode === "end" && !track) music("intro"); }, 2600); }   // 진 화면에서도 잠시 뒤 홈 곡이 조용히 이어진다
 function win(){ SFX.win(); UI.hap("success"); music("win"); pay(true); endScreen(true);
   const rain = $("overlay").querySelector(".wrain"); rain.innerHTML = "";
@@ -5633,6 +5680,7 @@ $("start").addEventListener("click", () => { if (!$("overlay").classList.contain
   running=true;
   music(resume && track ? track : boss ? "boss" : "battle");
   if(tut) window.TUT?.start?.();
+  if(!resume && !saved) window.FirstJourney?.mark("ready");
 });
 // 홈에서 무료 연습을 선택했을 때만 시작 카드를 건너뛴다. 유료 입장은 항상 직접 확인한다.
 if (!LESSON) window.Marquee?.dismiss();
@@ -5685,6 +5733,7 @@ function openPause(silent){ cancelUlt(); if (!running || $("pause").classList.co
   $("pChar").innerHTML = ch.length ? ch.map(id => { const c = chOf(id); return `<span class="c" style="${chVar(c)}"><i>${chIco(c)}</i>${L(c.ko, c.en)} <b style="font-family:'Lilita One';font-weight:400">${c.big}</b></span>`; }).join("")
     : `<span class="pnone"><span class="ps">${upcoming.map(w => `<i class="b-ko">${L("파도" + w, "W" + w)}</i>`).join("")}</span><span class="pt">${L("부적 없음", "No charms yet")}<small>${charmHint(upcoming[0])}</small></span></span>`;
   if(SHOW)Raid.pause();
+  window.FirstJourney?.mount($("pause").querySelector(".lr-journey"),SAVE.pref("lang")==="ko");
   if (window.__WEB) battleFeedback($("pause"), L("멈춤", "Paused"));
   $("pConf").classList.remove("on"); $("pause").classList.add("on"); }
 function closePause(){ $("pause").classList.remove("on"); setDuck(false); running = canRun(); if (track && musicOn) cur().play().catch(() => {}); }
@@ -5708,7 +5757,7 @@ $("wc-later").onclick=()=>{
   location.replace("../");
 };
 $("pNo").onclick = () => { SFX.ui_press(); $("pConf").classList.remove("on"); };
-$("pQuit").onclick = () => { SFX.ui_press(); DemoStats.milestone(run.metrics,"quit",waveI+1); pay(false); bgm.pause(); setTimeout(() => location.href = SHOW?Raid.home:"../", 120); };
+$("pQuit").onclick = () => { window.FirstJourney?.mark("quit"); SFX.ui_press(); DemoStats.milestone(run.metrics,"quit",waveI+1); pay(false); bgm.pause(); setTimeout(() => location.href = SHOW?Raid.home:"../", 120); };
 [$("pResume"), $("pHome"), $("pNo"), $("pQuit")].forEach(b => press(b));
 const GOD=false;
 tokens = SHOW?100:DR.tok ?? ECO.start_tokens; LV = {atk:0, spd:0, luck:0}; luck = 0; drawLuck();
@@ -5744,5 +5793,103 @@ if(!LESSON && !document.getElementById("load")) music("intro");   // 시작 카�
 
 </script>
 <script src="tutorial.js"></script>
-
+<script>
+// One optional first run per fresh local profile. No replay or identifier in the payload.
+(() => {
+  const bridge = window.webkit?.messageHandlers?.firstJourney;
+  if (!bridge && !/^https?:$/.test(location.protocol)) return;
+  const key = "lr_first_journey_v1";
+  const read = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  const store = s => { try { localStorage.setItem(key,JSON.stringify(s)); return true; } catch { return false; } };
+  let ended=false;
+  const stop = () => {
+    ended=true;
+    if(store({end:true})) return true;
+    try { localStorage.removeItem(key); } catch {}
+    return false;
+  };
+  const today = () => new Date().toISOString().slice(0,10);
+  function current() {
+    if (ended) return null;
+    const s = read();
+    if (!s?.day || s.paused || s.end || !Array.isArray(s.seen)) return null;
+    const age = (Date.parse(today())-Date.parse(s.day))/86400000;
+    if (!Number.isInteger(age) || age<0 || age>6) { stop(); return null; }
+    return s;
+  }
+  function send(day,event) {
+    try {
+      const body=day+"/"+event;
+      if (bridge) bridge.postMessage(body);
+      else fetch("https://lucky-riot-metrics.radar-4096.chatgpt.site/journey",{
+        method:"POST",body,credentials:"omit",referrerPolicy:"no-referrer",keepalive:true,redirect:"error",cache:"no-store"
+      }).catch(()=>{});
+    } catch {}
+  }
+  function mark(name) {
+    const s=current();
+    if (!s || s.seen.includes(name)) return;
+    if (name!=="open" && name!=="play" && !s.seen.includes("play")) return;
+    if (name==="ready" || name==="play" || name==="open" || s.seen.includes("ready")) {
+      s.seen.push(name);
+      if (["loss","quit","clear"].includes(name) ? stop() : store(s)) send(s.day,name);
+    }
+  }
+  let spinsDone=false;
+  function spin() {
+    if (spinsDone) return;
+    const s=current();
+    if (!s) { spinsDone=true; return; }
+    const next=["spin1","spin2","spin3"].find(k=>!s.seen.includes(k));
+    if (next) mark(next);
+    spinsDone=!next || next==="spin3";
+  }
+  function play() {
+    if (current()) mark("play");
+    else if (!read()?.end) stop();
+  }
+  function mount(label,ko) {
+    if (!label) return;
+    label.hidden=true;
+    const s=read();
+    if (!s) {
+      try {
+        const old=bridge ? (window.__LR_NATIVE_SAVE || localStorage.getItem("lr_save_v1"))
+          : (localStorage.getItem("lr_demo_counts_v1") || localStorage.getItem("lr_demo_v1"));
+        if (old) { stop(); return; }
+        if (!store({off:true})) return;
+      } catch { return; }
+    }
+    const active=current();
+    if (!active && (!read()?.off || label.closest?.("#pause"))) return;
+    const L=(k,e)=>ko?k:e;
+    const input=document.createElement("input"), copy=document.createElement("span");
+    input.type="checkbox"; input.autocomplete="off"; input.checked=!!active;
+    copy.textContent=bridge
+      ? L("첫 전투 단계별 횟수 공유 (선택)","Share first-run steps (optional)")
+      : L("첫 화면부터 보스까지 단계별 횟수 공유 (선택)","Share first-run counts from here to the boss (optional)");
+    input.onchange=()=>{
+      if (!input.checked) {
+        if(current()?.seen.includes("play")) {
+          stop();
+          input.disabled=true;
+          copy.textContent=L("첫 전투 공유 꺼짐","First-run sharing off");
+        }
+        else if (current() && !store({...current(),off:true,paused:true})) stop();
+      } else {
+        const last=read();
+        if(last?.off && store(last.paused?{day:last.day,seen:last.seen}:{day:today(),seen:[]})) mark("open");
+      }
+      input.checked=!!current();
+      document.querySelectorAll(".lr-journey input").forEach(e=>e.checked=input.checked);
+    };
+    label.replaceChildren(input,copy);
+    label.hidden=false;
+  }
+  window.FirstJourney={mark,spin,play,mount};
+  window.addEventListener?.("pageshow",e=>{
+    if(e.persisted)document.querySelectorAll(".lr-journey").forEach(label=>mount(label,document.documentElement.lang==="ko"));
+  });
+})();
+</script>
 </body></html>

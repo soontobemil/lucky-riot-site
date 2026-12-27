@@ -1,0 +1,35 @@
+/* Keep the receipt clear of modal dialogs, first-run offers and battle controls. */
+.phone .fc-stub{position:absolute;z-index:12;top:116px;left:50%;transform:translateX(-50%);border:4px solid #391a25;background:#ffda8b;color:#391a25;white-space:nowrap;padding:10px 30px;min-height:100px;cursor:pointer;font:28px/1 Jua,'Lilita One',sans-serif}
+.phone:has(.u-scr.on,.u-pnl.on,.nh-tray:not([hidden])) .fc-stub{display:none}
+#prof .pc .av.fc-frame::after,#avatar.fc-frame::after{content:"";position:absolute;inset:-17%;background:url(art/cabaret/founding-frame.svg) center/contain no-repeat;pointer-events:none}
+#avatar.fc-frame .lv{z-index:1}
+#avatar.fc-new .face::after{content:"";position:absolute;left:6px;bottom:7px;width:18px;height:18px;background:#f6412f;border:4px solid #ffe992;border-radius:50%;pointer-events:none}
+#prof .pc .mid:has(.fc-title){gap:6px}
+#prof .pc .fc-title{align-self:flex-start;letter-spacing:.5px;padding:3px 15px;background:#ffd579;color:#352031;font:24px/1.1 Jua,'Lilita One',sans-serif;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+#prof .fc-ticket{background:#f5d596 url(art/cabaret/grain.svg) 0 0/320px;color:#391f1b;margin:14px 0;border:4px solid #482224;font:26px/1.15 'Lilita One',Jua,sans-serif}
+#prof .fc-ticket summary{min-height:108px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;padding:0 28px 0 36px;list-style:none;background:radial-gradient(circle at 0 50%,#32191e 12px,transparent 13px),radial-gradient(circle at 100% 50%,#32191e 12px,transparent 13px)}
+#prof .fc-ticket summary::-webkit-details-marker{display:none}
+#prof .fc-ticket summary span{display:grid;gap:4px;text-align:left}
+#prof .fc-ticket summary strong{display:flex;align-items:center;gap:15px;border-left:3px dashed #87492a;padding-left:26px;min-height:86px}
+#prof .fc-ticket :is(b,strong,i){font-weight:400}
+#prof .fc-ticket summary b{font-size:33px}
+#prof .fc-ticket summary i{font:38px/1 Jua}
+#prof .fc-ticket[open] summary i{transform:rotate(90deg)}
+#prof .fc-ticket small{font-size:22px;color:#6a3321}
+#prof .fc-list{padding:0 24px 8px}
+#prof .fc-list button{border:0;border-top:2px dashed #ab7049;color:#341c26;background:none;width:100%;display:flex;align-items:center;justify-content:space-between;text-align:left;min-height:104px;font:inherit;cursor:pointer;padding:6px 10px;touch-action:manipulation}
+#prof .fc-list button span{display:grid;gap:3px;font-size:30px}
+#prof .fc-list button b{min-width:124px;text-align:center;color:#ffefc7;background:#703629;padding:10px}
+#prof .fc-list button[aria-pressed=true] b{background:#18473c}
+#game #pull.fc-brass .knob{background-image:url(art/cabaret/founding-lever.svg)}
+#game #pull.fc-brass .plate .pl{color:#fff2c8;text-shadow:0 3px #102227}
+#game #overlay.win #ecard .sign.fc-night{background:#163f39 url(art/cabaret/grain.svg) 0 0/320px;box-shadow:inset 0 0 0 3px #ffe29a,inset 0 0 0 8px #8e502a;position:relative}
+#game #ecard .sign.fc-night .sh{color:#ffe7a2;position:relative;z-index:1}
+#game .fc-billing{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;font:23px/1 'Lilita One',Jua,sans-serif;background:#ffdc87;color:#3b2022;padding:5px 26px;clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%);pointer-events:none}
+#game .fc-burst{position:absolute;inset:0;pointer-events:none}
+#game .fc-burst::before,#game .fc-burst::after,#game .fc-burst i{content:"";position:absolute;width:23px;height:32px;top:50%;left:50%;margin:-16px 0 0 -12px;background:#ffd076;clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+#game .fc-burst::before{left:7%}
+#game .fc-burst::after{left:93%}
+#game .fc-burst i{opacity:0;animation:fc-curtain 1.35s var(--lag) cubic-bezier(.13,.62,.26,1) both}
+@keyframes fc-curtain{0%{opacity:0;transform:scale(.1)}32%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(130deg) scale(.6)}}
+@media(prefers-reduced-motion:reduce){#game .fc-burst i{display:none}}

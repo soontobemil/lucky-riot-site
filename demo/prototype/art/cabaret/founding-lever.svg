@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="brass" x2=".75" y2="1">
+   <stop stop-color="#ffe7a2"/><stop offset=".22" stop-color="#c98235"/><stop offset=".38" stop-color="#fff2b0"/>
+   <stop offset=".56" stop-color="#e9b158"/><stop offset=".82" stop-color="#92502d"/><stop offset="1" stop-color="#ffce6b"/>
+  </linearGradient>
+  <path id="flute" d="M136 29l4-8 5 8-5 11z" fill="#572519"/>
+  <g id="fan"><use href="#flute"/><use href="#flute" transform="rotate(15 140 137)"/><use href="#flute" transform="rotate(-15 140 137)"/></g>
+  <g id="pair"><use href="#fan"/><use href="#fan" transform="rotate(45 140 137)"/></g>
+  <g id="screws"><circle cx="140" cy="31" r="8" fill="#3a201f"/><circle cx="140" cy="30" r="5" fill="#ffe19a"/><path d="M137 33l6-6" stroke="#663529" stroke-width="2.5"/></g>
+ </defs>
+ <circle cx="140" cy="150" r="121" fill="#713525" stroke="#1c1219" stroke-width="9"/>
+ <circle cx="140" cy="137" r="120" fill="url(#brass)" stroke="#1c1219" stroke-width="7"/>
+ <use href="#pair"/><use href="#pair" transform="rotate(90 140 137)"/><use href="#pair" transform="rotate(180 140 137)"/><use href="#pair" transform="rotate(270 140 137)"/>
+ <circle cx="140" cy="137" r="94" fill="#123e38" stroke="#57291d" stroke-width="6"/>
+ <circle cx="140" cy="137" r="84" fill="none" stroke="#ffda89" stroke-width="3" stroke-dasharray="3 7"/>
+ <path fill="#f9c16a" d="M140 58l5 14 13 5-13 5-5 12-5-12-13-5 13-5zM61 133l21-11-6 11 6 11zm158 0-21-11 6 11-6 11z"/>
+ <use href="#screws" transform="rotate(45 140 137)"/><use href="#screws" transform="rotate(135 140 137)"/><use href="#screws" transform="rotate(225 140 137)"/><use href="#screws" transform="rotate(315 140 137)"/>
+</svg>

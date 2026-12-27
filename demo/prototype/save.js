@@ -10,6 +10,7 @@
   const STARTERS = ["bell", "cherry", "lemon", "clover", "bar", "heart", "seven"];   // 일반 3 + 레어·에픽·유니크·레전더리 1명씩
   const blank = () => ({v: 1, t: 0, chips: 0, lv: {}, seen: [], best: 0, runs: 0, wins: 0, mode: "easy", fsel: {easy: 1}, fl: {}, own: STARTERS.slice(), cards: {}, daily: {last: "", streak: 0}, mis: {day: "", runs: 0, merges: 0, kills: 0, got: []}, mail: [], offer: "", xp: 0, jar: 0, pass: null, tix: {n: 5, t: 0}, pity: 0, star: {}, boxes: 0, merges: 0, kills: 0, ach: [], tut: 0, fbox: 0, team: null, pref: {lang: /^ko\b/i.test(globalThis.navigator?.language || "ko") ? "ko" : "en", name: "PLAYER", av: "cherry", sfx: 1, vib: 1, bgm: ""}});
   const parse = s => { try { const o = typeof s === "string" ? JSON.parse(s) : s; return o && o.v === 1 ? o : null; } catch (e) { return null; } };
+  const hasOpening = o => o?.opening?.id==="opening-week-1" && Number.isSafeInteger(o.opening.at) && o.opening.at>0;
   const paidIDs = o => Array.isArray(o?.iap) ? o.iap.map(String) : [];
   const preservesPurchases = (before, after) => {
     if (!before?.iap?.length) return true;
@@ -38,6 +39,8 @@
     const preferred = b && !preservesPurchases(b,a) ? b : a && !preservesPurchases(a,b) ? a :
       b?.iap?.length && b.t === a?.t ? b : newest;
     d = Object.assign(blank(), preferred || {});   // 진행이 있는 기록이 빈 기록보다 먼저, 그다음 더 최근 것. 예전 기록엔 없는 칸을 채운다
+    const receipt=[a,b].find(hasOpening);
+    if (receipt && !hasOpening(d)) d.opening=receipt.opening;
     d.own = [...new Set([...d.own, ...Object.keys(d.lv).filter(id => d.lv[id] > 1)])];        // 이미 레벨을 올린 영웅은 가진 걸로
     if (!d.xp && d.runs) d.xp = d.runs * 60;
     if (!d.fselFix){ d.fselFix = 1; for (const m in d.fsel){ const n = d.fsel[m]; if (n < 6 && d.fl[m]?.[n]?.s?.[0] && !d.fl[m]?.[n + 1]?.s?.[0]) d.fsel[m] = n + 1; } }   // 예전 기록: 깬 층에 머물러 있으면 다음 층으로 (한 번만)                                                    // 레벨이 생기기 전 기록: 판 수만큼 대충 채운다
@@ -135,7 +138,13 @@
     get storage(){ return storage; },
     backup: () => TEST || !d.t ? null : JSON.parse(JSON.stringify(d)),
     preservesPurchases: o => preservesPurchases(d,o),
-    restore: o => !TEST && !!parse(o) && preservesPurchases(d,o) && persist({...o,t:Date.now()}),
+    restore(o){
+      if (TEST || !parse(o) || !preservesPurchases(d,o)) return false;
+      const copy={...parse(o),t:Date.now()};
+      // Restoring an older save must not erase a receipt or grant another 3,000.
+      if (hasOpening(d) && !hasOpening(copy)) copy.opening=d.opening;
+      return persist(copy);
+    },
     get chips(){ return FREE() ? RICH : d.chips; }, get best(){ return d.best; }, get runs(){ return d.runs; }, get wins(){ return d.wins; },
     lv: id => d.lv[id] || 1,
     NEED, COST, SNEED, PER,
@@ -252,6 +261,16 @@
   SAVE.claimMis = id => { const m = SAVE.mis().find(x => x.id === id); if (!m || !m.done || m.got) return 0; d.chips += m.chips; d.mis.got.push(id); write(); return m.chips; };
   // ----- 우편: 한 번 받는 선물 -----
   SAVE.mailGot = id => d.mail.includes(id);
+  SAVE.founding = () => hasOpening(d);
+  SAVE.openingGift = (start, stamp) => {
+    if (TEST || WEB || stale || hold || window.__DEVBUILD!==false || hasOpening(d) ||
+        !Number.isSafeInteger(start) || start<=0 || !Number.isSafeInteger(stamp) ||
+        stamp<start || stamp-start>=604800 || !Number.isSafeInteger(d.chips) || !Number.isSafeInteger(d.chips+3000)) return false;
+    const next={...d,t:Date.now(),chips:d.chips+3000,opening:{id:"opening-week-1",at:stamp}};
+    if (!persist(next)) return false;
+    d=next;
+    return true;
+  };
   SAVE.claimMail = (id, chips) => { if (d.mail.includes(id)) return 0; d.mail.push(id); d.chips += chips || 0; write(); return chips || 0; };
   // ----- 오늘의 특가: 하루 한 번 럭키박스 반값 -----
   SAVE.OFFER = 150;

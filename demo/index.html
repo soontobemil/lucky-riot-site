@@ -40,6 +40,8 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 .demo-opt{width:22px;height:22px;accent-color:#147462;flex-shrink:0}
 #demo-stats .demo-why{text-align:left;margin:0 0 5px}
 .demo-state{display:block;text-align:left;color:#aef4dc;margin-bottom:12px}
+.lr-journey:not([hidden]){display:flex;gap:10px;align-items:center;justify-content:center;min-height:44px;margin:6px auto;max-width:345px;font:16px/1.2 Jua,sans-serif;text-align:left;color:#ffebc4;cursor:pointer}
+.lr-journey input{accent-color:#297757;width:23px;height:23px;flex:none;margin:0}
 </style></head>
 <body><main>
 <nav><span id="tag">★ 1F · THE ARCADE</span><button id="language" type="button">한국어</button></nav>
@@ -49,6 +51,7 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 <p id="line">Spin for heroes. Merge three. Hold the line.</p>
 <a id="play" href="prototype/battle.html?learn=1&amp;lang=en">Play 10 free waves</a>
 <a id="demo-day" href="prototype/battle.html?day=today">Daily challenge</a>
+<label class="lr-journey" hidden></label>
 <small id="note">No install · No sign-in · No real money</small>
 <footer><a id="policy" href="../privacy.html#en">Privacy</a><a id="help" href="../support.html#en">Support</a><a id="credits" href="credits.txt">Credits</a></footer>
 <details id="demo-stats"><summary>Play stats &amp; sharing</summary><dl></dl><p></p>
@@ -56,6 +59,7 @@ footer{justify-content:center;gap:20px;font:14px Jua;color:#dec6aa;margin:8px 0 
 <p id="demo-why" class="demo-why"></p><span class="demo-state" role="status"></span><button type="button" class="demo-copy">Copy stats</button> <button type="button" class="demo-reset">Reset stats</button></details>
 </main>
 <script src="stats.js"></script>
+<script src="journey.js"></script>
 <script>
 let lang = /^ko/i.test(navigator.language) ? "ko" : "en";
 try { lang=localStorage.getItem("lr_demo_lang") || lang; } catch {}
@@ -65,6 +69,7 @@ function render(value){
   lang=value==="ko"?"ko":"en";
   const L=(ko,en)=>lang==="ko"?ko:en;
   document.documentElement.lang=lang;
+  window.FirstJourney?.mount(document.querySelector(".lr-journey"),lang==="ko");
   el("tag").textContent=L("★ 1층 · 오락실","★ 1F · THE ARCADE");
   el("language").textContent=L("English","한국어");
   el("headline").textContent=L("딜러를 잡을 수 있을까?","Can you beat the Dealer?");
@@ -91,4 +96,4 @@ if (query===lang) try {localStorage.setItem("lr_demo_lang",lang);} catch {}
 </script>
 <script src="prototype/debut-scene.js"></script>
 <script>DebutScene.mount(el("scene"));</script>
-</body></html>
+<script>document.querySelectorAll("#play,#demo-day").forEach(a=>a.addEventListener("click",()=>window.FirstJourney?.play()));</script></body></html>

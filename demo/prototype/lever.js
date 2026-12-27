@@ -1,5 +1,6 @@
 // 한 번 누르기, 아래로 끌기, 길게 누르기는 한 번에 하나만 인식한다.
 function bindLever(el){
+  el.classList.toggle("fc-brass",FoundingCrew.on("lever"));
   const rod=el.querySelector(".knob"), title=el.querySelector(".pl");
   const panel=$("cab");
   panel.querySelector(".mq").dataset.stop=L("떼면 정지","Release to stop");

@@ -68,6 +68,8 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
   .lr-title p{margin:5px auto 10px}
   .lr-beta{margin-top:7px}
 }
+.lr-journey:not([hidden]){display:flex;gap:10px;align-items:center;justify-content:center;min-height:44px;margin:6px auto;max-width:345px;font:16px/1.2 Jua,sans-serif;text-align:left;color:#ffebc4;cursor:pointer}
+.lr-journey input{accent-color:#297757;width:23px;height:23px;flex:none;margin:0}
 </style></head><body>
 <nav><strong>★ &nbsp; LUCKY RIOT</strong><button id="lang" type="button">한국어</button></nav>
 <main>
@@ -81,6 +83,7 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
   <span><strong id="join" style="font-weight:400">Join the iPhone beta</strong><em>TestFlight · iOS 17+</em></span>
   <b>20<em id="places">waves</em></b>
 </a>
+<label class="lr-journey" hidden></label>
 <a class="lr-daily" id="daily" href="demo/prototype/battle.html?day=today">Daily challenge</a>
 </div><div class="lr-art"><div id="scene" aria-hidden="true"></div><small>★ &nbsp; THE ARCADE &nbsp; · &nbsp; FLOOR 01 &nbsp; ★</small></div></section>
 <section class="lr-film">
@@ -92,6 +95,7 @@ h1{order:-2}h1 img{width:min(65vw,32svh);margin:0 auto}
 <a class="lr-play" href="demo/">Play 10 free waves</a></div></section>
 </main><footer><a href="demo/" id="menu">Demo menu</a><a id="privacy" href="privacy.html#en">Privacy</a><a id="support" href="support.html#en">Support</a><a id="credits" href="demo/credits.txt">Credits</a></footer>
 <script src="demo/prototype/debut-scene.js"></script>
+<script src="demo/journey.js"></script>
 <script>
 const el=id=>document.getElementById(id);
 let lang=/^ko/i.test(navigator.language)?"ko":"en";
@@ -101,6 +105,7 @@ function render(next){
   lang=next==="ko"?"ko":"en";
   const L=(ko,en)=>lang==="ko"?ko:en;
   document.documentElement.lang=lang;
+  window.FirstJourney?.mount(document.querySelector(".lr-journey"),lang==="ko");
   document.title=L("럭키 라이엇 · 10파도 무료 체험","Lucky Riot · Play 10 waves free");
   const copy={join:L("아이폰 베타 참여하기","Join the iPhone beta"),places:L("파도","waves"),lang:L("English","한국어"),headline:L("셋을 합칠까, 그대로 둘까?","Would you merge all three?"),
     intro:L("회전 칩을 눌러 영웅을 뽑고 10파도의 딜러를 막아 보세요.","A slot machine picks your heroes. You decide who stays to fight the Dealer."),
@@ -123,4 +128,4 @@ function render(next){
 el("lang").onclick=()=>{render(lang==="ko"?"en":"ko");try{localStorage.setItem("lr_demo_lang",lang)}catch{}};
 render(requested==="ko"||requested==="en"?requested:lang);
 if(window.DebutScene)DebutScene.mount(el("scene"));
-</script></body></html>
+</script><script>document.querySelectorAll(".lr-play,#daily").forEach(a=>a.addEventListener("click",()=>window.FirstJourney?.play()));</script></body></html>

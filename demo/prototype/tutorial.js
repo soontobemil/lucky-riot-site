@@ -240,7 +240,7 @@
       autoLeft=REHEARSAL || reduced.matches ? 0 : autoDelay;
       say(3,`<b>${title}</b><small>${goal}</small>`,`<button type="button" class="tt-ok${UI.kf(ok)}">${ok}${autoLeft?'<i class="tt-clock"></i>':""}</button>`);
       show({tgt:() => [$("field")], tip:()=>null});
-      bub.querySelector(".tt-ok").onclick=finish;
+      bub.querySelector(".tt-ok").onclick=()=>finish();
     }
     let nextMeasure=0;
     const loop = time => {
@@ -279,8 +279,9 @@
       say(1, `<b>${action}</b><small>${tip}</small>`);
       show({tgt: () => [$("pull")], tip: () => $("pull").querySelector(".knob")});
     }
-    function finish(){
+    function finish(skipped=false){
       if (!TUT.on) return;
+      if(!REHEARSAL) window.FirstJourney?.mark(skipped?"skip":"intro");
       TUT.on = TUT.hold = TUT.allowPull = false; st = cfg = null; cancelAnimationFrame(raf);
       autoLeft=lastFrame=0;
       game.querySelectorAll(".tt-foe").forEach(el=>el.remove());
@@ -294,7 +295,7 @@
       SAVE.batch(()=>{ SAVE.tutDone(true); WaveSave.queue(); });
       drawAM(); drawInfo(); UI.hap("light");
     }
-    function skip(){ finish(); }
+    function skip(){ finish(true); }
     TUT.ev = (e, d = {}) => {
       if (!TUT.on) return;
       if (e === "pull") wait();
